@@ -1,0 +1,11 @@
+{
+    "name": "reporting",
+    "version": "1.0.0",
+    "display_name": "Dashboards",
+    "description": "Executive Reporting",
+    "depends": [
+        "sales",
+        "core"
+    ],
+    "auto_install": true
+}

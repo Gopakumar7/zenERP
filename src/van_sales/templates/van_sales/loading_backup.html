@@ -1,0 +1,317 @@
+{% extends "base.html" %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto">
+    <div class="flex justify-between items-center mb-6">
+        <h1 class="text-2xl font-bold text-gray-800"><i class="fas fa-truck-loading mr-2"></i>Van Stock Loading</h1>
+        <a href="/admin/" class="text-blue-600 hover:underline">Back to Admin</a>
+    </div>
+
+    {% if messages %}
+    {% for message in messages %}
+    <div class="bg-green-100 border-l-4 border-green-500 text-green-700 p-4 mb-4" role="alert">
+        <p>{{ message }}</p>
+    </div>
+    {% endfor %}
+    {% endif %}
+
+    <form method="POST" action="">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="transfer">
+
+        <div class="bg-white rounded-lg shadow p-6 mb-6">
+            <!-- Controls -->
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
+
+                <!-- 0. Direction -->
+                <div class="bg-gray-50 p-2 rounded border">
+                    <label class="block text-gray-700 font-bold mb-1">Operation</label>
+                    <div class="flex space-x-4">
+                        <label class="flex items-center space-x-2 cursor-pointer">
+                            <input type="radio" name="direction" value="load" {% if selected_direction=='load'
+                                %}checked{% endif %} class="form-radio text-blue-600">
+                            <span>Load Van</span>
+                        </label>
+                        <label class="flex items-center space-x-2 cursor-pointer">
+                            <input type="radio" name="direction" value="unload" {% if selected_direction=='unload'
+                                %}checked{% endif %} class="form-radio text-red-600">
+                            <span>Unload/Return</span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- 1. Select Van -->
+                <div>
+                    <label class="block text-gray-700 font-bold mb-2">Target Van</label>
+                    <select name="van_id" class="w-full border p-2 rounded" required>
+                        <option value="">-- Select Van --</option>
+                        {% for van in vans %}
+                        <option value="{{ van.id }}" {% if van.id==selected_van_id %}selected{% endif %}>{{ van.name }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <!-- 2. Apply Template -->
+                <div>
+                    <label class="block text-gray-700 font-bold mb-2">Apply Template</label>
+                    <select id="templateDocs" class="w-full border p-2 rounded" onchange="applyTemplate()">
+                        <option value="">-- Custom Load --</option>
+                        {% for t in templates %}
+                        <option value="{{ t.id }}">{{ t.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <!-- 3. Actions -->
+                <div class="flex space-x-2">
+                    <button type="button" onclick="applyRecommendation()"
+                        class="flex-1 bg-purple-100 text-purple-700 font-bold py-2 rounded hover:bg-purple-200 border border-purple-300 transform transition hover:scale-105">
+                        <i class="fas fa-magic mr-1"></i> Suggest
+                    </button>
+                    <button type="button" onclick="unloadAll()" id="btn-unload-all"
+                        class="flex-1 bg-red-100 text-red-700 font-bold py-2 rounded hover:bg-red-200 border border-red-300 transform transition hover:scale-105 hidden">
+                        <i class="fas fa-reply-all mr-1"></i> Unload All
+                    </button>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- Product Table -->
+        <div class="bg-white rounded-lg shadow overflow-hidden">
+            <table class="min-w-full divide-y divide-gray-200">
+                <thead class="bg-gray-50">
+                    <tr>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                            Product</th>
+                        <th id="stock-header"
+                            class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                            Current Stock</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                            Quantity & Unit</th>
+                    </tr>
+                </thead>
+                <tbody class="bg-white divide-y divide-gray-200">
+                    {% for product in products %}
+                    <tr class="{% if product.has_error %}bg-red-50{% endif %}">
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            <span class="font-medium text-gray-900">{{ product.name }}</span>
+                            {% if product.has_error %}
+                            <span class="text-xs text-red-600 block font-bold"><i
+                                    class="fas fa-exclamation-circle mr-1"></i>Not Enough Stock</span>
+                            {% endif %}
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-gray-500">
+                            <!-- Live Stock Placeholder -->
+                            <span id="stock-display-{{ product.id }}">-</span>
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            <div class="flex items-center space-x-2">
+                                <input type="number" name="qty_{{ product.id }}" id="input_qty_{{ product.id }}"
+                                    class="border param-input rounded w-24 p-1 text-center focus:outline-none focus:ring-2 {% if product.has_error %}border-red-500 focus:ring-red-500 text-red-600{% else %}border-gray-300 focus:ring-blue-500 focus:border-blue-500{% endif %}"
+                                    placeholder="0" value="{{ product.input_qty|default:'' }}">
+
+                                <select name="uom_{{ product.id }}" id="input_uom_{{ product.id }}"
+                                    class="border rounded p-1 w-24 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                    <option value="">Units</option>
+                                    {% for uom in uoms %}
+                                    <option value="{{ uom.id }}" {% if product.selected_uom_id==uom.id %}selected{%
+                                        endif %}>{{ uom.name }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Submit -->
+        <div class="mt-6 flex justify-end">
+            <button type="submit"
+                class="bg-green-600 text-white font-bold py-3 px-8 rounded shadow hover:bg-green-700 transition">
+                <i class="fas fa-check mr-2"></i> Confirm Transfer
+            </button>
+        </div>
+    </form>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Embed Template Data safely using JSON from view
+    const templateData = JSON.parse('{{ template_data_json|safe }}');
+
+    // Fetch Stock on Van Selection Change
+    const warehouseId = '{{ warehouse_id }}';
+    let currentVanId = '';
+    let currentDirection = '{{ selected_direction|default:"load" }}';
+
+    // Event Listeners
+    const vanSelect = document.querySelector('select[name="van_id"]');
+    const radioButtons = document.querySelectorAll('input[name="direction"]');
+
+    if (vanSelect) {
+        vanSelect.addEventListener('change', function () {
+            currentVanId = this.value;
+            updateStockDisplay();
+        });
+        // Init
+        if (vanSelect.value) currentVanId = vanSelect.value;
+    }
+
+    radioButtons.forEach(radio => {
+        radio.addEventListener('change', function () {
+            currentDirection = this.value;
+            updateStockDisplay();
+        });
+    });
+
+    function updateStockDisplay() {
+        if (!currentVanId) {
+            clearStockDisplay();
+            return;
+        }
+
+        let targetId = currentVanId;
+        const header = document.getElementById('stock-header');
+
+        if (currentDirection === 'load') {
+            targetId = warehouseId; // Source is Warehouse
+            if (header) header.innerText = "Warehouse Avail.";
+        } else {
+            targetId = currentVanId; // Source is Van
+            if (header) header.innerText = "Van Stock";
+        }
+
+        if (targetId) {
+            fetchStock(targetId);
+        } else {
+            console.warn("No target ID for stock fetch");
+        }
+    }
+
+    function fetchStock(locationId) {
+        fetch(`/van/api/stock/${locationId}/`)
+            .then(response => response.json())
+            .then(data => {
+                // Reset all to 0 or - first
+                document.querySelectorAll('[id^="stock-display-"]').forEach(el => {
+                    el.innerText = '0';
+                    el.classList.remove('font-bold', 'text-blue-600');
+                });
+
+                for (const [prodId, qty] of Object.entries(data)) {
+                    const el = document.getElementById('stock-display-' + prodId);
+                    if (el) {
+                        el.innerText = qty;
+                        el.classList.add('font-bold', 'text-blue-600');
+                    }
+                }
+            })
+            .catch(err => console.error("Error fetching stock", err));
+    }
+
+    function clearStockDisplay() {
+        document.querySelectorAll('[id^="stock-display-"]').forEach(el => {
+            el.innerText = '-';
+            el.classList.remove('font-bold', 'text-blue-600');
+        });
+    }
+
+    // Initialize on load
+    updateStockDisplay();
+
+    function applyTemplate() {
+        const templateId = document.getElementById('templateDocs').value;
+        const rows = document.querySelectorAll('tbody tr');
+
+        // 1. Reset: Show all rows and clear inputs
+        rows.forEach(row => {
+            row.style.display = ''; // Show
+            const inputs = row.querySelectorAll('input[type="number"], select[id^="input_uom_"]');
+            inputs.forEach(i => i.value = '');
+        });
+
+        if (templateId && templateData[templateId]) {
+            const data = templateData[templateId]; // Dict of {prodId: {qty: x, uom_id: y}}
+
+            // 2. Hide all rows initially if we are applying a strict template
+            rows.forEach(row => row.style.display = 'none');
+
+            for (const [prodId, info] of Object.entries(data)) {
+                let qty, uomId;
+
+                // Robust handle if data format differs
+                if (typeof info === 'object' && info !== null) {
+                    qty = info.qty;
+                    uomId = info.uom_id;
+                } else {
+                    qty = info; // Fallback
+                }
+
+                const input = document.getElementById('input_qty_' + prodId);
+                const uomSelect = document.getElementById('input_uom_' + prodId);
+
+                if (input) {
+                    input.value = qty;
+                    // Unhide this row
+                    const row = input.closest('tr');
+                    if (row) row.style.display = '';
+                }
+
+                if (uomSelect && uomId) uomSelect.value = uomId;
+            }
+        }
+    }
+
+    function applyRecommendation() {
+        alert("Smart Recommendation logic will be connected to the API in the next step!");
+    }
+
+    function unloadAll() {
+        if (!currentVanId) return;
+
+        // Use the current stock display values to fill inputs
+        document.querySelectorAll('[id^="stock-display-"]').forEach(el => {
+            const pid = el.id.replace('stock-display-', '');
+            const qty = parseFloat(el.innerText); // This is Base Units
+
+            const input = document.getElementById('input_qty_' + pid);
+            const uomSelect = document.getElementById('input_uom_' + pid);
+
+            if (input && !isNaN(qty) && qty > 0) {
+                input.value = qty;
+                if (uomSelect) uomSelect.value = ""; // Reset to Units (Base)
+            }
+        });
+    }
+
+    // Update button visibility when direction changes
+    const btnUnloadAll = document.getElementById('btn-unload-all');
+
+    function toggleUnloadButton() {
+        if (currentDirection === 'unload') {
+            btnUnloadAll.classList.remove('hidden');
+        } else {
+            btnUnloadAll.classList.add('hidden');
+        }
+    }
+
+    // Attach to existing listeners logic
+    const _originalUpdateStock = updateStockDisplay;
+    updateStockDisplay = function () {
+        _originalUpdateStock();
+        toggleUnloadButton();
+    };
+
+    // Initial State
+    toggleUnloadButton();
+</script>
+{% endblock %}

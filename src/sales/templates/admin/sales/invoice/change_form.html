@@ -1,0 +1,134 @@
+{% extends "admin/change_form.html" %}
+{% load static %}
+
+{% block extrahead %}
+{{ block.super }}
+<script src="{% static 'sales/js/sales_order_admin_v2.js' %}"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const submitRow = document.querySelector('.submit-row');
+        if (submitRow) {
+            console.log("Applying Custom Action Alignment (Invoice)");
+
+            // 1. Flexbox Container
+            submitRow.style.display = 'flex';
+            submitRow.style.alignItems = 'center';
+            submitRow.style.justifyContent = 'flex-start';
+            submitRow.style.gap = '10px';
+            submitRow.style.flexWrap = 'wrap';
+
+            // 2. Identify Buttons
+            // Delete Button (Push to far right)
+            const deleteLink = submitRow.querySelector('.deletelink-box');
+            if (deleteLink) {
+                deleteLink.style.marginLeft = 'auto';
+                deleteLink.style.float = 'none';
+                deleteLink.style.order = '999';
+            }
+
+            // Save Buttons (Keep standard order)
+            const inputButtons = submitRow.querySelectorAll('input[type="submit"]');
+            inputButtons.forEach(btn => {
+                btn.style.float = 'none';
+            });
+
+            // 3. Create Custom Buttons Container
+            const customs = document.createElement('div');
+            customs.style.display = 'flex';
+            customs.style.gap = '10px';
+
+            // Print Button (Only if saved)
+            // Ensure original.pk exists
+            {% if original.pk %}
+            const printBtn = document.createElement('a');
+            printBtn.href = "{% url 'admin:invoice-action' original.pk 'print' %}";
+            printBtn.target = "_blank";
+            printBtn.className = "button";
+            printBtn.style.background = "#6c757d";
+            printBtn.style.color = "white";
+            printBtn.style.padding = "8px 15px";
+            printBtn.style.height = "auto";
+            printBtn.style.lineHeight = "15px";
+            printBtn.style.textDecoration = "none";
+            printBtn.style.borderBottom = "none";
+            printBtn.innerText = "Print Invoice";
+            customs.appendChild(printBtn);
+            {% endif %}
+
+
+
+            // Confirm Button (Only if draft and saved)
+            {% if original.pk and original.state == 'draft' %}
+            const confirmBtn = document.createElement('a');
+            confirmBtn.href = "#";
+            confirmBtn.className = "button";
+            confirmBtn.style.background = "#007bff"; // Blue
+            confirmBtn.style.color = "white";
+            confirmBtn.style.padding = "8px 15px";
+            confirmBtn.style.height = "auto";
+            confirmBtn.style.lineHeight = "15px";
+            confirmBtn.style.textDecoration = "none";
+            confirmBtn.style.borderBottom = "none";
+            confirmBtn.innerText = "Confirm";
+
+            confirmBtn.onclick = function (e) {
+                e.preventDefault();
+                if (confirm("Confirm and Post this Invoice? This will generate Journal Entries.")) {
+                    window.location.href = "{% url 'admin:invoice-action' original.pk 'confirm' %}";
+                }
+            };
+            customs.appendChild(confirmBtn);
+            {% endif %}
+
+            // Payment Button Logic
+            // Ensure original.pk exists and not paid
+            {% if original.pk and original.state != 'paid' %}
+            const payBtn = document.createElement('a');
+            payBtn.href = "#"; // Handled by onclick
+            payBtn.className = "button";
+            payBtn.style.background = "#28a745";
+            payBtn.style.color = "white";
+            payBtn.style.padding = "8px 15px";
+            payBtn.style.height = "auto";
+            payBtn.style.lineHeight = "15px";
+            payBtn.style.textDecoration = "none";
+            payBtn.style.borderBottom = "none";
+            payBtn.innerText = "Payment";
+
+            // Click Handler
+            payBtn.onclick = function (e) {
+                e.preventDefault();
+                const method = "{{ original.payment_method }}";
+                let confirmed = false;
+
+                if (method === 'cash') {
+                    // Cash: Confirm receipt
+                    confirmed = confirm("Confirm CASH Receipt?\n\nClick OK if you have received the cash.");
+                } else {
+                    // Non-Cash: Confirm transaction success
+                    confirmed = confirm(`Confirm ${method.toUpperCase()} Transaction Success?\n\nClick OK if the payment has been successfully processed externally.`);
+                }
+
+                if (confirmed) {
+                    window.location.href = "{% url 'admin:invoice-action' original.pk 'pay' %}";
+                }
+            };
+
+            customs.appendChild(payBtn);
+            {% endif %}
+
+            // 4. Insert Logic
+            let lastSave = null;
+            if (inputButtons.length > 0) {
+                lastSave = inputButtons[inputButtons.length - 1];
+            }
+
+            if (lastSave) {
+                lastSave.parentNode.insertBefore(customs, lastSave.nextSibling);
+            } else {
+                submitRow.insertBefore(customs, submitRow.firstChild);
+            }
+        }
+    });
+</script>
+{% endblock %}

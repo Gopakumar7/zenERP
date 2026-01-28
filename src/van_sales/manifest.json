@@ -1,0 +1,9 @@
+{
+    "name": "van_sales",
+    "version": "1.0",
+    "depends": [
+        "inventory",
+        "sales"
+    ],
+    "description": "Mobile-first Point of Sale for Van Salespeople"
+}

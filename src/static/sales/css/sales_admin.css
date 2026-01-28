@@ -1,0 +1,10 @@
+/* Custom Sales Admin Styles */
+.field-amount_total input {
+    font-weight: bold;
+    color: #2c3e50;
+}
+
+/* Workflow Buttons (if any injected by JS) */
+.object-tools .confirmlink {
+    background-color: #27ae60;
+}

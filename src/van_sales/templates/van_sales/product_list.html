@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Products</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+</head>
+
+<body class="bg-gray-50 pb-20">
+    <!-- Header -->
+    <div class="bg-blue-600 text-white p-4 sticky top-0 z-10 shadow-md flex justify-between items-center">
+        <h1 class="font-bold text-lg"><i class="fas fa-box-open mr-2"></i>Products</h1>
+        <a href="{% url 'van_cart' %}" class="relative bg-blue-700 p-2 rounded-full">
+            <i class="fas fa-shopping-cart"></i>
+            <span id="cart-count"
+                class="absolute -top-1 -right-1 bg-red-500 text-xs rounded-full h-4 w-4 flex items-center justify-center">0</span>
+        </a>
+    </div>
+
+    <!-- Product Grid -->
+    <div class="p-4 grid grid-cols-2 gap-4">
+        {% for product in products %}
+        <div class="bg-white rounded-lg shadow overflow-hidden flex flex-col">
+            <div class="h-32 bg-gray-200 flex items-center justify-center">
+                {% if product.image %}
+                <img src="{{ product.image.url }}" class="h-full object-cover">
+                {% else %}
+                <i class="fas fa-image text-4xl text-gray-400"></i>
+                {% endif %}
+            </div>
+            <div class="p-3 flex-grow">
+                <h3 class="font-bold text-sm text-gray-800">{{ product.name }}</h3>
+                <p class="text-blue-600 font-bold mt-1">{{ company_config.currency_symbol }}{{ product.list_price }}</p>
+
+                <div class="mt-3 flex items-center justify-between">
+                    <button class="bg-gray-200 text-gray-600 h-8 w-8 rounded hover:bg-gray-300 transition"
+                        onclick="updateCart('{{ product.id }}', -1)">-</button>
+                    <span id="qty-{{ product.id }}" class="font-bold mx-2">0</span>
+                    <button id="btn-plus-{{ product.id }}"
+                        class="bg-blue-100 text-blue-600 h-8 w-8 rounded hover:bg-blue-200 transition"
+                        onclick="updateCart('{{ product.id }}', 1)">+</button>
+                </div>
+                <div class="mt-2 text-xs text-gray-500 text-center">
+                    Available: <span id="stock-{{ product.id }}" class="font-bold">0</span>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Javascript for Cart (Local storage for prototype) -->
+    <script>
+        let cart = JSON.parse(localStorage.getItem('van_cart')) || {};
+        // Stock Map from View
+        const stockMap = JSON.parse('{{ stock_json|safe }}');
+
+        function updateDisplay() {
+            let total = 0;
+            for (let pid in stockMap) {
+                // Initialize display with 0 if not in cart
+                const currentQty = cart[pid] || 0;
+                const maxQty = stockMap[pid] || 0;
+
+                // Update Quantity Text
+                const el = document.getElementById('qty-' + pid);
+                if (el) el.innerText = currentQty;
+
+                // Update Stock Text
+                const stockEl = document.getElementById('stock-' + pid);
+                if (stockEl) stockEl.innerText = maxQty;
+
+                // Disable Plus Button if Limit Reached
+                const btnPlus = document.getElementById('btn-plus-' + pid);
+                if (btnPlus) {
+                    if (currentQty >= maxQty) {
+                        btnPlus.disabled = true;
+                        btnPlus.classList.add('opacity-50', 'cursor-not-allowed');
+                    } else {
+                        btnPlus.disabled = false;
+                        btnPlus.classList.remove('opacity-50', 'cursor-not-allowed');
+                    }
+                }
+
+                if (currentQty > 0) total += currentQty;
+            }
+            // Also handle items in cart that might not be in stockMap (though rare in this view)
+            // Ideally iterating cart keys too
+
+            // Calculate total items
+            let totalCount = 0;
+            for (let key in cart) totalCount += cart[key];
+
+            document.getElementById('cart-count').innerText = totalCount;
+        }
+
+        function updateCart(pid, change) {
+            if (!cart[pid]) cart[pid] = 0;
+            const current = cart[pid];
+            const max = stockMap[pid] || 0;
+
+            // Validation
+            if (change > 0 && current >= max) {
+                alert("Cannot add more. Exceeds available stock!");
+                return;
+            }
+
+            cart[pid] += change;
+            if (cart[pid] < 0) cart[pid] = 0;
+
+            // Determine if we should delete key if 0? standard practice
+            if (cart[pid] === 0) delete cart[pid];
+
+            localStorage.setItem('van_cart', JSON.stringify(cart));
+            updateDisplay();
+        }
+
+        // Init
+        // Ensure all products in loop have stock displayed, even if 0
+        updateDisplay();
+    </script>
+</body>
+
+</html>

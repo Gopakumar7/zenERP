@@ -1,0 +1,11 @@
+{
+    "name": "purchase",
+    "version": "1.0.0",
+    "display_name": "Purchase Management",
+    "description": "Purchase Orders and Vendor Management",
+    "depends": [
+        "core",
+        "inventory"
+    ],
+    "auto_install": false
+}

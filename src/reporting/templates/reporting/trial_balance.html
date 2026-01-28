@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% load math_filters %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="h3 mb-0 text-gray-800">Trial Balance</h1>
+        <button onclick="window.print()" class="btn btn-sm btn-secondary">
+            <i class="fas fa-print"></i> Print
+        </button>
+    </div>
+
+    <div class="card shadow mb-4">
+        <div class="card-header py-3">
+            <h6 class="m-0 font-weight-bold text-primary">As of Today</h6>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-bordered table-striped" width="100%" cellspacing="0">
+                    <thead class="thead-light">
+                        <tr>
+                            <th>Account Code</th>
+                            <th>Account Name</th>
+                            <th class="text-right">Debit</th>
+                            <th class="text-right">Credit</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in data %}
+                        <tr>
+                            <td>{{ row.account.code }}</td>
+                            <td>{{ row.account.name }}</td>
+                            <td class="text-right">{{ row.debit|floatformat:2|intcomma }}</td>
+                            <td class="text-right">{{ row.credit|floatformat:2|intcomma }}</td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="4" class="text-center">No posted journal items found.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                    <tfoot class="font-weight-bold">
+                        <tr>
+                            <td colspan="2" class="text-right">Total</td>
+                            <td class="text-right">{{ total_debit|floatformat:2|intcomma }}</td>
+                            <td class="text-right">{{ total_credit|floatformat:2|intcomma }}</td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+            {% if total_debit != total_credit %}
+            <div class="alert alert-danger mt-3">
+                <strong>Warning:</strong> Trial Balance is out of balance! Variance: {{ total_debit|sub:total_credit }}
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

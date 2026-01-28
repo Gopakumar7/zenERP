@@ -1,0 +1,28 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "erp-core"
+version = "0.1.0"
+description = "A Python-based ERP package"
+readme = "README.md"
+requires-python = ">=3.12"
+authors = [
+  { name = "User", email = "user@example.com" },
+]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+]
+    "django>=5.0.0",
+    "django-extensions>=3.2.0",
+    "psycopg2-binary>=2.9.0",
+]
+
+[project.scripts]
+erp-cli = "erp.main:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/erp"]

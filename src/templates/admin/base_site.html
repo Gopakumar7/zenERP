@@ -1,0 +1,40 @@
+{% extends "admin/base.html" %}
+{% load i18n %}
+
+{% block title %}{{ title }} | {{ company_config.company_name }}{% endblock %}
+
+{% block branding %}
+<h1 id="site-name">
+    <a href="{% url 'admin:index' %}"
+        style="display: flex; align-items: center; text-decoration: none; color: inherit;">
+        <img src="/static/img/logo.png" alt="Logo" style="height: 40px; margin-right: 10px;">
+        {{ company_config.company_name }}
+    </a>
+</h1>
+</a>
+</h1>
+<script>
+    window.MINDZEN_CONFIG = {
+        currencySymbol: "{{ company_config.currency_symbol|default:'$' }}"
+    };
+</script>
+{% endblock %}
+
+{% block userlinks %}
+<!-- Home -->
+<a href="/">Home</a> /
+
+<!-- Quick Actions (Admin Index) -->
+<a href="{% url 'admin:index' %}">Quick Actions</a> /
+
+<!-- Change Password -->
+{% if user.has_usable_password %}
+<a href="{% url 'admin:password_change' %}">{% translate 'Change password' %}</a> /
+{% endif %}
+
+<!-- Logout -->
+<form id="logout-form" method="post" action="{% url 'admin:logout' %}">
+    {% csrf_token %}
+    <button type="submit">{% translate 'Log out' %}</button>
+</form>
+{% endblock %}

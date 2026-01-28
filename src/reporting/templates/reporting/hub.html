@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container mx-auto px-6 py-8">
+    <h1 class="text-3xl font-bold text-gray-800 mb-8">Financial Accounts</h1>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <!-- Trial Balance -->
+        <a href="{% url 'trial_balance' %}" class="block p-6 bg-white rounded-lg shadow hover:shadow-lg transition">
+            <div class="flex items-center justify-between mb-4">
+                <h2 class="text-xl font-semibold text-blue-800">Trial Balance</h2>
+                <i class="fas fa-balance-scale text-2xl text-green-500"></i>
+            </div>
+            <p class="text-gray-600">View list of all accounts and their balances.</p>
+        </a>
+
+        <!-- Profit & Loss -->
+        <a href="{% url 'profit_loss' %}" class="block p-6 bg-white rounded-lg shadow hover:shadow-lg transition">
+            <div class="flex items-center justify-between mb-4">
+                <h2 class="text-xl font-semibold text-blue-800">Profit & Loss</h2>
+                <i class="fas fa-file-invoice-dollar text-2xl text-green-500"></i>
+            </div>
+            <p class="text-gray-600">Income statement showing revenue and expenses.</p>
+        </a>
+
+        <!-- Balance Sheet -->
+        <a href="{% url 'balance_sheet' %}" class="block p-6 bg-white rounded-lg shadow hover:shadow-lg transition">
+            <div class="flex items-center justify-between mb-4">
+                <h2 class="text-xl font-semibold text-blue-800">Balance Sheet</h2>
+                <i class="fas fa-landmark text-2xl text-green-500"></i>
+            </div>
+            <p class="text-gray-600">Snapshot of assets, liabilities, and equity.</p>
+        </a>
+
+        <!-- General Ledger -->
+        <a href="{% url 'general_ledger' %}" class="block p-6 bg-white rounded-lg shadow hover:shadow-lg transition">
+            <div class="flex items-center justify-between mb-4">
+                <h2 class="text-xl font-semibold text-blue-800">General Ledger</h2>
+                <i class="fas fa-list text-2xl text-green-500"></i>
+            </div>
+            <p class="text-gray-600">Detailed list of all journal transactions.</p>
+        </a>
+
+        <!-- Aged Partner -->
+        <a href="{% url 'aged_partner' %}" class="block p-6 bg-white rounded-lg shadow hover:shadow-lg transition">
+            <div class="flex items-center justify-between mb-4">
+                <h2 class="text-xl font-semibold text-blue-800">Aged Receivables/Payables</h2>
+                <i class="fas fa-clock text-2xl text-purple-500"></i>
+            </div>
+            <p class="text-gray-600">Track pending invoices and bills by age.</p>
+        </a>
+
+        <!-- Dashboard Link -->
+        <a href="{% url 'dashboard' %}" class="block p-6 bg-blue-50 rounded-lg shadow hover:shadow-lg transition">
+            <div class="flex items-center justify-between mb-4">
+                <h2 class="text-xl font-semibold text-blue-800">Visual Dashboard</h2>
+                <i class="fas fa-chart-pie text-2xl text-blue-500"></i>
+            </div>
+            <p class="text-gray-600">Graphical overview of key performance indicators.</p>
+        </a>
+    </div>
+</div>
+{% endblock %}

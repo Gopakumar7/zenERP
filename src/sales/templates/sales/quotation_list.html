@@ -1,0 +1,50 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="flex justify-between items-center mb-6">
+    <h1 class="text-2xl font-bold">Quotations</h1>
+    <span class="text-xs text-red-500">DEBUG: Config={{ company_config }} / Symbol={{ company_config.currency_symbol
+        }}</span>
+    <a href="{% url 'quotation_create' %}" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700">
+        Create New Quotation
+    </a>
+</div>
+
+<div class="bg-white shadow-md rounded my-6">
+    <table class="min-w-full table-auto">
+        <thead>
+            <tr class="bg-gray-200 text-gray-600 uppercase text-sm leading-normal">
+                <th class="py-3 px-6 text-left">Order No</th>
+                <th class="py-3 px-6 text-left">Customer</th>
+                <th class="py-3 px-6 text-center">Date</th>
+                <th class="py-3 px-6 text-center">Status</th>
+                <th class="py-3 px-6 text-right">Total</th>
+                <th class="py-3 px-6 text-center">Actions</th>
+            </tr>
+        </thead>
+        <tbody class="text-gray-600 text-sm font-light">
+            {% for order in orders %}
+            <tr class="border-b border-gray-200 hover:bg-gray-100">
+                <td class="py-3 px-6 text-left whitespace-nowrap font-medium">{{ order.name }}</td>
+                <td class="py-3 px-6 text-left">{{ order.customer_name }}</td>
+                <td class="py-3 px-6 text-center">{{ order.date_order|date:"Y-m-d" }}</td>
+                <td class="py-3 px-6 text-center">
+                    <span
+                        class="{% if order.state == 'sent' %}bg-blue-200 text-blue-600{% elif order.state == 'sale' %}bg-green-200 text-green-600{% else %}bg-gray-200 text-gray-600{% endif %} py-1 px-3 rounded-full text-xs">
+                        {{ order.get_state_display }}
+                    </span>
+                </td>
+                <td class="py-3 px-6 text-right">{{ company_config.currency_symbol }}{{ order.amount_total }}</td>
+                <td class="py-3 px-6 text-center">
+                    <a href="{% url 'quotation_detail' order.pk %}" class="text-blue-500 hover:text-blue-700">View</a>
+                </td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="6" class="py-4 px-6 text-center">No quotations found.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

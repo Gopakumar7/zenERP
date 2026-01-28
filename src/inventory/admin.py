@@ -1,0 +1,41 @@
+from django.contrib import admin
+from .models import Product, StockLocation, StockMove, StockQuant, Uom
+
+@admin.register(Uom)
+class UomAdmin(admin.ModelAdmin):
+    list_display = ('name', 'category', 'ratio')
+
+@admin.register(Product)
+class ProductAdmin(admin.ModelAdmin):
+    list_display = ('name', 'list_price', 'standard_price', 'uom', 'type')
+    search_fields = ('name', 'category')
+    list_filter = ('type', 'category')
+
+@admin.register(StockLocation)
+class LocationAdmin(admin.ModelAdmin):
+    list_display = ('name', 'usage', 'parent')
+
+@admin.register(StockMove)
+class StockMoveAdmin(admin.ModelAdmin):
+    list_display = ('name', 'date', 'product', 'quantity', 'location', 'location_dest', 'state')
+    list_filter = ('state', 'location')
+    actions = ['action_process']
+    
+    def action_process(self, request, queryset):
+        for move in queryset:
+            move.process()
+    action_process.short_description = "Process selected moves"
+
+@admin.register(StockQuant)
+class StockQuantAdmin(admin.ModelAdmin):
+    list_display = ('product', 'location', 'quantity', 'uom', 'display_quantity')
+    list_filter = ('location',)
+    list_editable = ('quantity', 'uom')
+
+    def display_quantity(self, obj):
+        # Allow checking "9.5 Cartons" if product has UoM
+        if obj.product.uom and obj.product.uom.ratio > 1:
+            qty_uom = obj.quantity / obj.product.uom.ratio
+            return f"{qty_uom:.2f} {obj.product.uom.name}"
+        return f"{obj.quantity:.2f} {obj.product.uom.name if obj.product.uom else 'Units'}"
+    display_quantity.short_description = "In Product UoM"

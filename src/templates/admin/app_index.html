@@ -1,0 +1,166 @@
+{% extends "base.html" %}
+{% load i18n static %}
+
+{% block extra_head %}
+<!-- Google Fonts: Cairo -->
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" />
+<style>
+    :root {
+        --brand-blue: #004890;
+        --brand-green: #69B044;
+    }
+
+    /* Overwrite base font */
+    body {
+        font-family: 'Cairo', sans-serif;
+    }
+
+    /* Background Theme */
+    .home-bg {
+        background-image: url('/static/img/bg.png');
+        background-size: cover;
+        background-position: center bottom;
+        background-repeat: no-repeat;
+        background-attachment: fixed;
+        min-height: calc(100vh - 64px);
+    }
+
+    /* Glassmorphism Card Style */
+    .glass-card {
+        background: rgba(255, 255, 255, 0.25);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        border: 1px solid rgba(255, 255, 255, 0.5);
+        box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.1);
+        transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        border-radius: 1rem;
+        display: block;
+        text-decoration: none;
+    }
+
+    .glass-card:hover {
+        transform: translateY(-5px);
+        background: rgba(255, 255, 255, 0.85);
+        border-color: var(--brand-green);
+        box-shadow: 0 20px 25px -5px rgba(0, 72, 144, 0.15);
+    }
+
+    .glass-card:hover h2 {
+        color: var(--brand-green);
+    }
+
+    .glass-card:hover .icon-circle {
+        background-color: var(--brand-green);
+        color: white;
+        transform: scale(1.1);
+    }
+
+    .text-brand-blue {
+        color: var(--brand-blue);
+    }
+
+    .icon-circle {
+        transition: all 0.3s ease;
+    }
+
+    .brand-subtitle {
+        color: #555;
+        text-decoration: none;
+        display: block;
+        margin-top: 0.5rem;
+    }
+
+    .glass-card:hover .brand-subtitle {
+        color: var(--brand-blue);
+    }
+
+    /* Animation */
+    @keyframes fadeInUp {
+        from {
+            opacity: 0;
+            transform: translateY(20px);
+        }
+
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    .animate-enter {
+        animation: fadeInUp 0.6s ease-out forwards;
+        opacity: 0;
+    }
+
+    .delay-100 {
+        animation-delay: 0.1s;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="home-bg flex flex-col">
+    <div class="container mx-auto px-6 py-12">
+        <!-- Back Link -->
+        <div class="mb-8 animate-enter">
+            <a href="/" class="inline-flex items-center text-brand-blue hover:text-brand-green transition font-medium">
+                <i class="fas fa-arrow-left mr-2"></i> Back to Home
+            </a>
+        </div>
+
+        {% for app in app_list %}
+        <div class="text-center mb-16 animate-enter">
+            <!-- Dynamic App Header -->
+            <h1 class="text-4xl font-bold text-gray-800 mb-3 tracking-wide">
+                <span class="text-brand-blue">{{ app.name }}</span> <span class="text-brand-green">Module</span>
+            </h1>
+
+            <!-- Dynamic Descriptions based on App Label -->
+            <p class="text-xl text-gray-600 font-light max-w-2xl mx-auto">
+                {% if app.app_label == 'sales' %}
+                Manage Quotations, Orders, and Invoicing
+                {% elif app.app_label == 'purchase' %}
+                Manage Vendors, Purchase Orders, and Receipts
+                {% elif app.app_label == 'inventory' %}
+                Manage Products, Stock Moves, and Warehouses
+                {% elif app.app_label == 'van_sales' %}
+                Manage Van Operations and Mobile Sales
+                {% else %}
+                Manage {{ app.name }} records
+                {% endif %}
+            </p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 max-w-6xl mx-auto">
+            {% for model in app.models %}
+            <a href="{{ model.admin_url }}" class="glass-card p-6 animate-enter delay-100">
+                <div class="flex items-center justify-between h-full">
+                    <div>
+                        <h2 class="text-2xl font-bold text-brand-blue transition">{{ model.name }}</h2>
+                        <span class="brand-subtitle">View Details &rarr;</span>
+                    </div>
+                    <div class="icon-circle bg-blue-50 p-4 rounded-full text-brand-blue">
+                        <!-- Dynamic Icons based on Model Name (Approximate) -->
+                        {% if 'Order' in model.name or 'Quotation' in model.name %}
+                        <i class="fas fa-file-invoice text-2xl"></i>
+                        {% elif 'Product' in model.name %}
+                        <i class="fas fa-box text-2xl"></i>
+                        {% elif 'Customer' in model.name or 'Vendor' in model.name or 'Partner' in model.name %}
+                        <i class="fas fa-users text-2xl"></i>
+                        {% elif 'Stock' in model.name or 'Move' in model.name %}
+                        <i class="fas fa-dolly text-2xl"></i>
+                        {% elif 'Van' in model.name %}
+                        <i class="fas fa-truck text-2xl"></i>
+                        {% else %}
+                        <i class="fas fa-folder text-2xl"></i>
+                        {% endif %}
+                    </div>
+                </div>
+            </a>
+            {% endfor %}
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,10 @@
+{
+    "name": "inventory",
+    "version": "1.0.0",
+    "display_name": "Inventory Management",
+    "description": "Product and Stock Management",
+    "depends": [
+        "core"
+    ],
+    "auto_install": false
+}

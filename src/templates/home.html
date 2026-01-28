@@ -1,0 +1,227 @@
+{% extends "base.html" %}
+
+{% block content %}
+<!-- Google Fonts: Cairo for Saudi/Arabic aesthetics -->
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700&display=swap" rel="stylesheet">
+
+<style>
+    /* Brand Colors */
+    :root {
+        --brand-blue: #004890;
+        --brand-green: #69B044;
+    }
+
+    body {
+        font-family: 'Cairo', sans-serif;
+    }
+
+    /* Animation Keyframes */
+    @keyframes fadeInUp {
+        from {
+            opacity: 0;
+            transform: translateY(20px);
+        }
+
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    /* Background Theme */
+    .home-bg {
+        background-image: url('/static/img/bg.png');
+        background-size: cover;
+        background-position: center bottom;
+        background-repeat: no-repeat;
+        background-attachment: fixed;
+        min-height: calc(100vh - 64px);
+    }
+
+    /* Glassmorphism Card Style */
+    .glass-card {
+        background: rgba(255, 255, 255, 0.40);
+        /* Transparent white */
+        backdrop-filter: blur(20px);
+        /* Strong Frost Effect */
+        -webkit-backdrop-filter: blur(20px);
+        border: 1px solid rgba(255, 255, 255, 0.6);
+        box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.1);
+        transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    /* Hover Effects */
+    .glass-card:hover {
+        transform: translateY(-5px);
+        background: rgba(255, 255, 255, 0.85);
+        /* Less transparent on hover */
+        border-color: var(--brand-green);
+        box-shadow: 0 20px 25px -5px rgba(0, 72, 144, 0.15), 0 10px 10px -5px rgba(0, 72, 144, 0.1);
+    }
+
+    .glass-card:hover .icon-circle {
+        background-color: var(--brand-green);
+        color: white;
+        transform: scale(1.1);
+    }
+
+    .glass-card:hover h2 {
+        color: var(--brand-green);
+    }
+
+    /* Icon styling */
+    .icon-circle {
+        transition: all 0.3s ease;
+    }
+
+    /* Text Colors */
+    .text-brand-blue {
+        color: var(--brand-blue);
+    }
+
+    /* Subtitle Interaction */
+    .brand-subtitle {
+        color: #555;
+        font-weight: 500;
+        font-size: 0.95rem;
+        /* Reduced size */
+        transition: color 0.3s;
+    }
+
+    .glass-card:hover .brand-subtitle {
+        color: var(--brand-blue);
+    }
+
+    /* Staggered Animation Delays */
+    .animate-enter {
+        animation: fadeInUp 0.6s ease-out forwards;
+        opacity: 0;
+    }
+
+    .delay-100 {
+        animation-delay: 0.1s;
+    }
+
+    .delay-200 {
+        animation-delay: 0.2s;
+    }
+
+    .delay-300 {
+        animation-delay: 0.3s;
+    }
+</style>
+
+<div class="home-bg flex flex-col justify-between">
+    <div class="container mx-auto px-6 py-12">
+        <!-- Welcome Header -->
+        <div class="text-center mb-16 animate-enter">
+            <img src="/static/img/logo.png" alt="Logo" class="h-28 mx-auto mb-6 filter drop-shadow-sm">
+            <h1 class="text-4xl font-bold text-gray-800 mb-3 tracking-wide"> <!-- Reduced from text-5xl -->
+                Welcome to <span style="color: var(--brand-blue);">Sama'a</span> <span
+                    style="color: var(--brand-green);">Plastic</span>
+            </h1>
+            <p class="text-xl text-gray-600 font-light max-w-2xl mx-auto"> <!-- Reduced from text-2xl -->
+                Select a module to access the enterprise portal
+            </p>
+        </div>
+
+        <!-- Module Tiles Grid -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 max-w-6xl mx-auto">
+            <!-- Tighter gap, reduced max-width -->
+
+            <!-- Sales -->
+            <a href="/admin/sales/" class="group block glass-card rounded-xl overflow-hidden animate-enter delay-100">
+                <div class="p-6 flex items-center justify-between h-full"> <!-- Reduced padding -->
+                    <div>
+                        <h2 class="text-2xl font-bold text-brand-blue transition">Sales</h2>
+                        <!-- Reduced from text-3xl -->
+                        <p class="brand-subtitle mt-1">Quotations & Orders</p>
+                    </div>
+                    <div class="icon-circle bg-blue-50 p-4 rounded-full text-brand-blue"> <!-- Reduced padding -->
+                        <i class="fas fa-shopping-cart text-2xl"></i> <!-- Reduced icon size -->
+                    </div>
+                </div>
+            </a>
+
+            <!-- Purchase -->
+            <a href="/admin/purchase/"
+                class="group block glass-card rounded-xl overflow-hidden animate-enter delay-100">
+                <div class="p-6 flex items-center justify-between h-full">
+                    <div>
+                        <h2 class="text-2xl font-bold text-brand-blue transition">Purchase</h2>
+                        <p class="brand-subtitle mt-1">Vendors & POs</p>
+                    </div>
+                    <div class="icon-circle bg-blue-50 p-4 rounded-full text-brand-blue">
+                        <i class="fas fa-shopping-bag text-2xl"></i>
+                    </div>
+                </div>
+            </a>
+
+            <!-- Inventory -->
+            <a href="/admin/inventory/"
+                class="group block glass-card rounded-xl overflow-hidden animate-enter delay-200">
+                <div class="p-6 flex items-center justify-between h-full">
+                    <div>
+                        <h2 class="text-2xl font-bold text-brand-blue transition">Inventory</h2>
+                        <p class="brand-subtitle mt-1">Stock Management</p>
+                    </div>
+                    <div class="icon-circle bg-blue-50 p-4 rounded-full text-brand-blue">
+                        <i class="fas fa-boxes text-2xl"></i>
+                    </div>
+                </div>
+            </a>
+
+            <!-- Van Sales -->
+            <a href="/van/" class="group block glass-card rounded-xl overflow-hidden animate-enter delay-200">
+                <div class="p-6 flex items-center justify-between h-full">
+                    <div>
+                        <h2 class="text-2xl font-bold text-brand-blue transition">Van Sales</h2>
+                        <p class="brand-subtitle mt-1">Mobile POS System</p>
+                    </div>
+                    <div class="icon-circle bg-blue-50 p-4 rounded-full text-brand-blue">
+                        <i class="fas fa-truck text-2xl"></i>
+                    </div>
+                </div>
+            </a>
+
+            <!-- Reporting -->
+            <a href="/reporting/" class="group block glass-card rounded-xl overflow-hidden animate-enter delay-300">
+                <div class="p-6 flex items-center justify-between h-full">
+                    <div>
+                        <h2 class="text-2xl font-bold text-brand-blue transition">Accounts</h2>
+                        <p class="brand-subtitle mt-1">Financial Reports</p>
+                    </div>
+                    <div class="icon-circle bg-blue-50 p-4 rounded-full text-brand-blue">
+                        <i class="fas fa-chart-line text-2xl"></i>
+                    </div>
+                </div>
+            </a>
+
+            <!-- Settings -->
+            <a href="/admin/" class="group block glass-card rounded-xl overflow-hidden animate-enter delay-300">
+                <div class="p-6 flex items-center justify-between h-full">
+                    <div>
+                        <h2 class="text-2xl font-bold text-brand-blue transition">Settings</h2>
+                        <p class="brand-subtitle mt-1">Admin Configuration</p>
+                    </div>
+                    <div class="icon-circle bg-blue-50 p-4 rounded-full text-brand-blue">
+                        <i class="fas fa-cogs text-2xl"></i>
+                    </div>
+                </div>
+            </a>
+
+        </div>
+    </div>
+
+    <!-- Full Company Banner -->
+    <div class="pb-8 text-center animate-enter delay-300">
+        <div class="container mx-auto px-6">
+            <img src="/static/img/full_logo.jpg" alt="Sama'a Al Bahrain Plastic Banner"
+                class="max-w-4xl w-full h-auto mx-auto rounded-lg shadow-lg opacity-90 hover:opacity-100 transition duration-500">
+        </div>
+    </div>
+</div>
+
+<!-- Load FontAwesome from CDN for icons -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" />
+{% endblock %}

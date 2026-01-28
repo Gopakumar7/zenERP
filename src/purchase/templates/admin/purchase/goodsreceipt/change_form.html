@@ -1,0 +1,58 @@
+{% extends "admin/change_form.html" %}
+{% load static %}
+
+{% block extrahead %}
+{{ block.super }}
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const submitRow = document.querySelector('.submit-row');
+        if (submitRow) {
+            console.log("Applying Custom Action Alignment (GoodsReceipt)");
+
+            submitRow.style.display = 'flex';
+            submitRow.style.alignItems = 'center';
+            submitRow.style.justifyContent = 'flex-start';
+            submitRow.style.gap = '10px';
+
+            // Custom Buttons Container
+            const customs = document.createElement('div');
+            customs.style.display = 'flex';
+            customs.style.gap = '10px';
+
+            // "Validate" (Draft)
+            {% if original.pk and original.state == 'draft' %}
+            const validateBtn = document.createElement('a');
+            validateBtn.href = "{% url 'admin:goodsreceipt-action' original.pk 'validate' %}";
+            validateBtn.className = "button";
+            validateBtn.style.background = "#28a745";
+            validateBtn.style.color = "white";
+            validateBtn.innerText = "Validate (Add to Stock)";
+            validateBtn.onclick = function () { return confirm('Confirm Receipt? This will update stock levels.'); };
+            customs.appendChild(validateBtn);
+            {% endif %}
+
+            // "Save & Validate" (Add Mode) - Inject as Submit Input
+            {% if not original %}
+            const saveValidateBtn = document.createElement('input');
+            saveValidateBtn.type = "submit";
+            saveValidateBtn.name = "_validate";
+            saveValidateBtn.value = "Save & Validate";
+            saveValidateBtn.style.background = "#28a745";
+            saveValidateBtn.style.color = "white";
+            customs.appendChild(saveValidateBtn);
+            {% endif %}
+
+            // Insert Logic
+            const inputButtons = submitRow.querySelectorAll('input[type="submit"]');
+            let lastSave = null;
+            if (inputButtons.length > 0) lastSave = inputButtons[inputButtons.length - 1];
+
+            if (lastSave) {
+                lastSave.parentNode.insertBefore(customs, lastSave.nextSibling);
+            } else {
+                submitRow.insertBefore(customs, submitRow.firstChild);
+            }
+        }
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,172 @@
+﻿{% extends "base.html" %}
+
+{% block content %}
+<div class="container mx-auto px-6 py-8">
+    <h1 class="text-3xl font-bold text-gray-800 mb-8">Executive Overview</h1>
+
+    <!-- KPI Cards -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+        <!-- Revenue -->
+        <div class="rounded-lg shadow p-6 bg-gradient-to-r from-purple-500 to-indigo-600 text-white">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-sm opacity-75 uppercase font-bold tracking-wider">YTD Revenue</p>
+                    <h2 class="text-3xl font-bold mt-1">${{ kpi_revenue|floatformat:0 }}</h2>
+                </div>
+                <div class="p-3 bg-white bg-opacity-20 rounded-full">
+                    <i class="fas fa-chart-line text-2xl"></i>
+                </div>
+            </div>
+        </div>
+
+        <!-- Receivables -->
+        <div class="rounded-lg shadow p-6 bg-gradient-to-r from-blue-400 to-blue-600 text-white">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-sm opacity-75 uppercase font-bold tracking-wider">Receivables</p>
+                    <h2 class="text-3xl font-bold mt-1">${{ kpi_receivables|floatformat:0 }}</h2>
+                </div>
+                <div class="p-3 bg-white bg-opacity-20 rounded-full">
+                    <i class="fas fa-hand-holding-usd text-2xl"></i>
+                </div>
+            </div>
+            <p class="text-xs mt-2 opacity-75">Pending Invoices</p>
+        </div>
+
+        <!-- Payables -->
+        <div class="rounded-lg shadow p-6 bg-gradient-to-r from-orange-400 to-red-500 text-white">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-sm opacity-75 uppercase font-bold tracking-wider">Payables</p>
+                    <h2 class="text-3xl font-bold mt-1">${{ kpi_payables|floatformat:0 }}</h2>
+                </div>
+                <div class="p-3 bg-white bg-opacity-20 rounded-full">
+                    <i class="fas fa-file-invoice-dollar text-2xl"></i>
+                </div>
+            </div>
+            <p class="text-xs mt-2 opacity-75">Pending Bills</p>
+        </div>
+
+        <!-- Inventory -->
+        <div class="rounded-lg shadow p-6 bg-gradient-to-r from-teal-400 to-emerald-600 text-white">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-sm opacity-75 uppercase font-bold tracking-wider">Inventory Value</p>
+                    <h2 class="text-3xl font-bold mt-1">${{ kpi_inventory|floatformat:0 }}</h2>
+                </div>
+                <div class="p-3 bg-white bg-opacity-20 rounded-full">
+                    <i class="fas fa-boxes text-2xl"></i>
+                </div>
+            </div>
+            <p class="text-xs mt-2 opacity-75">Stock Assets</p>
+        </div>
+    </div>
+
+    <!-- Charts Row 1 -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+        <!-- Finance Chart -->
+        <div class="bg-white rounded-lg shadow p-6">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-gray-700 text-lg font-semibold">Financial Performance</h3>
+                <form method="get" class="flex items-center">
+                    <label for="year" class="mr-2 text-sm text-gray-600">Year:</label>
+                    <select name="year" id="year" onchange="this.form.submit()"
+                        class="border border-gray-300 rounded text-sm p-1">
+                        {% for y in available_years %}
+                        <option value="{{ y }}" {% if y == selected_year %}selected{% endif %}>{{ y }}</option>
+                        {% endfor %}
+                    </select>
+                </form>
+            </div>
+            <canvas id="financeChart"></canvas>
+        </div>
+
+        <!-- Inventory Chart -->
+        <div class="bg-white rounded-lg shadow p-6">
+            <h3 class="text-gray-700 text-lg font-semibold mb-4">Stock Breakdown</h3>
+            <div class="relative" style="height: 300px;">
+                <canvas id="stockChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Charts Row 2 -->
+    <div class="grid grid-cols-1 gap-8 mb-8">
+        <!-- Top Customers -->
+        <div class="bg-white rounded-lg shadow p-6">
+            <h3 class="text-gray-700 text-lg font-semibold mb-4">Top Customers</h3>
+            <canvas id="customerChart" style="max-height: 400px;"></canvas>
+        </div>
+    </div>
+
+</div>
+
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    // Finance Chart
+    const ctxFin = document.getElementById('financeChart').getContext('2d');
+    new Chart(ctxFin, {
+        type: 'line',
+        data: {
+            labels: {{ chart_finance_labels| safe }},
+        datasets: [{
+            label: 'Revenue',
+            data: {{ chart_finance_income| safe }},
+        borderColor: '#8b5cf6', // Violet
+        backgroundColor: 'rgba(139, 92, 246, 0.1)',
+        tension: 0.4,
+        fill: true
+            }, {
+            label: 'Expenses',
+            data: {{ chart_finance_expense| safe }},
+        borderColor: '#ef4444', // Red
+        backgroundColor: 'transparent',
+        tension: 0.4
+            }]
+        },
+        options: { responsive: true }
+    });
+
+    // Stock Chart
+    const ctxStock = document.getElementById('stockChart').getContext('2d');
+    new Chart(ctxStock, {
+        type: 'doughnut',
+        data: {
+            labels: {{ chart_stock_labels| safe }},
+        datasets: [{
+            data: {{ chart_stock_data| safe }},
+        backgroundColor: [
+            '#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899'
+        ]
+            }]
+        },
+        options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: { position: 'right' }
+        }
+    }
+    });
+
+    // Customer Chart
+    const ctxCust = document.getElementById('customerChart').getContext('2d');
+    new Chart(ctxCust, {
+        type: 'bar',
+        data: {
+            labels: {{ chart_customer_labels| safe }},
+        datasets: [{
+            label: 'Sales Volume',
+            data: {{ chart_customer_data| safe }},
+        backgroundColor: 'rgba(59, 130, 246, 0.8)',
+        borderRadius: 4
+            }]
+        },
+        options: {
+        responsive: true,
+        indexAxis: 'y'
+    }
+    });
+</script>
+{% endblock %}

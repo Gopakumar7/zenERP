@@ -1,0 +1,85 @@
+{% extends "admin/change_form.html" %}
+{% load static %}
+
+{% block extrahead %}
+{{ block.super }}
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const submitRow = document.querySelector('.submit-row');
+        if (submitRow) {
+            console.log("Applying Custom Action Alignment (PurchaseOrder)");
+
+            // Flexbox Container
+            submitRow.style.display = 'flex';
+            submitRow.style.alignItems = 'center';
+            submitRow.style.justifyContent = 'flex-start';
+            submitRow.style.gap = '10px';
+            submitRow.style.flexWrap = 'wrap';
+
+            // Identify Delete Button
+            const deleteLink = submitRow.querySelector('.deletelink-box');
+            if (deleteLink) {
+                deleteLink.style.marginLeft = 'auto';
+                deleteLink.style.order = '999';
+            }
+
+            // Create Custom Buttons Container
+            const customs = document.createElement('div');
+            customs.style.display = 'flex';
+            customs.style.gap = '10px';
+
+            // -- Logic for Buttons based on State --
+
+            // "Send Email" (RFP Draft)
+            {% if original.pk and original.state == 'draft' %}
+            const emailBtn = document.createElement('a');
+            emailBtn.href = "{% url 'admin:purchaseorder-action' original.pk 'send_email' %}";
+            emailBtn.className = "button";
+            emailBtn.style.background = "#17a2b8";
+            emailBtn.style.color = "white";
+            emailBtn.innerText = "Send Email";
+            customs.appendChild(emailBtn);
+            {% endif %}
+
+            // "Confirm" (RFP Draft or RFP Sent)
+            {% if original.pk and original.state == 'draft' or original.pk and original.state == 'sent' %}
+            const confirmBtn = document.createElement('a');
+            confirmBtn.href = "{% url 'admin:purchaseorder-action' original.pk 'confirm' %}";
+            confirmBtn.className = "button";
+            confirmBtn.style.background = "#28a745";
+            confirmBtn.style.color = "white";
+            confirmBtn.innerText = "Confirm Order";
+            customs.appendChild(confirmBtn);
+            {% endif %}
+
+            // "Payment" (Purchase Order) -> Validates to Locked
+            {% if original.pk and original.state == 'purchase' %}
+            const payBtn = document.createElement('a');
+            payBtn.href = "{% url 'admin:purchaseorder-action' original.pk 'pay' %}";
+            payBtn.className = "button";
+            payBtn.style.background = "#007bff";
+            payBtn.style.color = "white";
+            payBtn.innerText = "Payment / Lock";
+            payBtn.onclick = function () { return confirm('Confirm Payment? This will LOCK the order.'); };
+            customs.appendChild(payBtn);
+            {% endif %}
+
+            // "Create GRN" (Purchase Order, if not locked/done?)
+            // Keeping existing action, but maybe add button here too? 
+            // For now, focusing on User Request buttons.
+
+            // Insert Logic
+            // Insert after Save buttons
+            const inputButtons = submitRow.querySelectorAll('input[type="submit"]');
+            let lastSave = null;
+            if (inputButtons.length > 0) lastSave = inputButtons[inputButtons.length - 1];
+
+            if (lastSave) {
+                lastSave.parentNode.insertBefore(customs, lastSave.nextSibling);
+            } else {
+                submitRow.insertBefore(customs, submitRow.firstChild);
+            }
+        }
+    });
+</script>
+{% endblock %}

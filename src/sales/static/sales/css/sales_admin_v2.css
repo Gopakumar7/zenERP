@@ -1,0 +1,13 @@
+/* Sales Admin Customizations v2 */
+
+/* Hide the redundant object string representation in Tabular Inlines 
+   (e.g., "Water Bottle (1.00)") which appears in the 'original' column.
+*/
+.inline-group .tabular td.original p {
+    display: none !important;
+}
+
+/* Fallback: sometimes it might be just text or a link */
+.inline-group .tabular td.original a.inline-changelink {
+    display: none !important;
+}

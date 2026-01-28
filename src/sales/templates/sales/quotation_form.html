@@ -1,0 +1,238 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto bg-white p-6 rounded shadow-lg">
+    <h1 class="text-2xl font-bold mb-6 text-gray-800">Create New Quotation</h1>
+
+    <form method="post" id="quotationForm">
+        {% csrf_token %}
+
+        <!-- Header: Customer Details -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-8 mb-8 border-b pb-6">
+            <!-- Left: Select Customer -->
+            <div>
+                <label class="block text-sm font-semibold text-gray-700 mb-2">Customer</label>
+                <div class="flex space-x-2">
+                    <select name="customer" id="id_customer"
+                        class="w-full border-gray-300 rounded shadow-sm focus:ring-blue-500 focus:border-blue-500 p-2 border">
+                        <option value="">-- Select Customer --</option>
+                        {% for customer in customers %}
+                        <option value="{{ customer.pk }}">{{ customer.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <!-- New Customer Toggle (Optional, kept simple for now) -->
+                <div class="mt-4 p-4 bg-gray-50 rounded hidden" id="newCustomerFields">
+                    <p class="text-xs text-red-500 mb-2">Or enter details for a new/walk-in customer:</p>
+                    <input type="text" name="new_name" placeholder="Name" class="w-full mb-2 p-2 border rounded">
+                    <input type="text" name="new_phone" placeholder="Phone" class="w-full mb-2 p-2 border rounded">
+                    <textarea name="new_address" placeholder="Address" class="w-full p-2 border rounded"
+                        rows="2"></textarea>
+                </div>
+            </div>
+
+            <!-- Right: Read-only Snapshot Fields -->
+            <div class="bg-blue-50 p-4 rounded border border-blue-100 relative">
+                <span class="absolute top-2 right-2 text-xs text-blue-400 uppercase tracking-wide">Snapshot
+                    Preview</span>
+                <div id="customerInfoDisplay">
+                    <p class="text-gray-400 italic text-sm mt-4">Select a customer to view details...</p>
+                </div>
+                <!-- Hidden inputs to submit if needed (though backend fetches from DB for existing customers) -->
+            </div>
+        </div>
+
+        <!-- Order Lines -->
+        <div class="mb-8">
+            <h2 class="text-lg font-semibold mb-4 text-gray-700">Order Lines</h2>
+            <table class="w-full border-collapse">
+                <thead>
+                    <tr class="bg-gray-100 text-left text-sm uppercase text-gray-600">
+                        <th class="p-3 w-1/12 text-center">Stock</th> <!-- Stock Indicator -->
+                        <th class="p-3 w-4/12">Product</th>
+                        <th class="p-3 w-2/12 text-right">Quantity</th>
+                        <th class="p-3 w-2/12 text-right">Unit Price</th>
+                        <th class="p-3 w-2/12 text-right">Subtotal</th>
+                        <th class="p-3 w-1/12"></th>
+                    </tr>
+                </thead>
+                <tbody id="linesTableBody">
+                    <!-- Row Template will be appended here -->
+                </tbody>
+            </table>
+
+            <button type="button" id="addLineBtn"
+                class="mt-4 px-4 py-2 bg-gray-200 text-gray-700 rounded hover:bg-gray-300 flex items-center">
+                <span class="mr-2">+</span> Add Product
+            </button>
+        </div>
+
+        <!-- Footer: Totals & Actions -->
+        <div class="flex justify-between items-end border-t pt-6">
+            <div>
+                <!-- Notes or specific terms can go here -->
+            </div>
+            <div class="text-right w-1/3">
+                <div class="flex justify-between mb-2 text-xl font-bold text-gray-800">
+                    <span>Total:</span>
+                    <span>{{ company_config.currency_symbol }}<span id="grandTotal">0.00</span></span>
+                </div>
+                <button type="submit"
+                    class="w-full bg-blue-600 text-white font-bold py-3 px-6 rounded hover:bg-blue-700 shadow-md">
+                    Create Quotation (Draft)
+                </button>
+            </div>
+        </div>
+    </form>
+</div>
+
+<!-- DATA ISLAND for Products (Simpler than AJAX for every row add) -->
+<script id="productsData" type="application/json">
+    [
+    {% for product in products %}
+        { "id": "{{ product.id }}", "name": "{{ product.name|escapejs }}", "price": {{ product.list_price }} }
+        {% if not forloop.last %},{% endif %}
+    {% endfor %}
+    ]
+</script>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        // --- CUSTOMER LOGIC ---
+        const customerSelect = document.getElementById('id_customer');
+        const customerInfoDisplay = document.getElementById('customerInfoDisplay');
+
+        customerSelect.addEventListener('change', function () {
+            const customerId = this.value;
+            if (customerId) {
+                // Fetch details
+                fetch(`/sales/api/customer_details/${customerId}/`)
+                    .then(response => response.json())
+                    .then(data => {
+                        customerInfoDisplay.innerHTML = `
+                            <div class="mb-2">
+                                <span class="text-xs font-bold text-gray-500 uppercase">Phone</span>
+                                <p class="font-medium text-gray-800">${data.phone || 'N/A'}</p>
+                            </div>
+                            <div>
+                                <span class="text-xs font-bold text-gray-500 uppercase">Address</span>
+                                <p class="font-medium text-gray-800 whitespace-pre-line">${data.address || 'N/A'}</p>
+                            </div>
+                        `;
+                    });
+            } else {
+                customerInfoDisplay.innerHTML = '<p class="text-gray-400 italic text-sm mt-4">Select a customer to view details...</p>';
+            }
+        });
+
+        // --- LINES LOGIC ---
+        const products = JSON.parse(document.getElementById('productsData').textContent);
+        const tableBody = document.getElementById('linesTableBody');
+        const addLineBtn = document.getElementById('addLineBtn');
+        const grandTotalEl = document.getElementById('grandTotal');
+
+        function updateGrandTotal() {
+            let total = 0;
+            document.querySelectorAll('.subtotal-display').forEach(el => {
+                total += parseFloat(el.textContent) || 0;
+            });
+            grandTotalEl.textContent = total.toFixed(2);
+        }
+
+        function addLine() {
+            const tr = document.createElement('tr');
+            tr.className = "border-b border-gray-50 hover:bg-gray-50 transition";
+            tr.innerHTML = `
+                <td class="p-3 text-center align-middle relative group">
+                    <!-- Stock Indicator Placeholder -->
+                    <div class="stock-indicator transition-colors duration-200">
+                        <span class="text-2xl text-gray-300">●</span>
+                    </div>
+                    <!-- Tooltip -->
+                    <div class="hidden group-hover:block absolute z-10 p-2 bg-black text-white text-xs rounded whitespace-no-wrap stock-tooltip" style="left:50%; transform:translateX(-50%); top:-25px;">
+                        Select Product
+                    </div>
+                </td>
+                <td class="p-3">
+                    <select name="product_id[]" class="product-select w-full border-gray-300 rounded p-1 border focus:ring-blue-200 focus:border-blue-300">
+                        <option value="">Select...</option>
+                        ${products.map(p => `<option value="${p.id}" data-base-price="${p.price}">${p.name}</option>`).join('')}
+                    </select>
+                </td>
+                <td class="p-3">
+                    <input type="number" name="quantity[]" value="1" min="0.1" step="any" class="qty-input w-full text-right border-gray-300 rounded p-1 border">
+                </td>
+                <td class="p-3">
+                    <input type="number" name="price[]" value="0.00" step="0.01" class="price-input w-full text-right border-gray-300 rounded p-1 border bg-gray-50">
+                </td>
+                <td class="p-3 text-right font-medium subtotal-display">0.00</td>
+                <td class="p-3 text-center">
+                    <button type="button" class="text-red-400 hover:text-red-600 font-bold remove-btn">×</button>
+                </td>
+            `;
+
+            tableBody.appendChild(tr);
+
+            // Event Listeners for this new row
+            const productSelect = tr.querySelector('.product-select');
+            const qtyInput = tr.querySelector('.qty-input');
+            const priceInput = tr.querySelector('.price-input');
+            const subtotalEl = tr.querySelector('.subtotal-display');
+            const removeBtn = tr.querySelector('.remove-btn');
+            const stockIndicator = tr.querySelector('.stock-indicator');
+            const stockTooltip = tr.querySelector('.stock-tooltip');
+
+            // 1. Remove Row
+            removeBtn.addEventListener('click', () => {
+                tr.remove();
+                updateGrandTotal();
+            });
+
+            // 2. Product Change
+            productSelect.addEventListener('change', function () {
+                const pid = this.value;
+                if (!pid) return;
+
+                // Set Base Price
+                const option = this.options[this.selectedIndex];
+                const basePrice = parseFloat(option.dataset.basePrice);
+                priceInput.value = basePrice.toFixed(2);
+
+                // Recalc
+                recalcRow();
+
+                // Fetch Stock (Async)
+                fetch(`/sales/api/stock_check/${pid}/`)
+                    .then(res => res.json())
+                    .then(data => {
+                        // Logic: Green if > 0, Red if <= 0
+                        const netQty = data.net;
+                        let colorClass = netQty > 0 ? 'text-green-500' : 'text-red-500';
+                        let symbol = '●';
+
+                        stockIndicator.innerHTML = `<span class="text-2xl ${colorClass}">${symbol}</span>`;
+                        stockTooltip.textContent = `Stock: ${netQty} (Internal)`;
+                    });
+            });
+
+            // 3. Calc Logic
+            function recalcRow() {
+                const qty = parseFloat(qtyInput.value) || 0;
+                const price = parseFloat(priceInput.value) || 0;
+                const sub = qty * price;
+                subtotalEl.textContent = sub.toFixed(2);
+                updateGrandTotal();
+            }
+
+            qtyInput.addEventListener('input', recalcRow);
+            priceInput.addEventListener('input', recalcRow);
+        }
+
+        addLineBtn.addEventListener('click', addLine);
+
+        // Add one empty line by default
+        addLine();
+    });
+</script>
+{% endblock %}

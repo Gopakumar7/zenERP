@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cart - Van Sales</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+</head>
+
+<body class="bg-gray-50 pb-20">
+
+    <!-- Header -->
+    <div class="bg-blue-600 text-white p-4 sticky top-0 z-10 shadow-md flex justify-between items-center">
+        <a href="{% url 'van_product_list' %}" class="text-white">
+            <i class="fas fa-arrow-left mr-2"></i>Back
+        </a>
+        <h1 class="font-bold text-lg">My Cart</h1>
+        <div class="w-8"></div> <!-- Spacer -->
+    </div>
+
+    <!-- Cart Items -->
+    <div id="cart-items" class="p-4 space-y-4">
+        <!-- JS Injected -->
+    </div>
+
+    <!-- Empty State -->
+    <div id="empty-cart" class="hidden flex flex-col items-center justify-center mt-20 text-gray-400">
+        <i class="fas fa-shopping-cart text-6xl mb-4"></i>
+        <p>Your cart is empty</p>
+    </div>
+
+    <!-- Footer / Checkout -->
+    <div class="fixed bottom-0 w-full bg-white border-t p-4 shadow-lg">
+        <div class="flex justify-between items-center mb-4">
+            <span class="text-gray-600 font-bold">Total Items:</span>
+            <span id="total-items" class="font-bold text-xl">0</span>
+        </div>
+
+        <form method="POST" action="{% url 'van_checkout' %}" onsubmit="prepareCheckout(event)">
+            {% csrf_token %}
+            <input type="hidden" name="cart_data" id="cart_data">
+            <button type="submit"
+                class="w-full bg-green-600 text-white font-bold py-3 rounded-lg hover:bg-green-700 shadow-md">
+                Confirm Sale
+            </button>
+        </form>
+    </div>
+
+    <script>
+        const products = JSON.parse('{{ products_json|safe }}'); // Lookups: {id: {name, price}}
+        const stockMap = JSON.parse('{{ stock_json|safe }}'); // {id: qty}
+        let cart = JSON.parse(localStorage.getItem('van_cart')) || {};
+
+        function renderCart() {
+            const container = document.getElementById('cart-items');
+            const emptyState = document.getElementById('empty-cart');
+            const checkoutBtn = document.querySelector('button[type="submit"]');
+
+            container.innerHTML = '';
+
+            let hasItems = false;
+            let hasErrors = false;
+            let totalQty = 0;
+
+            for (let pid in cart) {
+                if (cart[pid] > 0) {
+                    hasItems = true;
+                    totalQty += cart[pid];
+                    const p = products[pid] || { name: 'Unknown Product', price: 0 };
+                    const requested = cart[pid];
+                    const available = stockMap[pid] || 0;
+
+                    const isError = requested > available;
+                    if (isError) hasErrors = true;
+
+                    const el = document.createElement('div');
+                    el.className = `bg-white p-4 rounded shadow flex justify-between items-center ${isError ? 'border-l-4 border-red-500 bg-red-50' : ''}`;
+                    el.innerHTML = `
+                        <div>
+                            <h3 class="font-bold">${p.name}</h3>
+                            <p class="text-sm text-gray-500">{{ company_config.currency_symbol }}${p.price} x ${requested}</p>
+                            ${isError ? `<p class="text-xs text-red-600 font-bold"><i class="fas fa-exclamation-circle"></i> Only ${available} available</p>` : ''}
+                        </div>
+                        <div class="flex flex-col items-end">
+                            <span class="font-bold text-lg">${requested}</span>
+                            <button onclick="removeItem('${pid}')" class="text-xs text-red-400 underline mt-1">Remove</button>
+                        </div>
+                    `;
+                    container.appendChild(el);
+                }
+            }
+
+            if (!hasItems) {
+                emptyState.classList.remove('hidden');
+                container.classList.add('hidden');
+                checkoutBtn.disabled = true;
+                checkoutBtn.classList.add('opacity-50', 'cursor-not-allowed');
+            } else {
+                emptyState.classList.add('hidden');
+                container.classList.remove('hidden');
+
+                if (hasErrors) {
+                    checkoutBtn.disabled = true;
+                    checkoutBtn.classList.add('opacity-50', 'cursor-not-allowed');
+                    checkoutBtn.innerText = "Fix Stock Issues to Proceed";
+                } else {
+                    checkoutBtn.disabled = false;
+                    checkoutBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+                    checkoutBtn.innerText = "Confirm Sale";
+                }
+            }
+
+            document.getElementById('total-items').innerText = totalQty;
+        }
+
+        function removeItem(pid) {
+            delete cart[pid];
+            localStorage.setItem('van_cart', JSON.stringify(cart));
+            renderCart();
+        }
+
+        function prepareCheckout(e) {
+            // Put cart JSON into hidden input
+            const data = JSON.stringify(cart);
+            document.getElementById('cart_data').value = data;
+        }
+
+        renderCart();
+    </script>
+</body>
+
+</html>

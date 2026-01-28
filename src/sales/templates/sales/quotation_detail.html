@@ -1,0 +1,100 @@
+{% extends 'base.html' %}
+{% load core_tags %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto bg-white p-8 rounded shadow">
+    <!-- Action Bar & Status -->
+    <div class="flex justify-between items-center mb-6 border-b pb-4">
+        <div>
+            <h1 class="text-3xl font-bold">{{ order.name }}</h1>
+            <p class="text-gray-500">Date: {{ order.date_order|date:"Y-m-d H:i" }}</p>
+        </div>
+        <div class="flex items-center space-x-2">
+            <!-- Status Badge -->
+            <div class="mr-4 text-center">
+                <span class="block text-xs text-gray-400 uppercase">Status</span>
+                <span class="font-bold text-lg 
+                    {% if order.state == 'draft' %}text-gray-600{% endif %}
+                    {% if order.state == 'sent' %}text-blue-600{% endif %}
+                    {% if order.state == 'sale' %}text-green-600{% endif %}
+                    {% if order.state == 'cancel' %}text-red-600{% endif %}
+                 ">
+                    {{ order.get_state_display }}
+                </span>
+            </div>
+
+            <!-- Buttons -->
+            {% if order.state == 'draft' %}
+            <a href="{% url 'quotation_action' order.pk 'send_email' %}"
+                class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700">
+                Send Email
+            </a>
+            <a href="{% url 'quotation_action' order.pk 'cancel' %}"
+                class="bg-red-100 text-red-600 px-4 py-2 rounded hover:bg-red-200">
+                Cancel
+            </a>
+            {% elif order.state == 'sent' %}
+            <a href="{% url 'quotation_action' order.pk 'confirm' %}"
+                class="bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700">
+                Confirm Order
+            </a>
+            <a href="{% url 'quotation_action' order.pk 'cancel' %}"
+                class="bg-red-100 text-red-600 px-4 py-2 rounded hover:bg-red-200">
+                Cancel
+            </a>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Customer Details (Snapshot) -->
+    <div class="bg-gray-50 p-4 rounded mb-8 grid grid-cols-2 gap-4">
+        <div>
+            <h3 class="text-sm uppercase text-gray-500 font-bold mb-1">Customer</h3>
+            <p class="font-bold text-lg">{{ order.customer_name }}</p>
+            <p>{{ order.customer_email }}</p>
+        </div>
+        <div>
+            <h3 class="text-sm uppercase text-gray-500 font-bold mb-1">Contact / Address (Snapshot)</h3>
+            <p><strong>Phone:</strong> {{ order.customer_phone }}</p>
+            <p class="whitespace-pre-wrap">{{ order.customer_address }}</p>
+        </div>
+    </div>
+
+    <!-- Lines -->
+    <table class="w-full mb-8">
+        <thead>
+            <tr class="text-left border-b-2 border-gray-200">
+                <th class="py-2">Product</th>
+                <th class="py-2 text-right">Qty</th>
+                <th class="py-2 text-right">Unit Price</th>
+                <th class="py-2 text-right">Subtotal</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for line in order.lines.all %}
+            <tr class="border-b border-gray-100">
+                <td class="py-2">{{ line.product.name }}</td>
+                <td class="py-2 text-right">{{ line.quantity|floatform:2 }}</td>
+                <td class="py-2 text-right">{{ line.price_unit|currency }}</td>
+                <td class="py-2 text-right font-medium">{{ line.subtotal|currency }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+        <tfoot>
+            <tr>
+                <td colspan="3" class="text-right font-bold py-4">Total:</td>
+                <td class="text-right font-bold py-4 text-xl">
+                    {{ order.amount_total|currency }}</td>
+            </tr>
+        </tfoot>
+    </table>
+
+    <!-- Compliance Log -->
+    <div class="text-xs text-gray-400 mt-8 border-t pt-4">
+        {% if order.sent_date %}
+        <p>Sent by {{ order.sent_by }} on {{ order.sent_date }}</p>
+        {% endif %}
+        <p>Comp. Ref: {{ order.name }} | UID: {{ order.pk }}</p>
+    </div>
+</div>
+{% endblock %}

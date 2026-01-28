@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Zen ERP</title>
+    <!-- Simple CDN fallback if static missing, but we have local -->
+    <link href="/static/css/tailwind.min.css" rel="stylesheet">
+    {% block extra_head %}{% endblock %}
+</head>
+
+<body class="bg-white text-gray-900">
+    <nav style="background-color: #004890; border-bottom: 6px solid #69B044;" class="text-white p-4 shadow-md">
+        <div class="container mx-auto flex justify-between">
+            <a href="/" class="font-bold text-xl flex items-center">
+                <img src="/static/img/logo.png" alt="Logo" class="h-8 w-auto mr-3">
+                Zen ERP
+            </a>
+            <div>
+                <a href="/admin/" class="mr-4 hover:text-gray-300">Quick Actions</a>
+                <a href="/dashboard/" class="mr-4 hover:text-gray-300">Dashboard</a>
+                <span class="mr-4 text-gray-500">|</span>
+                <a href="/reporting/trial-balance/" class="mr-4 hover:text-gray-300">Trial Balance</a>
+                <a href="/reporting/profit-loss/" class="mr-4 hover:text-gray-300">P&L</a>
+                <a href="/reporting/balance-sheet/" class="mr-4 hover:text-gray-300">Balance Sheet</a>
+            </div>
+        </div>
+    </nav>
+
+    <main class="container mx-auto mt-8">
+        {% block content %}{% endblock %}
+    </main>
+    {% block extra_js %}{% endblock %}
+</body>
+
+</html>

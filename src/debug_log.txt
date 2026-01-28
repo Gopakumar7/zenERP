@@ -1,0 +1,111 @@
+2026-01-24 12:03:06.347035 - ACTION: UNLOAD | Van: Van 1 (ID 5) | Source: Van 1 -> Dest: Main Warehouse
+2026-01-24 12:03:06.348818 - CHECK: Prod 1 | Req: 1 | Avail: 2.00 @ Van 1
+2026-01-24 12:03:06.349293 - PROCESSING 1 moves
+2026-01-24 12:03:06.379196 - SUCCESS: Processed 1 moves
+2026-01-24 13:05:20.280184 - ACTION: UNLOAD | Van: Van 1 (ID 5) | Source: Van 1 -> Dest: Main Warehouse
+2026-01-24 13:05:20.280760 - PROCESSING 0 moves
+2026-01-24 13:05:20.281308 - SUCCESS: Processed 0 moves
+2026-01-24 13:09:30.707019 - ACTION: UNLOAD | Van: Van 1 (ID 5) | Source: Van 1 -> Dest: Main Warehouse
+2026-01-24 13:09:30.717749 - CHECK: Prod 1 | Req: 1 | Avail: 1.00 @ Van 1
+2026-01-24 13:09:30.718930 - CHECK: Prod 2 | Req: 50 | Avail: 50.00 @ Van 1
+2026-01-24 13:09:30.720076 - CHECK: Prod 3 | Req: 10 | Avail: 10.00 @ Van 1
+2026-01-24 13:09:30.720446 - PROCESSING 3 moves
+2026-01-24 13:09:30.781181 - SUCCESS: Processed 3 moves
+2026-01-24 13:10:59.464335 - ACTION: LOAD | Van: Van 1 (ID 5) | Source: Main Warehouse -> Dest: Van 1
+2026-01-24 13:10:59.467256 - CHECK: Prod 1 | Req: 10 | Avail: 10.00 @ Main Warehouse
+2026-01-24 13:10:59.469456 - CHECK: Prod 2 | Req: 80 | Avail: 80.00 @ Main Warehouse
+2026-01-24 13:10:59.471380 - CHECK: Prod 3 | Req: 10 | Avail: 10.00 @ Main Warehouse
+2026-01-24 13:10:59.472042 - PROCESSING 3 moves
+2026-01-24 13:10:59.528731 - SUCCESS: Processed 3 moves
+2026-01-24 13:11:32.679587 - ACTION: UNLOAD | Van: Van 1 (ID 5) | Source: Van 1 -> Dest: Main Warehouse
+2026-01-24 13:11:32.683214 - CHECK: Prod 1 | Req: 10 | Avail: 10.00 @ Van 1
+2026-01-24 13:11:32.685049 - CHECK: Prod 2 | Req: 80 | Avail: 80.00 @ Van 1
+2026-01-24 13:11:32.686833 - CHECK: Prod 3 | Req: 10 | Avail: 10.00 @ Van 1
+2026-01-24 13:11:32.687374 - PROCESSING 3 moves
+2026-01-24 13:11:32.753193 - SUCCESS: Processed 3 moves
+2026-01-24 14:09:28.533591 - ACTION: LOAD | Van: Van 1 (ID 5) | Source: Main Warehouse -> Dest: Van 1
+2026-01-24 14:09:28.535761 - CHECK: Prod 1 | Req: 10 | Avail: 10.00 @ Main Warehouse
+2026-01-24 14:09:28.537542 - CHECK: Prod 2 | Req: 50 | Avail: 80.00 @ Main Warehouse
+2026-01-24 14:09:28.539195 - CHECK: Prod 3 | Req: 10 | Avail: 10.00 @ Main Warehouse
+2026-01-24 14:09:28.539618 - PROCESSING 3 moves
+2026-01-24 14:09:28.611326 - SUCCESS: Processed 3 moves
+2026-01-24 14:13:09.601476 - DEBUG: Found 6 UoMs
+2026-01-24 14:13:09.688479 - DEBUG: Found 6 UoMs
+2026-01-24 14:13:10.238601 - DEBUG: Found 6 UoMs
+2026-01-24 14:13:10.240631 - ACTION: UNLOAD | Van: Van 1 (ID 5) | Source: Van 1 -> Dest: Main Warehouse
+2026-01-24 14:13:10.242132 - CHECK: Prod 1 | Req: 1 (None) -> Base: 1.0 | Avail: 10.00 @ Van 1
+2026-01-24 14:13:10.242481 - PROCESSING 1 moves
+2026-01-24 14:13:10.275115 - SUCCESS: Processed 1 moves
+2026-01-24 14:13:10.284826 - DEBUG: Found 6 UoMs
+2026-01-24 14:20:18.314372 - DEBUG: Found 6 UoMs
+2026-01-24 14:20:57.502619 - DEBUG: Found 6 UoMs
+2026-01-24 14:32:50.974750 - DEBUG: Found 6 UoMs
+2026-01-24 14:33:26.321837 - DEBUG: Found 6 UoMs
+2026-01-24 14:33:26.324308 - ACTION: LOAD | Van: Van 1 (ID 5) | Source: Main Warehouse -> Dest: Van 1
+2026-01-24 14:33:26.328766 - CHECK: Prod 1 | Req: 40 (Carton8 (Unit)) -> Base: 320.0000 | Avail: 1.00 @ Main Warehouse
+2026-01-24 14:33:26.329205 - FAIL: Insufficient Stock
+2026-01-24 14:33:26.331113 - CHECK: Prod 2 | Req: 50 (Carton8 (Unit)) -> Base: 400.0000 | Avail: 30.00 @ Main Warehouse
+2026-01-24 14:33:26.331403 - FAIL: Insufficient Stock
+2026-01-24 14:33:26.333037 - CHECK: Prod 3 | Req: 20 (Shampoo-200ml (Unit)) -> Base: 20.0000 | Avail: 0.00 @ Main Warehouse
+2026-01-24 14:33:26.333330 - FAIL: Insufficient Stock
+2026-01-24 14:33:26.333646 - Validation FAILED for: {1, 2, 3}
+2026-01-24 14:33:40.326004 - DEBUG: Found 6 UoMs
+2026-01-24 14:33:40.328611 - ACTION: LOAD | Van: Van 1 (ID 5) | Source: Main Warehouse -> Dest: Van 1
+2026-01-24 14:33:40.332478 - CHECK: Prod 1 | Req: 1 (Carton8 (Unit)) -> Base: 8.0000 | Avail: 1.00 @ Main Warehouse
+2026-01-24 14:33:40.332858 - FAIL: Insufficient Stock
+2026-01-24 14:33:40.334865 - CHECK: Prod 2 | Req: 30 (Carton8 (Unit)) -> Base: 240.0000 | Avail: 30.00 @ Main Warehouse
+2026-01-24 14:33:40.335139 - FAIL: Insufficient Stock
+2026-01-24 14:33:40.336023 - Validation FAILED for: {1, 2}
+2026-01-24 14:33:56.909880 - DEBUG: Found 6 UoMs
+2026-01-24 14:33:56.912546 - ACTION: LOAD | Van: Van 1 (ID 5) | Source: Main Warehouse -> Dest: Van 1
+2026-01-24 14:33:56.915738 - CHECK: Prod 1 | Req: 1 (Unit) -> Base: 1.0000 | Avail: 1.00 @ Main Warehouse
+2026-01-24 14:33:56.918281 - CHECK: Prod 2 | Req: 30 (Carton8 (Unit)) -> Base: 240.0000 | Avail: 30.00 @ Main Warehouse
+2026-01-24 14:33:56.918614 - FAIL: Insufficient Stock
+2026-01-24 14:33:56.919519 - Validation FAILED for: {2}
+2026-01-24 14:34:07.970050 - DEBUG: Found 6 UoMs
+2026-01-24 14:34:07.973689 - ACTION: LOAD | Van: Van 1 (ID 5) | Source: Main Warehouse -> Dest: Van 1
+2026-01-24 14:34:07.976593 - CHECK: Prod 1 | Req: 1 (Unit) -> Base: 1.0000 | Avail: 1.00 @ Main Warehouse
+2026-01-24 14:34:07.978281 - CHECK: Prod 2 | Req: 30 (Unit) -> Base: 30.0000 | Avail: 30.00 @ Main Warehouse
+2026-01-24 14:34:07.979140 - PROCESSING 2 moves
+2026-01-24 14:34:08.019876 - SUCCESS: Processed 2 moves
+2026-01-24 14:34:08.029669 - DEBUG: Found 6 UoMs
+2026-01-24 14:40:53.209109 - DEBUG: Found 6 UoMs
+2026-01-24 14:42:03.166101 - DEBUG: Found 6 UoMs
+2026-01-24 14:42:13.489107 - DEBUG: Found 6 UoMs
+2026-01-24 14:42:13.493134 - ACTION: LOAD | Van: Van 2 (ID 6) | Source: Main Warehouse -> Dest: Van 2
+2026-01-24 14:42:13.497533 - CHECK: Prod 1 | Req: 1 (Carton8 (Unit)) -> Base: 8.0000 | Avail: 20.00 @ Main Warehouse
+2026-01-24 14:42:13.497949 - PROCESSING 1 moves
+2026-01-24 14:42:13.532330 - SUCCESS: Processed 1 moves
+2026-01-24 14:42:13.541599 - DEBUG: Found 6 UoMs
+2026-01-24 14:58:18.471147 - DEBUG: Found 6 UoMs
+2026-01-26 11:37:24.490247 - DEBUG: Found 6 UoMs
+2026-01-26 11:37:52.882840 - DEBUG: Found 6 UoMs
+2026-01-26 11:37:52.887084 - ACTION: LOAD | Van: Van 1 (ID 5) | Source: Main Warehouse -> Dest: Van 1
+2026-01-26 11:37:52.889522 - CHECK: Prod 1 | Req: 10 (None) -> Base: 10.0 | Avail: 12.00 @ Main Warehouse
+2026-01-26 11:37:52.891539 - CHECK: Prod 2 | Req: 50 (None) -> Base: 50.0 | Avail: 0.00 @ Main Warehouse
+2026-01-26 11:37:52.892010 - FAIL: Insufficient Stock
+2026-01-26 11:37:52.893811 - CHECK: Prod 3 | Req: 20 (None) -> Base: 20.0 | Avail: 0.00 @ Main Warehouse
+2026-01-26 11:37:52.894459 - FAIL: Insufficient Stock
+2026-01-26 11:37:52.895002 - Validation FAILED for: {2, 3}
+2026-01-26 11:38:06.968172 - DEBUG: Found 6 UoMs
+2026-01-26 11:38:06.972148 - ACTION: LOAD | Van: Van 1 (ID 5) | Source: Main Warehouse -> Dest: Van 1
+2026-01-26 11:38:06.974454 - CHECK: Prod 1 | Req: 10 (None) -> Base: 10.0 | Avail: 12.00 @ Main Warehouse
+2026-01-26 11:38:06.975040 - PROCESSING 1 moves
+2026-01-26 11:38:07.002777 - SUCCESS: Processed 1 moves
+2026-01-26 11:38:07.013884 - DEBUG: Found 6 UoMs
+2026-01-26 11:39:57.958499 - DEBUG: Found 6 UoMs
+2026-01-26 11:39:57.962417 - ACTION: UNLOAD | Van: Van 1 (ID 5) | Source: Van 1 -> Dest: Main Warehouse
+2026-01-26 11:39:57.963265 - PROCESSING 0 moves
+2026-01-26 11:39:57.963883 - SUCCESS: Processed 0 moves
+2026-01-26 11:39:57.974575 - DEBUG: Found 6 UoMs
+2026-01-26 11:40:15.560523 - DEBUG: Found 6 UoMs
+2026-01-26 11:40:15.563489 - ACTION: UNLOAD | Van: Van 1 (ID 5) | Source: Van 1 -> Dest: Main Warehouse
+2026-01-26 11:40:15.565331 - CHECK: Prod 1 | Req: 20 (None) -> Base: 20.0 | Avail: 20.00 @ Van 1
+2026-01-26 11:40:15.566766 - CHECK: Prod 2 | Req: 80 (None) -> Base: 80.0 | Avail: 80.00 @ Van 1
+2026-01-26 11:40:15.568338 - CHECK: Prod 3 | Req: 10 (None) -> Base: 10.0 | Avail: 10.00 @ Van 1
+2026-01-26 11:40:15.568674 - PROCESSING 3 moves
+2026-01-26 11:40:15.649485 - SUCCESS: Processed 3 moves
+2026-01-26 11:40:15.659120 - DEBUG: Found 6 UoMs
+2026-01-26 12:15:38.074492 - DEBUG: Found 6 UoMs
+2026-01-26 12:33:05.494917 - DEBUG: Found 6 UoMs
+2026-01-26 12:33:29.018692 - DEBUG: Found 6 UoMs
