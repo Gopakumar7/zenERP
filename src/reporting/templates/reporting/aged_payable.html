@@ -1,0 +1,166 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container mx-auto px-6 py-8">
+    <div class="flex justify-between items-center mb-6">
+        <h1 class="text-3xl font-bold text-gray-800">{{ title }}</h1>
+        <div class="text-sm text-gray-500">
+            <span class="px-2 py-1 bg-green-100 text-green-800 rounded mr-2">&lt; 5 Days</span>
+            <span class="px-2 py-1 bg-yellow-100 text-yellow-800 rounded mr-2">5-10 Days</span>
+            <span class="px-2 py-1 bg-red-100 text-red-800 rounded">&gt; 10 Days</span>
+        </div>
+    </div>
+
+    <script>
+        function applyFilters() {
+            var table = document.getElementById("agedTable");
+            var inputs = [
+                document.getElementById('filterDate'),
+                document.getElementById('filterPartner'),
+                document.getElementById('filterRef'),
+                // Account removed
+                document.getElementById('filterAge'),
+                document.getElementById('filterAmount')
+            ];
+
+            var tbody = table.getElementsByTagName("tbody")[0];
+            var rows = tbody.getElementsByTagName("tr");
+
+            for (var i = 0; i < rows.length; i++) {
+                var showRow = true;
+                var tds = rows[i].getElementsByTagName("td");
+
+                if (tds.length === 0) continue;
+
+                for (var j = 0; j < inputs.length; j++) {
+                    if (!inputs[j]) continue;
+
+                    var inputVal = inputs[j].value.trim();
+                    if (inputVal === "") continue;
+
+                    var tdText = tds[j].textContent || tds[j].innerText;
+
+                    // Numeric Filtering for Age (3) and Amount (4)
+                    if (j === 3 || j === 4) {
+                        var firstChar = inputVal.charAt(0);
+                        if (firstChar === '>' || firstChar === '<') {
+                            var checkVal = parseFloat(inputVal.substring(1));
+                            if (!isNaN(checkVal)) {
+                                // Clean cell value: remove currency symbol, commas, spaces
+                                var cellNum = parseFloat(tdText.replace(/[^0-9.-]+/g, ""));
+
+                                if (firstChar === '>') {
+                                    // Check if cell > value
+                                    if (!(cellNum > checkVal)) {
+                                        showRow = false;
+                                        break;
+                                    }
+                                } else { // <
+                                    // Check if cell < value
+                                    if (!(cellNum < checkVal)) {
+                                        showRow = false;
+                                        break;
+                                    }
+                                }
+                                continue; // Comparison logic handled, skip text check
+                            }
+                        }
+                    }
+
+                    // Default Text Search
+                    if (tdText.toUpperCase().indexOf(inputVal.toUpperCase()) === -1) {
+                        showRow = false;
+                        break;
+                    }
+                }
+
+                rows[i].style.display = showRow ? "" : "none";
+            }
+        }
+    </script>
+
+    <div class="bg-white shadow rounded-lg overflow-hidden">
+        <table id="agedTable" class="min-w-full leading-normal">
+            <thead>
+                <!-- Column Labels -->
+                <tr>
+                    <th
+                        class="px-5 py-3 border-b-2 border-gray-200 bg-gray-100 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                        Date</th>
+                    <th
+                        class="px-5 py-3 border-b-2 border-gray-200 bg-gray-100 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                        Partner</th>
+                    <th
+                        class="px-5 py-3 border-b-2 border-gray-200 bg-gray-100 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                        Ref</th>
+                    <th
+                        class="px-5 py-3 border-b-2 border-gray-200 bg-gray-100 text-right text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                        Age (Days)</th>
+                    <th
+                        class="px-5 py-3 border-b-2 border-gray-200 bg-gray-100 text-right text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                        Open Amount</th>
+                </tr>
+                <!-- Filter Inputs Row -->
+                <tr class="bg-gray-50">
+                    <th class="px-2 py-2 border-b border-gray-200">
+                        <input type="text" id="filterDate" onkeyup="applyFilters()" placeholder="Filter..."
+                            class="w-full text-xs p-1 border rounded">
+                    </th>
+                    <th class="px-2 py-2 border-b border-gray-200">
+                        <input type="text" id="filterPartner" onkeyup="applyFilters()" placeholder="Filter..."
+                            class="w-full text-xs p-1 border rounded">
+                    </th>
+                    <th class="px-2 py-2 border-b border-gray-200">
+                        <input type="text" id="filterRef" onkeyup="applyFilters()" placeholder="Filter..."
+                            class="w-full text-xs p-1 border rounded">
+                    </th>
+                    <th class="px-2 py-2 border-b border-gray-200">
+                        <input type="text" id="filterAge" onkeyup="applyFilters()" placeholder="Filter..."
+                            class="w-full text-xs p-1 border rounded text-right">
+                    </th>
+                    <th class="px-2 py-2 border-b border-gray-200">
+                        <input type="text" id="filterAmount" onkeyup="applyFilters()" placeholder="Filter..."
+                            class="w-full text-xs p-1 border rounded text-right">
+                    </th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in items %}
+                <tr class="{{ item.color_class }}">
+                    <td class="px-5 py-4 border-b border-gray-200 text-sm">
+                        {{ item.date }}
+                    </td>
+                    <td class="px-5 py-4 border-b border-gray-200 text-sm font-semibold">
+                        {{ item.partner }}
+                    </td>
+                    <td class="px-5 py-4 border-b border-gray-200 text-sm">
+                        {{ item.ref }}
+                    </td>
+                    <td class="px-5 py-4 border-b border-gray-200 text-sm text-right">
+                        {{ item.days }}
+                    </td>
+                    <td class="px-5 py-4 border-b border-gray-200 text-sm text-right font-bold">
+                        {{ item.amount_residual }}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="5"
+                        class="px-5 py-4 border-b border-gray-200 bg-white text-sm text-center text-gray-500">
+                        No open items found.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+            <tfoot>
+                <tr>
+                    <td colspan="4" class="px-5 py-3 border-t border-gray-200 bg-gray-50 text-right font-bold">Total:
+                    </td>
+                    <td class="px-5 py-3 border-t border-gray-200 bg-gray-50 text-right font-bold">{{ total_residual }}
+                    </td>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+</div>
+{% endblock %}

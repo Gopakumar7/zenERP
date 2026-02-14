@@ -2,6 +2,51 @@
 document.addEventListener('DOMContentLoaded', function () {
     const $ = django.jQuery;
 
+    // --- Vendor Auto-Fill ---
+    const vendorSelect = $('#id_vendor');
+
+    function fetchVendorDetails(vendorId) {
+        if (!vendorId) return;
+
+        // Assumption: There are fields for these? 
+        // Admin Config check: PurchaseOrderAdmin does NOT have phone/address fields on the model itself?
+        // Let's check model... PurchaseOrder only has 'vendor' link.
+        // It DOES NOT have snapshot fields like SalesOrder (customer_phone...).
+        // So we can only show them in a read-only way or console for now, 
+        // OR rely on the fact that the Plan implied just "Auto-fill" but if fields don't exist, we can't fill them.
+        // WAIT: The Plan said "Fetch vendor details (Phone, Address). Populate readonly/hidden fields."
+        // Since PurchaseOrder doesn't store them, maybe we just display them?
+        // Or did I miss fields? I read purchase/models.py earlier. It has NO snapshot fields.
+        // I will display them in a dynamic info box if possible, or just log for now as "Feature ready but no DB fields".
+        // actually, standard practice: Display under the Vendor field.
+
+        // Let's inject a display wrapper if it doesn't exist.
+        let infoBox = $('#vendor-info-box');
+        if (!infoBox.length) {
+            vendorSelect.closest('.form-row').append('<div id="vendor-info-box" style="margin-left: 170px; margin-top: 5px; color: #666; font-size: 0.9em;"></div>');
+            infoBox = $('#vendor-info-box');
+        }
+
+        fetch(`/purchase/api/vendor_details/${vendorId}/`)
+            .then(r => r.json())
+            .then(data => {
+                infoBox.html(`
+                    <strong>Phone:</strong> ${data.phone || 'N/A'} <br>
+                    <strong>Address:</strong> ${data.address || 'N/A'}
+                `);
+            });
+    }
+
+    vendorSelect.on('change', function () {
+        fetchVendorDetails(this.value);
+    });
+
+    if (vendorSelect.val()) {
+        fetchVendorDetails(vendorSelect.val());
+    }
+
+    // --- End Vendor Auto-Fill ---
+
     // Helper: Format Currency
     const currencySymbol = '$';
 

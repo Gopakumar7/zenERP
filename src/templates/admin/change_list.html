@@ -1,0 +1,96 @@
+{% extends "admin/base_site.html" %}
+{% load i18n admin_urls static admin_list %}
+
+{% block extrastyle %}
+{{ block.super }}
+<link rel="stylesheet" href="{% static " admin/css/changelists.css" %}">
+{% if cl.formset %}
+<link rel="stylesheet" href="{% static " admin/css/forms.css" %}">
+{% endif %}
+{% if cl.formset or action_form %}
+<script src="{% url 'admin:jsi18n' %}"></script>
+{% endif %}
+{{ media.css }}
+{% if not actions_on_top and not actions_on_bottom %}
+<style>
+    #changelist table thead th:first-child {
+        width: inherit
+    }
+</style>
+{% endif %}
+{% endblock %}
+
+{% block extrahead %}
+{{ block.super }}
+{{ media.js }}
+{% endblock %}
+
+{% block bodyclass %}{{ block.super }} app-{{ opts.app_label }} model-{{ opts.model_name }} change-list{% endblock %}
+
+{# Suppress the default "Select ... to change" title #}
+{% block content_title %}{% endblock %}
+
+{% block content %}
+<div id="content-main" class="erp-grid-view">
+
+    <!-- 1. Header Grouping: Title + Add Button -->
+    <div class="erp-list-header">
+        <div class="erp-list-title">
+            <!-- Breadcrumbs or simple title -->
+            <h1>{{ cl.opts.verbose_name_plural|capfirst }}</h1>
+        </div>
+        <div class="erp-header-actions">
+            {% block object-tools %}
+            {% if has_add_permission %}
+            <ul class="object-tools">
+                {% block object-tools-items %}
+                <li>
+                    {% url cl.opts|admin_urlname:'add' as add_url %}
+                    <a href="{% add_preserved_filters add_url is_popup to_field %}" class="btn-add-primary">
+                        + Add {{ cl.opts.verbose_name }}
+                    </a>
+                </li>
+                {% endblock %}
+            </ul>
+            {% endif %}
+            {% endblock %}
+        </div>
+    </div>
+
+    {% if cl.formset and cl.formset.errors %}
+    <p class="errornote">
+        {% if cl.formset.total_error_count == 1 %}{% trans "Please correct the error below." %}{% else %}{% trans
+        "Please correct the errors below." %}{% endif %}
+    </p>
+    {{ cl.formset.non_form_errors }}
+    {% endif %}
+
+    <div class="module{% if cl.has_filters %} filtered{% endif %}" id="changelist">
+
+        <!-- 2. Filter Bar Left: Search -->
+        {% block search %}{% search_form cl %}{% endblock %}
+
+        {% block date_hierarchy %}{% if cl.date_hierarchy %}{% date_hierarchy cl %}{% endif %}{% endblock %}
+
+        <form id="changelist-form" method="post" {% if cl.formset and cl.formset.is_multipart %}
+            enctype="multipart/form-data" {% endif %} novalidate>
+            {% csrf_token %}
+            {% if cl.formset %}
+            <div>{{ cl.formset.management_form }}</div>
+            {% endif %}
+
+            <!-- 3. Filter Bar Right: Actions (pulled up via CSS Grid) -->
+            {% block result_list %}
+            {% if action_form and actions_on_top and cl.show_admin_actions %}{% admin_actions %}{% endif %}
+
+            <!-- 4. The Table Grid -->
+            {% result_list cl %}
+
+            {% if action_form and actions_on_bottom and cl.show_admin_actions %}{% admin_actions %}{% endif %}
+            {% endblock %}
+
+            {% block pagination %}{% pagination cl %}{% endblock %}
+        </form>
+    </div>
+</div>
+{% endblock %}

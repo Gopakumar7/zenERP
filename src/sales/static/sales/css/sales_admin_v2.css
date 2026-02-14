@@ -1,13 +1,214 @@
 /* Sales Admin Customizations v2 */
 
-/* Hide the redundant object string representation in Tabular Inlines 
-   (e.g., "Water Bottle (1.00)") which appears in the 'original' column.
-*/
-.inline-group .tabular td.original p {
+/* --- Base Resets --- */
+.inline-group .tabular td.original p,
+.inline-group .tabular td.original a.inline-changelink {
     display: none !important;
 }
 
-/* Fallback: sometimes it might be just text or a link */
-.inline-group .tabular td.original a.inline-changelink {
+.inline-group .tabular tr.empty-form {
     display: none !important;
+}
+
+/* --- ERP Tabular Grid Fixes --- */
+.admin-sales-saleorder-change-form .inline-group .tabular.inline-related,
+.admin-sales-invoice-change-form .inline-group .tabular.inline-related {
+    overflow-x: auto;
+}
+
+table.erp-tabular {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 10px;
+    table-layout: fixed;
+    /* Crucial for header alignment */
+}
+
+table.erp-tabular th {
+    background: #f8f9fa;
+    padding: 12px 8px;
+    text-align: left;
+    font-weight: 700;
+    color: #444;
+    font-size: 0.82em;
+    /* Calibrated for long headers */
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+    border-bottom: 2px solid #dee2e6;
+    overflow: visible;
+}
+
+table.erp-tabular td {
+    padding: 12px 8px;
+    vertical-align: top;
+    border-bottom: 1px solid #f0f0f0;
+}
+
+/* --- v8.4 Calibrated Column Widths --- */
+table.erp-tabular .column-product,
+table.erp-tabular .field-product {
+    width: 280px;
+    /* Reduced to prioritize totals */
+}
+
+table.erp-tabular .column-quantity,
+table.erp-tabular .field-quantity {
+    width: 80px;
+}
+
+table.erp-tabular .column-uom,
+table.erp-tabular .field-uom {
+    width: 110px;
+}
+
+table.erp-tabular .column-price_unit,
+table.erp-tabular .field-price_unit {
+    width: 115px;
+    /* Space for prefix prefix */
+}
+
+table.erp-tabular .column-taxes,
+table.erp-tabular .field-taxes {
+    width: 180px;
+    /* Searchable single-select */
+}
+
+table.erp-tabular .column-price_tax,
+table.erp-tabular .field-price_tax,
+table.erp-tabular .column-tax_amount,
+table.erp-tabular .field-tax_amount {
+    width: 130px;
+    /* Increased for "TAX AMOUNT" */
+    text-align: right;
+}
+
+table.erp-tabular .column-price_total,
+table.erp-tabular .field-price_total,
+table.erp-tabular .column-display_subtotal,
+table.erp-tabular .field-display_subtotal {
+    width: 160px;
+    /* Increased for "TOTAL (INCL. TAX)" */
+    text-align: right;
+    padding-right: 15px;
+}
+
+table.erp-tabular .column-delete,
+table.erp-tabular .field-delete,
+table.erp-tabular td.delete,
+table.erp-tabular th.delete {
+    width: 50px;
+    text-align: center;
+}
+
+/* --- The v8.3+ Structural Stack --- */
+
+/* Line 1: Input Box */
+.v83-input-box {
+    width: 100% !important;
+    display: block !important;
+    margin-bottom: 8px;
+}
+
+.v83-input-box select,
+.v83-input-box input,
+.v83-input-box .select2-container {
+    width: 100% !important;
+    display: block !important;
+}
+
+/* Line 2: The Unified Icon Bar */
+.v83-icon-bar {
+    display: flex !important;
+    align-items: center;
+    gap: 12px;
+    min-height: 18px;
+    width: 100%;
+    clear: both;
+}
+
+/* Icon Buttons */
+.v83-icon-btn,
+.related-widget-wrapper-link {
+    font-size: 1.1em;
+    cursor: pointer;
+    transition: transform 0.1s, opacity 0.2s;
+    user-select: none;
+    line-height: 1;
+    display: flex;
+    align-items: center;
+    opacity: 0.8;
+}
+
+.v83-icon-btn:hover,
+.related-widget-wrapper-link:hover {
+    transform: scale(1.25);
+    opacity: 1;
+}
+
+.related-widget-wrapper-link img {
+    width: 14px;
+    height: 14px;
+}
+
+/* --- Autocomplete/Select2 Fixes --- */
+.erp-tabular .select2-container {
+    min-width: 100px !important;
+}
+
+.erp-tabular .select2-selection--single {
+    height: 32px !important;
+    border: 1px solid #ccc !important;
+    border-radius: 4px !important;
+}
+
+.erp-tabular .select2-selection__rendered {
+    line-height: 30px !important;
+    padding-left: 8px !important;
+    font-size: 0.9em !important;
+    text-align: left !important;
+}
+
+.erp-tabular .select2-selection__arrow {
+    height: 30px !important;
+}
+
+/* --- Currency Prefix Styling --- */
+.price-field-wrapper {
+    display: flex;
+    align-items: center;
+    width: 100%;
+}
+
+.currency-label {
+    color: #888;
+    font-size: 0.85em;
+    margin-right: 4px;
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+/* Readonly fields (Totals) */
+.field-price_tax p,
+.field-price_total p,
+.field-display_subtotal p {
+    margin: 4px 0 0 0;
+    font-weight: 600;
+    color: #333;
+    font-size: 0.95em;
+}
+
+/* --- Premium Buttons --- */
+.add-row a {
+    display: inline-block !important;
+    background: #417690 !important;
+    color: #fff !important;
+    padding: 8px 18px !important;
+    border-radius: 4px !important;
+    text-transform: uppercase !important;
+    font-size: 11px !important;
+    font-weight: bold !important;
+    letter-spacing: 0.5px !important;
+    transition: background 0.2s !important;
+    text-decoration: none !important;
+    margin-top: 15px !important;
 }

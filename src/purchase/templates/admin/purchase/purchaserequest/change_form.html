@@ -1,0 +1,287 @@
+{% extends "admin/change_form.html" %}
+
+{% block extrastyle %}
+{{ block.super }}
+<style>
+    /* Bigger and red error messages as requested */
+    .errornote {
+        font-size: 18px !important;
+        color: #dc3545 !important;
+        background-color: #f8d7da !important;
+        border: 1px solid #dc3545 !important;
+        font-weight: bold;
+    }
+
+    ul.errorlist li {
+        font-size: 16px !important;
+        color: #dc3545 !important;
+        font-weight: bold;
+    }
+
+    .form-row.errors label {
+        color: #dc3545 !important;
+        font-size: 14px !important;
+        font-weight: bold;
+    }
+
+    /* Custom Modal Styles */
+    .modal-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0, 0, 0, 0.5);
+        z-index: 99999;
+        /* High z-index to be on top of everything */
+        display: none;
+        justify-content: center;
+        align-items: center;
+        backdrop-filter: blur(2px);
+    }
+
+    .modal-box {
+        background: #fff;
+        width: 400px;
+        max-width: 90%;
+        border-radius: 8px;
+        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+        overflow: hidden;
+        animation: modalFadeIn 0.2s ease-out;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        border: 1px solid #ced4da;
+    }
+
+    @keyframes modalFadeIn {
+        from {
+            opacity: 0;
+            transform: scale(0.95);
+        }
+
+        to {
+            opacity: 1;
+            transform: scale(1);
+        }
+    }
+
+    .modal-header {
+        background: #f8f9fa;
+        padding: 12px 20px;
+        border-bottom: 1px solid #dee2e6;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .modal-title {
+        font-size: 1.1rem;
+        font-weight: 600;
+        color: #212529;
+        margin: 0;
+    }
+
+    .modal-close {
+        background: none;
+        border: none;
+        font-size: 1.5rem;
+        line-height: 1;
+        color: #6c757d;
+        cursor: pointer;
+        padding: 0;
+    }
+
+    .modal-close:hover {
+        color: #343a40;
+    }
+
+    .modal-body {
+        padding: 20px;
+        font-size: 1rem;
+        color: #212529;
+        line-height: 1.5;
+    }
+
+    .modal-footer {
+        padding: 12px 20px;
+        background: #f8f9fa;
+        border-top: 1px solid #dee2e6;
+        display: flex;
+        justify-content: flex-end;
+        gap: 10px;
+    }
+
+    .modal-btn {
+        padding: 6px 16px;
+        border-radius: 4px;
+        font-size: 1rem;
+        font-weight: 500;
+        cursor: pointer;
+        border: 1px solid transparent;
+        transition: all 0.2s;
+    }
+
+    .modal-btn-cancel {
+        background: #fff;
+        border-color: #ced4da;
+        color: #495057;
+    }
+
+    .modal-btn-cancel:hover {
+        background: #e2e6ea;
+        border-color: #adb5bd;
+    }
+
+    .modal-btn-confirm {
+        background: #007bff;
+        color: #fff;
+        border-color: #007bff;
+    }
+
+    .modal-btn-confirm:hover {
+        background: #0056b3;
+        border-color: #0056b3;
+    }
+</style>
+<script>
+    // Global Helper for Modal
+    window.erpModal = {
+        overlay: null,
+        callback: null,
+
+        init: function () {
+            if (document.getElementById('erp-confirm-modal')) return;
+
+            const html = `
+            <div id="erp-confirm-modal" class="modal-overlay">
+                <div class="modal-box">
+                    <div class="modal-header">
+                        <h3 class="modal-title">Confirmation</h3>
+                        <button class="modal-close" type="button" onclick="erpModal.close()">&times;</button>
+                    </div>
+                    <div class="modal-body" id="modal-message"></div>
+                    <div class="modal-footer">
+                        <button class="modal-btn modal-btn-cancel" type="button" onclick="erpModal.close()">Cancel</button>
+                        <button class="modal-btn modal-btn-confirm" type="button" id="modal-confirm-btn">OK</button>
+                    </div>
+                </div>
+            </div>`;
+            document.body.insertAdjacentHTML('beforeend', html);
+
+            this.overlay = document.getElementById('erp-confirm-modal');
+
+            // Re-bind confirm button to support changing callbacks
+            // We use a property on the element to store the handler or just cloning
+            const confirmBtn = document.getElementById('modal-confirm-btn');
+            const newBtn = confirmBtn.cloneNode(true);
+            confirmBtn.parentNode.replaceChild(newBtn, confirmBtn);
+
+            // Close on outside click
+            this.overlay.addEventListener('click', (e) => {
+                if (e.target === this.overlay) this.close();
+            });
+        },
+
+        confirm: function (message, onConfirm) {
+            this.init();
+            document.getElementById('modal-message').textContent = message;
+            this.overlay.style.display = 'flex';
+
+            // Bind new callback
+            const confirmBtn = document.getElementById('modal-confirm-btn');
+            // Remove old listeners by simple Cloning 
+            const newBtn = confirmBtn.cloneNode(true);
+            confirmBtn.parentNode.replaceChild(newBtn, confirmBtn);
+
+            newBtn.addEventListener('click', () => {
+                if (onConfirm) onConfirm();
+                this.close();
+            });
+        },
+
+        close: function () {
+            const overlay = document.getElementById('erp-confirm-modal');
+            if (overlay) overlay.style.display = 'none';
+        }
+    };
+</script>
+{% endblock %}
+
+{% block extrahead %}
+{{ block.super }}
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const submitRow = document.querySelector('.submit-row');
+        if (submitRow) {
+            const customs = document.createElement('div');
+            customs.style.display = 'flex';
+            customs.style.gap = '10px';
+            customs.style.float = 'left';
+
+            {% if original.pk and original.state == 'draft' %}
+            const confirmBtn = document.createElement('a');
+            confirmBtn.href = "#";
+            confirmBtn.className = "button";
+            confirmBtn.innerText = "Confirm & Post";
+            confirmBtn.style.background = "#28a745"; // Green
+            confirmBtn.onclick = function (e) {
+                e.preventDefault();
+                erpModal.confirm("Confirm Purchase Request? This will generate Stock Moves.", function () {
+                    window.location.href = "{% url 'admin:purchaserequest-action' original.pk 'confirm' %}";
+                });
+            };
+            customs.appendChild(confirmBtn);
+            {% endif %}
+
+            {% if original.pk and original.state == 'posted' %}
+            const payBtn = document.createElement('a');
+            payBtn.href = "#";
+            payBtn.className = "button";
+            payBtn.innerText = "Register Payment";
+            payBtn.style.background = "#17a2b8"; // Blue
+            payBtn.onclick = function (e) {
+                e.preventDefault();
+                erpModal.confirm("Register Payment for this Request?", function () {
+                    window.location.href = "{% url 'admin:purchaserequest-action' original.pk 'pay' %}";
+                });
+            };
+            customs.appendChild(payBtn);
+            {% endif %}
+
+            // "Print Request" (Any State if PK exists)
+            {% if original.pk %}
+            const printBtn = document.createElement('a');
+            printBtn.href = "{% url 'admin:purchaserequest-action' original.pk 'print' %}";
+            printBtn.target = "_blank";
+            printBtn.className = "button";
+            printBtn.style.background = "#6c757d";
+            printBtn.style.color = "white";
+            printBtn.innerText = "Print Request";
+            printBtn.style.marginLeft = "auto";
+            // We want this maybe to the right? Or just with others.
+            // Let's just append.
+            customs.appendChild(printBtn);
+            {% endif %}
+
+            // Insert into submit row
+            submitRow.appendChild(customs);
+
+            submitRow.style.display = 'flex';
+            submitRow.style.justifyContent = 'space-between';
+            submitRow.style.alignItems = 'center';
+
+            const deleteLink = submitRow.querySelector('.deletelink-box');
+            if (deleteLink) deleteLink.style.marginLeft = 'auto';
+        }
+    });
+</script>
+
+{% block object-tools-items %}
+{{ block.super }}
+{% if original.pk %}
+<li>
+    <a href="{% url 'admin:purchaserequest-action' original.pk 'print' %}" class="viewsitelink" target="_blank">Print
+        Request</a>
+</li>
+{% endif %}
+{% endblock %}
+{% endblock %}

@@ -1,6 +1,7 @@
 from django.db import models
 from django.utils.translation import gettext_lazy as _
 from django.conf import settings
+from simple_history.models import HistoricalRecords
 
 class AccountType(models.Model):
     name = models.CharField(max_length=50)
@@ -40,6 +41,21 @@ class Account(models.Model):
 class Tax(models.Model):
     name = models.CharField(max_length=50)
     type_tax_use = models.CharField(max_length=20, choices=[('sale', 'Sales'), ('purchase', 'Purchases'), ('none', 'None')], default='sale')
+    
+    # Tax System Scope
+    TAX_SCOPE_CHOICES = [
+        ('VAT', 'VAT (Value Added Tax)'),
+        ('GST', 'GST (Goods and Services Tax)'),
+        ('Sales Tax', 'Sales Tax'),
+        ('IVA', 'IVA (Impuesto al Valor Agregado)'),
+        ('MwSt', 'MwSt (Mehrwertsteuer)'),
+        ('HST', 'HST (Harmonized Sales Tax)'),
+        ('PST', 'PST (Provincial Sales Tax)'),
+        ('JCT', 'JCT (Japanese Consumption Tax)'),
+        ('ZATKA', 'ZATKA (Saudi Arabia - E-Invoicing)'),
+    ]
+    tax_scope = models.CharField(max_length=50, choices=TAX_SCOPE_CHOICES, null=True, blank=True, help_text="Restrict this tax to a specific tax system (e.g. ZATKA)")
+
     amount_type = models.CharField(max_length=20, choices=[('percent', 'Percentage'), ('fixed', 'Fixed')], default='percent')
     amount = models.DecimalField(max_digits=10, decimal_places=4, default=0.0)
     price_include = models.BooleanField(default=False, help_text="Is Tax included in Price?")
@@ -77,14 +93,37 @@ class JournalEntry(models.Model):
     state = models.CharField(max_length=20, choices=[('draft', 'Draft'), ('posted', 'Posted')], default='draft')
     
     def save(self, *args, **kwargs):
-        if self.name == '/' and self.state == 'posted':
+        if (self.name == '/' or self.name.startswith('DRAFT/')) and self.state == 'posted':
             # Generate Sequence based on Journal code
-            # Simplified for now
-            from django.utils import timezone
-            year = self.date.year
-            count = JournalEntry.objects.filter(journal=self.journal, date__year=year).count() + 1
-            self.name = f"{self.journal.code}/{year}/{str(count).zfill(4)}"
+            from core.models import Sequence
+            # Sequence Code convention: 'journal.CODE' (e.g. journal.sales, journal.stk)
+            seq_code = f"journal.{self.journal.code.lower()}"
+            
+            # Ensure sequence exists
+            if not Sequence.objects.filter(code=seq_code).exists():
+                 Sequence.objects.create(
+                     code=seq_code, 
+                     name=f"{self.journal.name} Sequence", 
+                     prefix=f"{self.journal.code}/%%(year)s/"
+                 )
+            
+            self.name = Sequence.next_code(seq_code, date_ref=self.date)
+        
+        # --- Backdating Control ---
+        from core.models import CompanyConfiguration
+        from django.core.exceptions import ValidationError
+        
+        config = CompanyConfiguration.get_solo()
+        if config.fiscal_lock_date and self.date <= config.fiscal_lock_date:
+            raise ValidationError(f"Cannot add/modify entry dated {self.date} which is before Lock Date {config.fiscal_lock_date}.")
+            
         super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        from django.core.exceptions import ValidationError
+        if self.state == 'posted':
+            raise ValidationError("Cannot delete Posted Journal Entry. Use Reversal.")
+        super().delete(*args, **kwargs)
 
     def __str__(self):
         return self.name
@@ -92,6 +131,8 @@ class JournalEntry(models.Model):
     class Meta:
         verbose_name_plural = "Journal Entries"
         ordering = ['-date', '-name']
+
+    history = HistoricalRecords()
 
 class JournalItem(models.Model):
     entry = models.ForeignKey(JournalEntry, on_delete=models.CASCADE, related_name='items')
@@ -109,4 +150,6 @@ class JournalItem(models.Model):
 
     def __str__(self):
         return f"{self.account.code}: {self.debit or self.credit}"
+
+    history = HistoricalRecords()
 

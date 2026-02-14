@@ -55,7 +55,7 @@
     <script>
         let cart = JSON.parse(localStorage.getItem('van_cart')) || {};
         // Stock Map from View
-        const stockMap = JSON.parse('{{ stock_json|safe }}');
+        const stockMap = JSON.parse('{{ stock_json|escapejs }}');
 
         function updateDisplay() {
             let total = 0;

@@ -62,9 +62,25 @@ def get_customer_details(request, customer_id):
     ]
     formatted_address = ", ".join(filter(None, address_parts))
     
+    formatted_address = ", ".join(filter(None, address_parts))
+    
+    # Format Billing Address
+    if customer.billing_same_as_shipping:
+        billing_address = formatted_address
+    else:
+        billing_parts = [
+            customer.billing_address_line1,
+            customer.billing_city,
+            customer.billing_state,
+            customer.billing_country,
+            customer.billing_postal_code
+        ]
+        billing_address = ", ".join(filter(None, billing_parts))
+
     return JsonResponse({
         'phone': customer.phone,
-        'address': formatted_address
+        'address': formatted_address,
+        'billing_address': billing_address
     })
 
 @login_required
@@ -86,25 +102,29 @@ def get_stock_check(request, product_id):
     # Thick Green: >= 10 (arbitrary for now, or compare to requested qty if passed)
 
     return JsonResponse({
+        'name': product.name,
         'available': float(total_qty),
         'reserved': float(reserved_qty),
-        'net': float(total_qty - reserved_qty),
+        'net': float(total_qty) - float(reserved_qty),
         'locations': list(quants.values('location__name', 'quantity'))
     })
 
 @login_required
 def get_price_history(request, customer_id, product_id):
-    """Return last 3 sale lines for this customer and product"""
-    history = SaleOrderLine.objects.filter(
-        order__customer_id=customer_id,
+    """Return last 3 invoice lines for this customer and product"""
+    # Switch to InvoiceLine to capture direct invoices and billed orders
+    from .models import InvoiceLine
+    history = InvoiceLine.objects.filter(
+        invoice__customer_id=customer_id,
         product_id=product_id,
-        order__state__in=['sale', 'done'] # Only confirmed orders
-    ).order_by('-order__date_order')[:3]
+        invoice__state__in=['posted', 'paid'] # Only posted/paid invoices
+    ).order_by('-invoice__date_invoice')[:3]
     
     data = []
     for line in history:
+        date_str = line.invoice.date_invoice.strftime('%Y-%m-%d') if line.invoice.date_invoice else "N/A"
         data.append({
-            'date': line.order.date_order.strftime('%Y-%m-%d'),
+            'date': date_str,
             'qty': float(line.quantity),
             'price': float(line.price_unit)
         })

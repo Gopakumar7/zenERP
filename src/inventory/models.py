@@ -1,5 +1,6 @@
 from django.db import models
 from decimal import Decimal
+from simple_history.models import HistoricalRecords
 
 class Uom(models.Model):
     name = models.CharField(max_length=50, unique=True)
@@ -89,9 +90,17 @@ class Product(models.Model):
     
     property_account_income = models.ForeignKey('accounts.Account', on_delete=models.SET_NULL, null=True, blank=True, related_name='product_income_set', help_text="Account for Sales Revenue")
     property_account_expense = models.ForeignKey('accounts.Account', on_delete=models.SET_NULL, null=True, blank=True, related_name='product_expense_set', help_text="Account for Cost of Goods Sold")
+    
+    # Stock Valuation
+    property_account_stock = models.ForeignKey('accounts.Account', on_delete=models.SET_NULL, null=True, blank=True, related_name='product_stock_set', help_text="Asset Account for Current Stock Value")
+    property_account_stock_in = models.ForeignKey('accounts.Account', on_delete=models.SET_NULL, null=True, blank=True, related_name='product_stock_in_set', help_text="Interim Account for Incoming Stock")
+    property_account_stock_out = models.ForeignKey('accounts.Account', on_delete=models.SET_NULL, null=True, blank=True, related_name='product_stock_out_set', help_text="Interim Account for Outgoing Stock")
 
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['name']
 
     def __str__(self):
         return self.name
@@ -129,27 +138,11 @@ class StockMove(models.Model):
     ]
     state = models.CharField(max_length=20, choices=STATE_CHOICES, default='draft')
     
+    history = HistoricalRecords()
+    
     def process(self):
-        if self.state == 'draft':
-            # Convert to Base Units
-            from decimal import Decimal
-            ratio = self.uom.ratio if self.uom else Decimal('1.0')
-            qty_base = self.quantity * ratio
-            
-            # Update Source (decrease)
-            if self.location.usage == 'internal':
-                quant, _ = StockQuant.objects.get_or_create(product=self.product, location=self.location)
-                quant.quantity -= qty_base
-                quant.save()
-                
-            # Update Dest (increase)
-            if self.location_dest.usage == 'internal':
-                quant_dest, _ = StockQuant.objects.get_or_create(product=self.product, location=self.location_dest)
-                quant_dest.quantity += qty_base
-                quant_dest.save()
-                
-            self.state = 'done'
-            self.save()
+        from .services import process_stock_move
+        process_stock_move(self)
             
     def __str__(self):
         return f"{self.name}: {self.product.name} ({self.quantity})"
@@ -168,3 +161,17 @@ class StockQuant(models.Model):
         
     def __str__(self):
         return f"{self.product.name} @ {self.location.name}: {self.quantity}"
+
+class ReorderingRule(models.Model):
+    product = models.ForeignKey(Product, on_delete=models.CASCADE)
+    location = models.ForeignKey(StockLocation, on_delete=models.CASCADE, limit_choices_to={'usage': 'internal'})
+    min_qty = models.DecimalField(max_digits=10, decimal_places=2, help_text="Minimum Quantity to trigger order")
+    max_qty = models.DecimalField(max_digits=10, decimal_places=2, help_text="Target Quantity after order")
+    vendor = models.ForeignKey('purchase.Vendor', on_delete=models.SET_NULL, null=True, blank=True)
+    
+    active = models.BooleanField(default=True)
+    
+    def __str__(self):
+        return f"{self.product.name}: Min {self.min_qty} -> Max {self.max_qty}"
+
+

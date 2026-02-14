@@ -39,3 +39,10 @@ class StockQuantAdmin(admin.ModelAdmin):
             return f"{qty_uom:.2f} {obj.product.uom.name}"
         return f"{obj.quantity:.2f} {obj.product.uom.name if obj.product.uom else 'Units'}"
     display_quantity.short_description = "In Product UoM"
+
+from .models import ReorderingRule
+
+@admin.register(ReorderingRule)
+class ReorderingRuleAdmin(admin.ModelAdmin):
+    list_display = ('product', 'location', 'min_qty', 'max_qty', 'active')
+    list_filter = ('active', 'location')

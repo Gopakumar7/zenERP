@@ -340,3 +340,93 @@ class AgedPartnerBalanceView(TemplateView):
         context['items'] = report_data
         context['total_residual'] = total_residual
         return context
+
+class AgedReceivableView(TemplateView):
+    template_name = "reporting/aged_receivable.html"
+    
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        today = date.today()
+        
+        # Receivables Only
+        items = JournalItem.objects.filter(
+             account__account_type__type='receivable',
+             reconciled=False,
+             entry__state='posted',
+             amount_residual__gt=0
+        ).select_related('entry', 'account', 'partner').order_by('entry__date')
+        
+        report_data = []
+        total_residual = 0
+        
+        for item in items:
+            days_overdue = (today - item.entry.date).days
+            row_color = ""
+            if days_overdue > 10:
+                row_color = "bg-red-100 text-red-800"
+            elif days_overdue >= 5:
+                row_color = "bg-yellow-100 text-yellow-800"
+            else:
+                row_color = "bg-green-100 text-green-800"
+                
+            report_data.append({
+                'date': item.entry.date,
+                'partner': item.partner.name if item.partner else "Unknown",
+                'ref': item.entry.ref,
+                'account': item.account.name,
+                'amount_original': item.debit - item.credit,
+                'amount_residual': item.amount_residual,
+                'days': days_overdue,
+                'color_class': row_color
+            })
+            total_residual += item.amount_residual
+            
+        context['title'] = "Aged Receivables"
+        context['items'] = report_data
+        context['total_residual'] = total_residual
+        return context
+
+class AgedPayableView(TemplateView):
+    template_name = "reporting/aged_payable.html"
+    
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        today = date.today()
+        
+        # Payables Only
+        items = JournalItem.objects.filter(
+             account__account_type__type='payable',
+             reconciled=False,
+             entry__state='posted',
+             amount_residual__gt=0
+        ).select_related('entry', 'account', 'partner').order_by('entry__date')
+        
+        report_data = []
+        total_residual = 0
+        
+        for item in items:
+            days_overdue = (today - item.entry.date).days
+            row_color = ""
+            if days_overdue > 10:
+                row_color = "bg-red-100 text-red-800"
+            elif days_overdue >= 5:
+                row_color = "bg-yellow-100 text-yellow-800"
+            else:
+                row_color = "bg-green-100 text-green-800"
+                
+            report_data.append({
+                'date': item.entry.date,
+                'partner': item.partner.name if item.partner else "Unknown",
+                'ref': item.entry.ref,
+                'account': item.account.name,
+                'amount_original': item.credit - item.debit, # Credit normal for payables (positive liability)
+                'amount_residual': item.amount_residual,
+                'days': days_overdue,
+                'color_class': row_color
+            })
+            total_residual += item.amount_residual
+            
+        context['title'] = "Aged Payables"
+        context['items'] = report_data
+        context['total_residual'] = total_residual
+        return context

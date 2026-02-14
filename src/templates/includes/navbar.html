@@ -1,0 +1,21 @@
+<nav style="background-color: #004890; border-bottom: 6px solid #69B044;" class="text-white p-4 shadow-md">
+    <div class="container mx-auto flex justify-between items-center">
+        <a href="/" class="font-bold text-xl flex items-center">
+            <img src="/static/img/mindzen_logo.jpg" alt="MindZen Logo" class="h-10 w-auto mr-3">
+            MindZ ERP
+        </a>
+        <div class="flex items-center">
+            {% if user.is_authenticated %}
+            <span class="mr-6 font-semibold text-yellow-300">Welcome, {{ user.username }}</span>
+            {% endif %}
+            <a href="/admin/" class="mr-4 hover:text-gray-300">Quick Actions</a>
+            <a href="/" class="mr-4 hover:text-gray-200" title="Home">
+                <i class="fas fa-home text-xl"></i>
+            </a>
+            <span class="mr-4 text-gray-500">|</span>
+            <a href="/admin/core/companyconfiguration/1/change/" class="hover:text-gray-200" title="Settings">
+                <i class="fas fa-cog text-xl"></i>
+            </a>
+        </div>
+    </div>
+</nav>

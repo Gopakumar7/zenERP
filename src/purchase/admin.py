@@ -8,7 +8,21 @@ class VendorAdmin(admin.ModelAdmin):
 
 class PurchaseOrderLineInline(admin.TabularInline):
     model = PurchaseOrderLine
-    extra = 1
+    template = 'admin/edit_inline/erp_tabular.html'
+    extra = 0
+    min_num = 0
+
+    def has_add_permission(self, request, obj):
+        if obj and obj.state != 'draft': return False
+        return super().has_add_permission(request, obj)
+
+    def has_change_permission(self, request, obj=None):
+        if obj and obj.state != 'draft': return False
+        return super().has_change_permission(request, obj)
+
+    def has_delete_permission(self, request, obj=None):
+        if obj and obj.state != 'draft': return False
+        return super().has_delete_permission(request, obj)
 
 def create_grn(modeladmin, request, queryset):
     for po in queryset:
@@ -26,8 +40,21 @@ create_grn.short_description = "Confirm Order & Create GRN"
 class PurchaseOrderAdmin(admin.ModelAdmin):
     list_display = ('name', 'vendor', 'date_order', 'amount_total', 'state')
     inlines = [PurchaseOrderLineInline]
-    actions = [create_grn]
+    inlines = [PurchaseOrderLineInline]
+    actions = [create_grn, 'action_run_automation']
     readonly_fields = ('name', 'state', 'sent_date', 'sent_by')
+
+    def action_run_automation(self, request, queryset):
+        from .services import run_reordering_check
+        try:
+            orders = run_reordering_check()
+            if orders:
+                self.message_user(request, f"Generated {len(orders)} Draft POs: {', '.join(orders)}")
+            else:
+                 self.message_user(request, "No low stock items found.")
+        except Exception as e:
+            self.message_user(request, f"Error: {e}", level='error')
+    action_run_automation.short_description = "Run Reordering Rules (Low Stock Check)"
     change_form_template = 'admin/purchase/purchaseorder/change_form.html'
 
     class Media:
@@ -68,9 +95,12 @@ class PurchaseOrderAdmin(admin.ModelAdmin):
                 from .models import GoodsReceipt
                 grn, created = GoodsReceipt.objects.get_or_create(purchase_order=obj)
                 
+                # TRIGGER: Generate Draft Moves (Incoming Stock Visibility)
+                grn.generate_moves()
+                
                 msg = f"Order {obj.name} CONFIRMED."
                 if created:
-                     msg += f" GRN {grn.name} Created."
+                     msg += f" GRN {grn.name} Created (Incoming Moves Generated)."
                 self.message_user(request, msg)
             else:
                 self.message_user(request, "Cannot confirm this order (Invalid state).", level=messages.ERROR)
@@ -80,13 +110,17 @@ class PurchaseOrderAdmin(admin.ModelAdmin):
             obj.state = 'done'
             obj.save()
             self.message_user(request, f"Order {obj.name} marked as PAID/LOCKED.")
+
+        elif action == 'print':
+            from django.shortcuts import render
+            return render(request, 'purchase/purchase_order_print.html', {'order': obj})
         
         return redirect('admin:purchase_purchaseorder_change', object_id)
 
     def get_readonly_fields(self, request, obj=None):
         base_readonly = super().get_readonly_fields(request, obj)
-        if obj and obj.state == 'done':
-            # Lock everything if Done
+        if obj and obj.state != 'draft':
+            # Lock everything if not Draft
             return [f.name for f in self.model._meta.fields]
         return base_readonly
 
@@ -98,8 +132,8 @@ process_grn.short_description = "Validate Receipt (Add to Stock)"
 @admin.register(GoodsReceipt)
 class GoodsReceiptAdmin(admin.ModelAdmin):
     list_display = ('name', 'purchase_order', 'date_done', 'state')
-    # Base readonly: Name (auto), State (workflow), Date (auto)
-    readonly_fields = ('name', 'state', 'date_done') 
+    # Base readonly: State (workflow), Date (auto) - Name removed as requested
+    readonly_fields = ('state', 'date_done') 
     change_form_template = 'admin/purchase/goodsreceipt/change_form.html'
     actions = [process_grn]
 
@@ -128,7 +162,8 @@ class GoodsReceiptAdmin(admin.ModelAdmin):
                 except:
                     pass
 
-            kwargs["queryset"] = PurchaseOrder.objects.filter(state='purchase').exclude(id__in=processed_ids)
+            # Allow Purchase and Done states (Confirmed/Locked) as per user request
+            kwargs["queryset"] = PurchaseOrder.objects.filter(state__in=['purchase', 'done']).exclude(id__in=processed_ids)
             
         return super().formfield_for_foreignkey(db_field, request, **kwargs)
 
@@ -162,6 +197,10 @@ class GoodsReceiptAdmin(admin.ModelAdmin):
                 self.message_user(request, f"GRN {obj.name} Validated. Stock Updated.")
             else:
                 self.message_user(request, "Already Validated.", level=messages.WARNING)
+
+        elif action == 'print':
+            from django.shortcuts import render
+            return render(request, 'purchase/goods_receipt_print.html', {'receipt': obj})
         
         return redirect('admin:purchase_goodsreceipt_change', object_id)
 
@@ -185,13 +224,18 @@ class VendorBillLineInline(admin.TabularInline):
 
 @admin.register(VendorBill)
 class VendorBillAdmin(admin.ModelAdmin):
+    # Reordered fields: Vendor first, removed state/amount as per user request
+    fields = ('vendor', 'purchase_order', 'date_bill', 'vendor_reference')
     list_display = ('name', 'vendor', 'date_bill', 'amount_total', 'state')
     list_filter = ('state', 'date_bill')
-    inlines = [VendorBillLineInline]
+    # inlines = [VendorBillLineInline] # User requested removal
     actions = ['action_post_bill', 'action_register_payment']
     
     class Media:
-        js = ('purchase/js/purchase_po_preview.js',)
+        js = (
+            'purchase/js/purchase_po_preview.js', # Existing preview
+            'purchase/js/purchase_bill.js',       # New dynamic filtering
+        )
     
     def action_post_bill(self, modeladmin, request, queryset):
         for obj in queryset:
@@ -210,3 +254,126 @@ class VendorBillAdmin(admin.ModelAdmin):
             except Exception as e:
                 modeladmin.message_user(request, f"Error on {obj.name}: {str(e)}", level='error')
     action_register_payment.short_description = "Register Payment (Full Amount)"
+
+# --- Purchase Request Admin (Quick Buy) ---
+from .models import PurchaseRequest, PurchaseRequestLine
+
+class PurchaseRequestLineInline(admin.TabularInline):
+    model = PurchaseRequestLine
+    template = 'admin/edit_inline/erp_tabular.html'
+    extra = 0
+    min_num = 0
+    fields = ('product', 'quantity', 'uom', 'price_unit', 'price_total')
+    readonly_fields = ('price_total',)
+
+    def get_extra(self, request, obj=None, **kwargs):
+        # Controlled by FormSet
+        return 0
+
+    def get_formset(self, request, obj=None, **kwargs):
+        FormSet = super().get_formset(request, obj, **kwargs)
+        
+        if request.GET.get('source_invoice'):
+            from sales.models import Invoice
+            from inventory.models import StockQuant
+            from django.db.models import Sum
+            from decimal import Decimal
+            
+            invoice_id = request.GET.get('source_invoice')
+            
+            class PreFilledFormSet(FormSet):
+                 def __init__(self, *args, **kwargs):
+                     # Only allow pre-filling if form is UNBOUND (GET request)
+                     # If bound (POST), we want initial to be empty so has_changed() returns True.
+                     if not kwargs.get('data') and (not kwargs.get('instance') or not kwargs['instance'].pk):
+                         # Calculate Initial
+                         try:
+                             invoice = Invoice.objects.get(pk=invoice_id)
+                             initial_list = []
+                             for line in invoice.lines.all():
+                                # if line.product.type != 'product': continue
+                                stock_qty = StockQuant.objects.filter(product=line.product, location__usage='internal').aggregate(Sum('quantity'))['quantity__sum'] or Decimal('0.0')
+                                needed = line.quantity - stock_qty
+                                if needed > 0:
+                                    initial_list.append({
+                                        'product': line.product,
+                                        'quantity': needed,
+                                        'uom': line.product.uom,
+                                        'price_unit': line.product.standard_price,
+                                        'price_total': needed * line.product.standard_price
+                                    })
+                             kwargs['initial'] = initial_list
+                             # CRITICAL: Set extra to len(initial) + 1
+                             # +1 is for the 'template' row required by erp_tabular.html logic
+                             self.extra = len(initial_list) + 1
+                         except Exception as e:
+                             print(f"Error pre-filling: {e}")
+                     super().__init__(*args, **kwargs)
+
+            return PreFilledFormSet
+        
+        return FormSet
+
+@admin.register(PurchaseRequest)
+class PurchaseRequestAdmin(admin.ModelAdmin):
+    list_display = ('name', 'vendor', 'date_request', 'amount_total', 'state')
+    inlines = [PurchaseRequestLineInline]
+    readonly_fields = ('name', 'state', 'amount_total')
+    actions = ['action_post_request', 'action_pay_request']
+
+    def get_changeform_initial_data(self, request):
+        initial = super().get_changeform_initial_data(request)
+        if request.GET.get('source_invoice'):
+             from sales.models import Invoice
+             try:
+                 invoice = Invoice.objects.get(pk=request.GET.get('source_invoice'))
+                 initial['vendor_reference'] = f"From Invoice {invoice.name}"
+             except: pass
+        return initial
+
+    def action_post_request(self, modeladmin, request, queryset):
+        for obj in queryset:
+            try:
+                obj.action_post()
+                modeladmin.message_user(request, f"Request {obj.name} Posted (Stock + Debt Created).")
+            except Exception as e:
+                modeladmin.message_user(request, f"Error on {obj.name}: {e}", level='error')
+    action_post_request.short_description = "Post Request (Confirm & Receive)"
+
+    def action_pay_request(self, modeladmin, request, queryset):
+        for obj in queryset:
+            try:
+                obj.register_payment()
+                modeladmin.message_user(request, f"Request {obj.name} Paid.")
+            except Exception as e:
+                modeladmin.message_user(request, f"Error on {obj.name}: {e}", level='error')
+    action_pay_request.short_description = "Register Payment"
+
+    change_form_template = 'admin/purchase/purchaserequest/change_form.html'
+
+    def get_urls(self):
+        urls = super().get_urls()
+        from django.urls import path
+        return [path('<int:object_id>/action/<str:action>/', self.admin_site.admin_view(self.process_action), name='purchaserequest-action')] + urls
+
+    def process_action(self, request, object_id, action):
+        from django.shortcuts import redirect, get_object_or_404
+        from django.contrib import messages
+        
+        obj = get_object_or_404(PurchaseRequest, pk=object_id)
+        try:
+            if action == 'confirm':
+                obj.action_post()
+                messages.success(request, f"Request {obj.name} Posted (Stock Received).")
+            elif action == 'pay':
+                obj.register_payment()
+                messages.success(request, f"Request {obj.name} Paid.")
+            
+            elif action == 'print':
+                from django.shortcuts import render
+                return render(request, 'purchase/purchase_request_print.html', {'request': obj})
+
+        except Exception as e:
+            messages.error(request, f"Error: {str(e)}")
+            
+        return redirect('admin:purchase_purchaserequest_change', object_id)

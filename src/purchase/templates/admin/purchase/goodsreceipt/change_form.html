@@ -31,6 +31,18 @@
             customs.appendChild(validateBtn);
             {% endif %}
 
+            // "Print Receipt" (Any State if PK exists)
+            {% if original.pk %}
+            const printBtn = document.createElement('a');
+            printBtn.href = "{% url 'admin:goodsreceipt-action' original.pk 'print' %}";
+            printBtn.target = "_blank";
+            printBtn.className = "button";
+            printBtn.style.background = "#6c757d";
+            printBtn.style.color = "white";
+            printBtn.innerText = "Print Receipt";
+            customs.appendChild(printBtn);
+            {% endif %}
+
             // "Save & Validate" (Add Mode) - Inject as Submit Input
             {% if not original %}
             const saveValidateBtn = document.createElement('input');
@@ -55,4 +67,14 @@
         }
     });
 </script>
+
+{% block object-tools-items %}
+{{ block.super }}
+{% if original.pk %}
+<li>
+    <a href="{% url 'admin:goodsreceipt-action' original.pk 'print' %}" class="viewsitelink" target="_blank">Print
+        Receipt</a>
+</li>
+{% endif %}
+{% endblock %}
 {% endblock %}

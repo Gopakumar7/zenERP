@@ -52,6 +52,20 @@
             customs.appendChild(confirmBtn);
             {% endif %}
 
+
+
+            // "Print Order" (Confirmed/Locked)
+            {% if original.pk and original.state == 'purchase' or original.pk and original.state == 'done' %}
+            const printBtn = document.createElement('a');
+            printBtn.href = "{% url 'admin:purchaseorder-action' original.pk 'print' %}";
+            printBtn.target = "_blank";
+            printBtn.className = "button";
+            printBtn.style.background = "#6c757d";
+            printBtn.style.color = "white";
+            printBtn.innerText = "Print Order";
+            customs.appendChild(printBtn);
+            {% endif %}
+
             // "Payment" (Purchase Order) -> Validates to Locked
             {% if original.pk and original.state == 'purchase' %}
             const payBtn = document.createElement('a');
@@ -82,4 +96,14 @@
         }
     });
 </script>
+{% endblock %}
+
+{% block object-tools-items %}
+{{ block.super }}
+{% if original.pk %}
+<li>
+    <a href="{% url 'admin:purchaseorder-action' original.pk 'print' %}" class="viewsitelink" target="_blank">Print
+        Order</a>
+</li>
+{% endif %}
 {% endblock %}

@@ -1,0 +1,19 @@
+/* --- PAGINATOR FIXES --- */
+/* Hide the word "Pagination" if it is appearing in a weird spot due to screen reader text becoming visible */
+p.paginator {
+    border-top: 1px solid var(--color-border);
+    padding-top: 10px;
+    font-size: 13px;
+    color: var(--color-text-secondary);
+}
+
+p.paginator img {
+    vertical-align: middle;
+}
+
+/* Hide the "Pagination" label that Django adds for accessibility */
+/* This is likely what is showing up "Pagination Groups" */
+.paginator .quiet,
+.paginator span.title {
+    display: none;
+}

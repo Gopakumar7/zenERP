@@ -96,6 +96,7 @@ class Payment(models.Model):
             date=self.date,
             journal=journal,
             ref=f"{self.name} {self.ref}",
+            name=f"DRAFT/{self.name}", # Temporary Unique Name
             state='draft'
         )
         
@@ -145,6 +146,12 @@ class Payment(models.Model):
         self.journal_entry = entry
         self.state = 'posted'
         self.save()
+
+    def delete(self, *args, **kwargs):
+        from django.core.exceptions import ValidationError
+        if self.state != 'draft':
+            raise ValidationError("Cannot delete Posted Payment.")
+        super().delete(*args, **kwargs)
 
     def __str__(self):
          return f"{self.name} - {self.amount}"

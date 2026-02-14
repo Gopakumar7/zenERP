@@ -1,0 +1,1066 @@
+/* ==========================================================================
+   MINDZEN ERP UI FRAMEWORK
+   Theme: Corporate Navy
+   Density: Compact
+   ========================================================================== */
+
+:root {
+    /* --- COLOR PALETTE --- */
+    --color-primary: #1A2B3C;
+    /* Corporate Navy */
+    --color-primary-light: #2C4258;
+    --color-primary-focus: rgba(26, 43, 60, 0.2);
+
+    --color-success: #10B981;
+    /* Emerald */
+    --color-warning: #F59E0B;
+    /* Amber */
+    --color-danger: #DC2626;
+    /* Crimson */
+
+    --color-text-main: #111827;
+    --color-text-secondary: #6B7280;
+    --color-border: #D1D5DB;
+    --color-bg-page: #F3F4F6;
+    --color-bg-card: #FFFFFF;
+    --color-bg-header: #F9FAFB;
+
+    /* --- TYPOGRAPHY --- */
+    --font-stack: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+    --font-size-h1: 22px;
+    --font-size-h2: 18px;
+    --font-size-body: 15px;
+    --font-size-sm: 13px;
+
+    /* --- SPACING & LAYOUT --- */
+    --sidebar-width: 250px;
+    --header-height: 60px;
+    --radius-sm: 4px;
+    --radius-md: 6px;
+    --space-base: 1rem;
+}
+
+/* ==========================================================================
+   RESET & BASE
+   ========================================================================== */
+html,
+body {
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    font-family: var(--font-stack);
+    font-size: var(--font-size-body);
+    color: var(--color-text-main);
+    background-color: var(--color-bg-page);
+    line-height: 1.5;
+    overflow: hidden;
+    /* App-like feel */
+}
+
+/* ==========================================================================
+   LAYOUT ARCHITECTURE
+   ========================================================================== */
+.erp-layout {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    width: 100vw;
+}
+
+.erp-sidebar {
+    width: var(--sidebar-width);
+    background: white;
+    border-right: 1px solid var(--color-border);
+    flex-shrink: 0;
+    overflow-y: auto;
+    z-index: 20;
+}
+
+.erp-main {
+    flex: 1;
+    display: flex;
+    flex-direction: row;
+    min-width: 0;
+    overflow: hidden;
+}
+
+.erp-header {
+    height: auto;
+    min-height: var(--header-height);
+    background: white;
+    border-bottom: 1px solid var(--color-border);
+    padding: 0.75rem 1.5rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-shrink: 0;
+}
+
+.erp-content {
+    flex: 1;
+    overflow-y: auto;
+    padding: 1.5rem;
+}
+
+/* ==========================================================================
+   COMPONENTS
+   ========================================================================== */
+
+/* --- BUTTONS --- */
+.erp-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.5rem 1rem;
+    font-size: 14px;
+    font-weight: 500;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    text-decoration: none;
+    transition: all 0.2s ease;
+    border: 1px solid transparent;
+}
+
+.erp-btn--primary {
+    background-color: var(--color-primary);
+    color: white;
+}
+
+.erp-btn--primary:hover {
+    background-color: var(--color-primary-light);
+}
+
+.erp-btn--danger {
+    background-color: var(--color-danger);
+    color: white;
+}
+
+.erp-btn--danger:hover {
+    background-color: #b91c1c;
+}
+
+.erp-btn--secondary {
+    background-color: white;
+    border-color: var(--color-border);
+    color: var(--color-text-main);
+}
+
+.erp-btn--secondary:hover {
+    background-color: var(--color-bg-page);
+    border-color: #9ca3af;
+}
+
+/* --- FORMS --- */
+.erp-card {
+    background: var(--color-bg-card);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+    margin-bottom: 1.5rem;
+    padding: 1.5rem;
+}
+
+.erp-card__header {
+    font-size: var(--font-size-h2);
+    font-weight: 600;
+    color: var(--color-text-main);
+    border-bottom: 1px solid var(--color-border);
+    padding-bottom: 0.75rem;
+    margin-bottom: 1rem;
+}
+
+.erp-form-row {
+    display: flex;
+    align-items: center;
+    margin-bottom: 1rem;
+    padding: 0.5rem 0;
+    border-bottom: 1px solid #f3f4f6;
+}
+
+.erp-form-row:last-child {
+    border-bottom: none;
+}
+
+.erp-label {
+    width: 160px;
+    flex-shrink: 0;
+    font-size: var(--font-size-sm);
+    font-weight: 600;
+    color: var(--color-text-main);
+}
+
+.erp-input {
+    flex: 1;
+    max-width: 480px;
+    padding: 0.5rem 0.75rem;
+    font-size: 14px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    transition: border 0.15s, box-shadow 0.15s;
+}
+
+.erp-input:focus {
+    outline: none;
+    border-color: var(--color-primary);
+    box-shadow: 0 0 0 3px var(--color-primary-focus);
+}
+
+/* --- TABLES --- */
+.erp-table-container {
+    background: white;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    overflow: hidden;
+}
+
+.erp-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.erp-table th {
+    background: var(--color-bg-header);
+    color: var(--color-text-secondary);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    padding: 0.75rem 1rem;
+    font-weight: 600;
+    text-align: left;
+    border-bottom: 1px solid var(--color-border);
+}
+
+.erp-table td {
+    padding: 0.75rem 1rem;
+    font-size: 13px;
+    color: var(--color-text-main);
+    border-bottom: 1px solid var(--color-bg-page);
+}
+
+.erp-table tr:nth-child(even) {
+    background-color: #fafbfc;
+}
+
+.erp-table tr:hover {
+    background-color: #f3f4f6;
+}
+
+/* ==========================================================================
+   DJANGO ADMIN OVERRIDES (Back-compat)
+   ========================================================================== */
+/* Map our variables to Django's markup */
+
+body.login {
+    background: var(--color-primary);
+}
+
+#header {
+    background: var(--color-primary) !important;
+}
+
+div.breadcrumbs {
+    background: white;
+    padding: 0.75rem 1.5rem;
+    border-bottom: 1px solid var(--color-border);
+    font-size: var(--font-size-sm);
+    color: var(--color-text-secondary);
+}
+
+/* Fieldsets - The Card Container */
+.module {
+    background: white;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+    margin-bottom: 20px !important;
+    padding: 20px !important;
+}
+
+.module h2,
+.module caption,
+.inline-group h2 {
+    background: transparent !important;
+    color: var(--color-primary) !important;
+    font-size: 18px !important;
+    font-weight: 600 !important;
+    padding: 0 0 10px 0 !important;
+    margin-bottom: 15px !important;
+    border-bottom: 2px solid var(--color-bg-page) !important;
+    text-transform: none !important;
+}
+
+/* Form Rows - Grid Layout for Strict Alignment */
+.form-row {
+    display: grid !important;
+    grid-template-columns: repeat(2, 1fr);
+    /* Two equal columns */
+    gap: 30px;
+    /* Space between columns */
+    gap: 30px;
+    /* Space between columns */
+    align-items: start;
+    /* Align to top so labels match even if one col has help text */
+    padding: 12px 0 !important;
+    border-bottom: 1px solid var(--color-bg-page) !important;
+    width: 100%;
+}
+
+/* Field Box - The Grid Item (Inner Grid) */
+.form-row .field-box,
+.form-row>div:not(.field-box) {
+    display: grid !important;
+    grid-template-columns: 200px 1fr;
+    /* The alignment magic */
+    align-items: center;
+    /* Vertically center label and input */
+    align-content: start;
+    width: auto !important;
+    min-width: 0;
+    margin-right: 0 !important;
+    column-gap: 30px;
+    /* Move inputs right (separation from label) */
+}
+
+/* Spanning for single fields (like Phone, Notes) */
+.form-row>div:only-child,
+.form-row .field-box:only-child {
+    grid-column: 1 / -1;
+}
+
+/* Readonly / Non-Input Field Wrappers */
+.form-row>div:not(.field-box),
+.form-row .readonly,
+.form-row p {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    min-height: 40px;
+    /* Match input height */
+    padding-left: 12px;
+    /* Match input padding text start */
+    box-sizing: border-box;
+    font-size: 16px !important;
+    /* Match Input/Label size */
+    color: var(--color-text-main);
+    white-space: nowrap;
+    /* Prevent wrapping (e.g. Dates) */
+}
+
+/* Labels - Grid Item 1 */
+.form-row label {
+    grid-column: 1;
+    width: 100% !important;
+    /* Fill the 200px slot */
+    min-width: 0;
+    max-width: none;
+    margin: 0;
+    padding-right: 20px;
+    font-weight: 600;
+    /* Bold to match */
+    color: var(--color-text-main);
+    font-size: 16px !important;
+    /* Larger size */
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* Inputs/Widgets - Grid Item 2 (Everything that isn't a label) */
+.form-row .field-box>*:not(label),
+.form-row>div:not(.field-box)>*:not(label) {
+    grid-column: 2;
+    width: 100% !important;
+    /* Fill the flexible column */
+    max-width: 600px;
+}
+
+/* Related Widget Wrapper (Select + Icons) - Wrap icons to next line */
+.related-widget-wrapper {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center;
+    width: 100% !important;
+    grid-column: 2;
+}
+
+.related-widget-wrapper .select2-container,
+.related-widget-wrapper select {
+    flex: 0 0 100% !important;
+    /* Force full width line */
+    width: 100% !important;
+    max-width: 600px;
+    margin-bottom: 5px;
+    /* Space before icons */
+}
+
+/* Fix for icons inside wrapper */
+.related-widget-wrapper-link {
+    margin-right: 10px;
+    margin-left: 0;
+    flex-shrink: 0;
+    opacity: 0.7;
+    transition: opacity 0.2s;
+}
+
+.related-widget-wrapper-link:hover {
+    opacity: 1;
+}
+
+/* Checkboxes alignment */
+.form-row .vCheckboxLabel {
+    display: inline-block;
+    margin-left: 10px;
+    grid-column: 2;
+    width: auto !important;
+}
+
+/* Help text positioning in Grid */
+.form-row .help {
+    grid-column: 2;
+    /* Force under the input */
+    margin-top: 4px;
+    font-size: 11px;
+    color: var(--color-text-secondary);
+    width: 100%;
+}
+
+/* Fix for standard Django inputs to use our theme */
+input[type=text],
+input[type=password],
+input[type=email],
+input[type=date],
+select,
+textarea,
+.vTextField {
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    padding: 8px 12px;
+    font-size: 15px;
+    width: 100%;
+    max-width: 600px;
+    box-sizing: border-box;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+    border-color: var(--color-primary) !important;
+    outline: none;
+    box-shadow: 0 0 0 3px var(--color-primary-focus) !important;
+}
+
+/* Fix for Select2 in Flex Form Rows (Collapsed Issue) */
+.form-row .select2-container {
+    min-width: 0 !important;
+    /* Allow strict grid fitting */
+    width: auto !important;
+    /* Let flex handle width */
+    flex: 1;
+    /* Grow to fill remaining space next to label */
+    display: block;
+    max-width: 600px;
+    /* MATCH STANDARD INPUT */
+}
+
+/* --- Select2 Theming to match Inputs --- */
+.select2-container--default .select2-selection--single,
+.select2-container--admin-autocomplete .select2-selection--single {
+    background-color: #fff !important;
+    border: 1px solid var(--color-border) !important;
+    border-radius: var(--radius-sm) !important;
+    height: 40px !important;
+    /* Match standard input height roughly */
+    padding: 5px 0;
+    /* Align text vertically */
+    display: flex !important;
+    align-items: center;
+}
+
+.select2-container--default .select2-selection--single .select2-selection__rendered,
+.select2-container--admin-autocomplete .select2-selection--single .select2-selection__rendered {
+    color: var(--color-text-main);
+    line-height: normal;
+    padding-left: 12px;
+    padding-right: 20px;
+    font-size: 15px;
+}
+
+.select2-container--default .select2-selection--single .select2-selection__arrow,
+.select2-container--admin-autocomplete .select2-selection--single .select2-selection__arrow {
+    height: 38px;
+    right: 5px;
+}
+
+.select2-dropdown,
+.select2-container--admin-autocomplete .select2-dropdown {
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    background: white;
+    /* Ensure bg */
+}
+
+.select2-container--default .select2-search--dropdown .select2-search__field,
+.select2-container--admin-autocomplete .select2-search--dropdown .select2-search__field {
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+}
+
+/* Button overrides */
+.button,
+input[type=submit],
+input[type=button],
+.submit-row input {
+    background: var(--color-primary) !important;
+    color: white !important;
+    border-radius: var(--radius-sm) !important;
+    text-transform: uppercase;
+    font-size: 12px;
+    letter-spacing: 0.5px;
+    padding: 10px 20px !important;
+    border: none !important;
+    cursor: pointer;
+}
+
+.button.default,
+input[type=submit].default,
+.submit-row input.default {
+    background: var(--color-primary) !important;
+}
+
+.deletelink {
+    background: var(--color-danger) !important;
+    color: white !important;
+    border-radius: var(--radius-sm) !important;
+    padding: 10px 20px !important;
+}
+
+/* --- PAGINATOR FIXES --- */
+p.paginator {
+    border-top: 1px solid var(--color-border);
+    padding-top: 10px;
+    font-size: 13px;
+    color: var(--color-text-secondary);
+}
+
+/* Hide the "Pagination" key word if it's leaked from accessibility attributes */
+.paginator label,
+.paginator span.screen-reader-text,
+.paginator .visually-hidden {
+    display: none !important;
+}
+
+/* ==========================================================================
+   MODERN ERP DATA GRID (Grid Layout)
+   ========================================================================== */
+
+/* 1. Header Grouping */
+.erp-list-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+}
+
+.erp-list-title h1 {
+    font-size: 24px;
+    font-weight: 600;
+    color: var(--color-primary);
+    margin: 0;
+}
+
+.btn-add-primary {
+    background-color: var(--color-success);
+    color: white !important;
+    padding: 8px 16px;
+    border-radius: 4px;
+    /* Requested radius */
+    text-decoration: none;
+    font-weight: 500;
+    font-size: 14px;
+    display: inline-flex;
+    align-items: center;
+    transition: background-color 0.2s;
+}
+
+.btn-add-primary:hover {
+    background-color: #059669;
+}
+
+/* 2. Consolidated Filter & Action Bar (The Grid Container) */
+#changelist {
+    display: grid !important;
+    grid-template-columns: 1fr auto;
+    /* Search takes space, Actions shrink */
+    gap: 15px;
+    align-items: center;
+    width: 100%;
+}
+
+/* Make the form invisible so its children become direct grid items */
+#changelist-form {
+    display: contents;
+}
+
+/* Left Side: Search Input */
+#toolbar {
+    grid-column: 1;
+    grid-row: 1;
+    background: transparent;
+    border: none;
+    padding: 0;
+    margin: 0 !important;
+}
+
+#toolbar form div {
+    display: flex;
+    align-items: center;
+    position: relative;
+    max-width: 400px;
+}
+
+#toolbar input[type="text"] {
+    padding-left: 35px;
+    /* Space for icon */
+    height: 40px;
+    border: 1px solid var(--color-border);
+    border-radius: 4px;
+    width: 100%;
+}
+
+#toolbar label {
+    position: absolute;
+    left: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    opacity: 0.5;
+    z-index: 2;
+}
+
+#toolbar input[type="submit"] {
+    display: none;
+}
+
+/* Hide large button */
+
+/* Right Side: Actions Dropdown */
+.actions {
+    grid-column: 2;
+    grid-row: 1;
+    background: transparent;
+    padding: 0;
+    border: none;
+    display: flex !important;
+    align-items: center;
+    gap: 10px;
+}
+
+.actions label {
+    display: flex !important;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+    margin: 0;
+}
+
+.actions select {
+    height: 40px;
+    border-radius: 4px;
+    border: 1px solid var(--color-border);
+    min-width: 150px;
+}
+
+.actions button.button,
+.actions .button {
+    height: 40px;
+    background-color: #2c3e50 !important;
+    /* Navy */
+    color: white !important;
+    border-radius: 4px !important;
+    padding: 0 20px !important;
+    text-transform: capitalize !important;
+    font-size: 14px;
+}
+
+/* 3. The Table Grid (Full Width) */
+.results {
+    grid-column: 1 / -1;
+    /* Span full width */
+    grid-row: 2;
+    margin-top: 10px;
+    background: white;
+    border: 1px solid #e0e0e0;
+    /* Light gray border */
+    border-radius: 4px;
+    overflow-x: auto;
+}
+
+#changelist table {
+    width: 100%;
+    border-collapse: collapse;
+    display: table !important;
+}
+
+/* Sticky Header */
+#changelist thead th {
+    background-color: #f8f9fa;
+    /* Distinct header bg */
+    color: #4b5563;
+    font-weight: 600;
+    text-transform: uppercase;
+    font-size: 12px;
+    padding: 12px;
+    border-bottom: 2px solid #e0e0e0;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    text-align: left;
+    white-space: nowrap;
+}
+
+/* First Column (Checkbox) fixed width */
+#changelist tbody td.action-checkbox,
+#changelist thead th.action-checkbox-column {
+    width: 40px !important;
+    text-align: center;
+    padding: 0;
+}
+
+/* Data Columns */
+#changelist tbody td,
+#changelist tbody th {
+    padding: 10px 12px;
+    /* 12px padding */
+    font-size: 14px;
+    color: var(--color-text-main);
+    border-bottom: 1px solid #f3f4f6;
+    height: 40px;
+    /* Compact vertical rhythm */
+    vertical-align: middle;
+    text-align: left !important;
+}
+
+/* Hover Effect */
+#changelist tbody tr:hover {
+    background-color: #f1f1f1 !important;
+}
+
+/* ==========================================================================
+   ERP TABULAR INLINES (High Density Grid)
+   ========================================================================== */
+.erp-tabular {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 20px;
+    table-layout: fixed;
+    /* CRITICAL: Forces strict column widths */
+}
+
+/* ... headers/cells ... */
+.erp-tabular th {
+    background: var(--color-bg-header);
+    color: var(--color-text-secondary);
+    font-size: 11px;
+    text-transform: uppercase;
+    font-weight: 600;
+    padding: 8px 12px;
+    border-bottom: 2px solid var(--color-border);
+    text-align: left;
+    white-space: nowrap;
+}
+
+.erp-tabular td {
+    padding: 6px 12px;
+    border-bottom: 1px solid #f3f4f6;
+    vertical-align: middle;
+}
+
+/* Row states - FORCE table-row to override .form-row flex/block styles */
+.erp-tabular tbody tr.form-row,
+.erp-tabular tbody tr.row1,
+.erp-tabular tbody tr.row2 {
+    display: table-row !important;
+    /* Critical Fix for Alignment */
+    background-color: #ffffff;
+}
+
+.erp-tabular tbody tr.row2 {
+    background-color: #fafbfc;
+}
+
+.erp-tabular tbody tr:hover {
+    background-color: #f1f1f1 !important;
+}
+
+/* Input Sizing & Compactness */
+.erp-tabular input[type="text"],
+.erp-tabular input[type="number"],
+.erp-tabular select {
+    height: 32px !important;
+    padding: 4px 8px;
+    font-size: 13px;
+    width: 100%;
+    box-sizing: border-box;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+}
+
+.erp-tabular select {
+    padding-right: 20px;
+    /* Space for arrow */
+}
+
+/* Numeric Columns */
+/* Column Widths & Alignment - Total 100% */
+.erp-tabular th.column-product,
+.erp-tabular td.field-product {
+    width: 35%;
+    /* Optimal space for product */
+    min-width: 200px;
+    text-align: left;
+}
+
+.erp-tabular .field-product select {
+    width: 100% !important;
+    max-width: 100%;
+}
+
+/* Numeric Columns */
+.erp-tabular th.column-quantity,
+.erp-tabular td.field-quantity {
+    text-align: right !important;
+    width: 10%;
+    min-width: 60px;
+}
+
+.erp-tabular th.column-uom,
+.erp-tabular td.field-uom {
+    width: 15%;
+    /* Prevent wrapping */
+    min-width: 120px;
+}
+
+.erp-tabular th.column-price_unit,
+.erp-tabular td.field-price_unit,
+.erp-tabular th.column-subtotal,
+.erp-tabular td.field-subtotal,
+.erp-tabular th.column-display_subtotal,
+.erp-tabular td.field-display_subtotal {
+    text-align: right !important;
+    width: 15%;
+    min-width: 100px;
+}
+
+/* Delete Action */
+.erp-tabular td.delete {
+    text-align: center;
+    width: 10%;
+}
+
+/* Delete Action */
+.erp-tabular td.delete {
+    text-align: center;
+    width: 8%;
+}
+
+/* Wrapper for Related Widgets (Select + Icons) */
+.erp-tabular .related-widget-wrapper {
+    display: flex;
+    align-items: center;
+    width: 100%;
+}
+
+.erp-tabular .related-widget-wrapper>select {
+    flex: 1;
+    width: auto !important;
+}
+
+/* Icons: Restore Add/Change but style them */
+.erp-tabular .related-widget-wrapper-link {
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    margin-left: 4px;
+    opacity: 0.6;
+    transition: opacity 0.2s;
+}
+
+.erp-tabular .related-widget-wrapper-link:hover {
+    opacity: 1;
+}
+
+.erp-tabular .related-widget-wrapper-link img {
+    width: 14px;
+    height: 14px;
+}
+
+/* Hide clutter icons */
+.erp-tabular .view-related,
+.erp-tabular .history-related,
+.erp-tabular .delete-related {
+    display: none !important;
+}
+
+/* Add Row Button - placed outside table */
+.tabular .add-row a {
+    display: inline-flex;
+    align-items: center;
+    background: transparent;
+    color: var(--color-primary);
+    font-weight: 600;
+    font-size: 14px;
+    padding: 8px 0;
+    text-transform: uppercase;
+    text-decoration: none;
+}
+
+.tabular .add-row a:before {
+    content: '+';
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    width: 20px;
+    height: 20px;
+    background: var(--color-primary);
+    color: white;
+    border-radius: 50%;
+    margin-right: 8px;
+    font-weight: bold;
+    font-size: 16px;
+    line-height: 1;
+}
+
+/* ==========================================================================
+   LIST EDITABLE FIXES (Horizontal Alignment)
+   ========================================================================== */
+#changelist .related-widget-wrapper {
+    display: flex;
+    align-items: center;
+    flex-wrap: nowrap;
+    width: 100%;
+}
+
+#changelist .related-widget-wrapper>select {
+    flex: 1;
+    width: auto !important;
+    min-width: 0;
+}
+
+#changelist .related-widget-wrapper-link {
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    margin-left: 4px;
+    width: 20px;
+    height: 20px;
+}
+
+#changelist .related-widget-wrapper-link img {
+    width: 14px;
+    height: 14px;
+}
+/* ==========================================================================
+   CUSTOM MODALS (v8.6)
+   ========================================================================== */
+.mindzen-modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.5); /* Semi-transparent dark */
+    backdrop-filter: blur(2px);
+    z-index: 9999;
+    display: none; /* Hidden by default */
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    transition: opacity 0.2s ease-in-out;
+}
+
+.mindzen-modal-overlay.active {
+    display: flex;
+    opacity: 1;
+}
+
+.mindzen-modal-content {
+    background: white;
+    width: 90%;
+    max-width: 500px;
+    border-radius: 8px;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+    padding: 0;
+    transform: translateY(-20px);
+    transition: transform 0.2s ease-in-out;
+    overflow: hidden;
+    border: 1px solid var(--color-border);
+}
+
+.mindzen-modal-overlay.active .mindzen-modal-content {
+    transform: translateY(0);
+}
+
+.mindzen-modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 15px 20px;
+    background: var(--color-bg-header);
+    border-bottom: 1px solid var(--color-border);
+}
+
+.mindzen-modal-title {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--color-primary);
+}
+
+.mindzen-modal-close {
+    background: none;
+    border: none;
+    font-size: 24px;
+    line-height: 1;
+    color: var(--color-text-secondary);
+    cursor: pointer;
+    padding: 0;
+}
+
+.mindzen-modal-close:hover {
+    color: var(--color-danger);
+}
+
+.mindzen-modal-body {
+    padding: 20px;
+    font-size: 14px;
+    color: var(--color-text-main);
+    line-height: 1.6;
+    max-height: 60vh;
+    overflow-y: auto;
+    white-space: pre-wrap; /* Preserve newlines */
+}
+
+.mindzen-modal-footer {
+    padding: 15px 20px;
+    border-top: 1px solid var(--color-border);
+    display: flex;
+    justify-content: flex-end;
+    background: #f9fafb;
+}
+
+.mindzen-modal-btn {
+    padding: 8px 16px;
+    background: var(--color-primary);
+    color: white;
+    border: none;
+    border-radius: 4px;
+    font-weight: 500;
+    cursor: pointer;
+    font-size: 14px;
+}
+
+.mindzen-modal-btn:hover {
+    background: var(--color-primary-light);
+}
+

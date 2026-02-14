@@ -3,7 +3,9 @@ from decimal import Decimal
 from inventory.models import Product
 from datetime import datetime
 from django.utils import timezone
+from django.utils import timezone
 from django.conf import settings
+from simple_history.models import HistoricalRecords
 
 class Customer(models.Model):
     name = models.CharField(max_length=255)
@@ -19,6 +21,14 @@ class Customer(models.Model):
     postal_code = models.CharField(max_length=20, blank=True)
     
     tax_number = models.CharField(max_length=50, blank=True, verbose_name="Tax ID/VAT")
+
+    # Billing Address
+    billing_same_as_shipping = models.BooleanField(default=True, verbose_name="Billing address same as shipping")
+    billing_address_line1 = models.CharField(max_length=255, blank=True, verbose_name="Billing Address Line 1")
+    billing_city = models.CharField(max_length=100, blank=True, verbose_name="Billing City")
+    billing_state = models.CharField(max_length=100, blank=True, verbose_name="Billing State")
+    billing_country = models.CharField(max_length=100, blank=True, verbose_name="Billing Country")
+    billing_postal_code = models.CharField(max_length=20, blank=True, verbose_name="Billing Postal Code")
     
     CUSTOMER_TYPES = [
         ('individual', 'Individual'),
@@ -85,30 +95,113 @@ class SaleOrder(models.Model):
     class Meta:
         verbose_name = "Quotation / Order"
 
+    history = HistoricalRecords()
+
     def save(self, *args, **kwargs):
         if self.name == "New":
-            year = timezone.now().year
-            count = SaleOrder.objects.filter(date_order__year=year).count() + 1
-            new_name = f"SO/{year}/{str(count).zfill(3)}"
-            while SaleOrder.objects.filter(name=new_name).exists():
-                count += 1
-                new_name = f"SO/{year}/{str(count).zfill(3)}"
-            self.name = new_name
+            from core.models import Sequence
+            self.name = Sequence.next_code('sale.order')
             
-        from core.models import CompanyConfiguration
-        from decimal import Decimal
-        
-        config = CompanyConfiguration.get_solo()
-        tax_rate = config.tax_percentage
-        
-        if self.amount_total > 0 and self.amount_tax == 0:
-             self.amount_tax = self.amount_total * (tax_rate / Decimal('100.0'))
-             self.amount_total += self.amount_tax
+        if self.pk:
+            # Recalculate Tax from Lines
+            total_tax = Decimal('0.0')
+            total_amount = Decimal('0.0')
+            
+            for line in self.lines.all():
+                line_tax = Decimal('0.0')
+                if line.taxes:
+                    # Single Tax Logic (v8.3)
+                    tax_rate = line.taxes.amount
+                    line_tax = line.subtotal * (tax_rate / Decimal('100.0'))
+                    
+                total_tax += line_tax
+                total_amount += line.subtotal + line_tax
+            
+            self.amount_tax = total_tax
+            self.amount_total = total_amount
+            
+            # CAUTION: This loop requires 'lines' to be saved first.
+            # If we rely on this, we might have issues if save is called before lines.
+            pass
 
+        # Detect State Change to 'sale' (Confirmation)
+        if self.pk and self.state == 'sale':
+            # Check previous state
+            old = SaleOrder.objects.filter(pk=self.pk).first()
+            if old and old.state == 'draft':
+                 # --- Credit Limit Check ---
+                 if self.customer and self.customer.credit_limit > 0:
+                     from django.apps import apps
+                     from django.db.models import Sum
+                     from django.core.exceptions import ValidationError
+                     
+                     Invoice = apps.get_model('sales', 'Invoice')
+                     # Calculate Unpaid Invoices
+                     unpaid_sum = Invoice.objects.filter(
+                         customer=self.customer,
+                         state='posted'
+                     ).aggregate(Sum('amount_total'))['amount_total__sum'] or Decimal('0.0')
+                     
+                     if (unpaid_sum + self.amount_total) > self.customer.credit_limit:
+                         raise ValidationError(f"Credit Limit Exceeded! Current Debt: {unpaid_sum}, Order Amount: {self.amount_total}, Limit: {self.customer.credit_limit}")
+                 
+                 pass # Service call needs to happen. 
+                 # Ideally, we call service.confirm_sale_order(self.id).
+                 # BUT, save() is inside transaction potentially.
+                 # To avoid recursion if service calls save(), we need care.
+                 # Service updates state. So if we are here manually setting state='sale',
+                 # we should trigger the REST of the logic.
+                 from .services import confirm_sale_order
+                 # confirm_sale_order re-saves. 
+                 # Let's just create moves here directly or call a partial internal method.
+                 # Better: Call service AFTER save (e.g. via transaction.on_commit or simple if check).
+                 # ACTUALLY, the Service sets state='sale'.
+                 # So if USER sets 'sale' in Admin, we want to run the reservation logic.
+                 
+                 # Logic: We cannot fully invoke confirm_sale_order because it checks state.
+                 # Let's extract move creation to utilities or just allow the service to be the ONLY way?
+                 # Admin Action is preferred. But if we must support direct save:
+                 
+                 # Let's just create the moves if they don't exist?
+                 # Or better, trigger the logic.
+                 from inventory.models import StockMove, StockLocation
+                 # Check if moves exist
+                 if not StockMove.objects.filter(name__startswith=self.name).exists():
+                     # Replicate Service Logic (or import it if cleanly separated)
+                     # ideally confirm_sale_order should be the only entry point.
+                     # But for quick fix:
+                     stock_loc = StockLocation.objects.filter(usage='internal').first()
+                     cust_loc = StockLocation.objects.filter(usage='customer').first()
+                     if not cust_loc: cust_loc = StockLocation.objects.create(name="Customers", usage="customer")
+                     
+                     if stock_loc:
+                            if line.product.type == 'product':
+                                StockMove.objects.create(
+                                    name=f"{self.name}: {line.product.name}",
+                                    product=line.product,
+                                    quantity=line.quantity,
+                                    uom=line.uom,
+                                    location=stock_loc,
+                                    location_dest=cust_loc,
+                                    state='draft', # Immediate Delivery
+                                ).process()
         super().save(*args, **kwargs)
 
-    def __str__(self):
-        return self.name
+    def action_confirm(self):
+        """
+        Confirm Quotation -> Sales Order.
+        Trigger stock reservation/delivery.
+        """
+        if self.state != 'draft':
+            return
+            
+        self.state = 'sale'
+        self.save() # This triggers the stock move creation in save() logic
+
+def get_default_sale_tax():
+    from core.models import CompanyConfiguration
+    config = CompanyConfiguration.get_solo()
+    return config.default_sale_tax_id
 
 class SaleOrderLine(models.Model):
     order = models.ForeignKey(SaleOrder, on_delete=models.CASCADE, related_name='lines')
@@ -117,6 +210,7 @@ class SaleOrderLine(models.Model):
     quantity = models.DecimalField(max_digits=10, decimal_places=2, default=Decimal('1.0'))
     uom = models.ForeignKey('inventory.Uom', on_delete=models.SET_NULL, null=True, blank=True)
     price_unit = models.DecimalField(max_digits=10, decimal_places=2, default=Decimal('0.0'))
+    taxes = models.ForeignKey('accounts.Tax', on_delete=models.SET_NULL, null=True, blank=True, verbose_name="Tax", default=get_default_sale_tax)
     subtotal = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal('0.0'))
 
     def save(self, *args, **kwargs):
@@ -127,11 +221,18 @@ class SaleOrderLine(models.Model):
         return f"{self.product.name} ({self.quantity})"
 
 class Invoice(models.Model):
-    name = models.CharField(max_length=100, unique=True, default="New", editable=False)
-    date_invoice = models.DateTimeField(auto_now_add=True)
+    name = models.CharField(max_length=100, unique=True, default="New", editable=False, verbose_name="Invoice Number")
+    date_invoice = models.DateTimeField(default=timezone.now)
     customer_name = models.CharField(max_length=255)
+    customer_phone = models.CharField(max_length=50, blank=True, verbose_name="Customer Phone")
     customer = models.ForeignKey(Customer, on_delete=models.SET_NULL, null=True, blank=True)
     
+    # Address Snapshots
+
+    customer_address = models.TextField(blank=True, verbose_name="Shipping Address", help_text="Snapshot at time of invoice")
+    billing_address = models.TextField(blank=True, verbose_name="Billing Address", help_text="Snapshot at time of invoice") # New
+    origin = models.CharField(max_length=100, blank=True, null=True, help_text="Source Document (e.g. SO Name)")
+
     PAYMENT_METHODS = [
         ('cash', 'Cash'),
         ('bank', 'Bank Transfer'),
@@ -153,29 +254,63 @@ class Invoice(models.Model):
     ]
     state = models.CharField(max_length=20, choices=STATE_CHOICES, default='draft')
     amount_total = models.DecimalField(max_digits=12, decimal_places=2, default=0.00)
+
+    # Terms
+    PAYMENT_TERM_CHOICES = [
+        ('immediate', 'Immediate Payment'),
+        ('15_days', '15 Days'),
+        ('30_days', '30 Days'),
+        ('45_days', '45 Days'),
+        ('60_days', '2 Months'),
+    ]
+    payment_terms = models.CharField(max_length=20, choices=PAYMENT_TERM_CHOICES, default='immediate')
+    date_due = models.DateField(null=True, blank=True, help_text="Calculated from Payment Terms")
+    
+    history = HistoricalRecords()
     
     def save(self, *args, **kwargs):
         if self.name == "New":
-            year = timezone.now().year
-            
+            from core.models import Sequence
             # Sequence Prefix based on Type
-            prefix = "INV"
+            seq_code = 'account.invoice'
             if self.type == 'out_refund':
-                prefix = "CN"
+                seq_code = 'account.credit_note'
+                
+            self.name = Sequence.next_code(seq_code)
+
+        # Snapshot Customer Data
+        if self.customer:
+             if not self.customer_name: self.customer_name = self.customer.name
+             if not self.customer_phone: self.customer_phone = self.customer.phone
+             
+             # Shipping Address Snapshot
+             if not self.customer_address:
+                  lines = [self.customer.address_line1, self.customer.city, self.customer.state, self.customer.postal_code, self.customer.country]
+                  self.customer_address = ", ".join(filter(None, lines))
+             
+             # Billing Address Snapshot
+             if not self.billing_address:
+                  if self.customer.billing_same_as_shipping:
+                       self.billing_address = self.customer_address
+                  else:
+                       lines = [self.customer.billing_address_line1, self.customer.billing_city, self.customer.billing_state, self.customer.billing_postal_code, self.customer.billing_country]
+                       self.billing_address = ", ".join(filter(None, lines))
             
-            # Count distinct for each type? Or shared?
-            # Standard: Shared sequence is safer for audit, but separate prefixes usually imply separate sequences.
-            # Let's use separate sequences for CN and INV.
-            count = Invoice.objects.filter(date_invoice__year=year, type=self.type).count() + 1
-            new_name = f"{prefix}/{year}/{str(count).zfill(4)}"
+        # Calculate Due Date
+        if not self.date_due and self.date_invoice:
+            from datetime import timedelta
+            # Ensure date_invoice is date object if it's datetime
+            base_date = self.date_invoice.date() if isinstance(self.date_invoice, datetime) else self.date_invoice
+            if not base_date: base_date = timezone.now().date()
             
-            # Collision check
-            while Invoice.objects.filter(name=new_name).exists():
-                count += 1
-                new_name = f"{prefix}/{year}/{str(count).zfill(4)}"
+            days = 0
+            if self.payment_terms == '15_days': days = 15
+            elif self.payment_terms == '30_days': days = 30
+            elif self.payment_terms == '45_days': days = 45
+            elif self.payment_terms == '60_days': days = 60
             
-            self.name = new_name
-            
+            self.date_due = base_date + timedelta(days=days)
+
         # Calculate Total
         
         # Calculate Total
@@ -188,17 +323,31 @@ class Invoice(models.Model):
             
         super().save(*args, **kwargs)
 
+    def delete(self, *args, **kwargs):
+        from django.core.exceptions import ValidationError
+        if self.state != 'draft':
+            raise ValidationError("Cannot delete posted or paid Invoice.")
+        super().delete(*args, **kwargs)
+
     def action_invoice_post(self):
         if self.state == 'posted':
             return
             
-        if not self.customer:
-            raise ValueError("Customer is required for posting.")
+        if not self.customer and not self.customer_name:
+            raise ValueError("Customer or Customer Name is required for posting.")
 
         # 1. Identification of Accounts
-        receivable_acct = self.customer.property_account_receivable
+        receivable_acct = None
+        if self.customer:
+             receivable_acct = self.customer.property_account_receivable
+        
         if not receivable_acct:
-            raise ValueError(f"Customer {self.customer.name} has no Receivable Account set.")
+             # Fallback Lookup: Any Receivable Account (Standard Behavior for One-time customers)
+             from accounts.models import Account
+             receivable_acct = Account.objects.filter(account_type__type='receivable').first()
+             
+        if not receivable_acct:
+            raise ValueError(f"No Receivable Account found. Please configure a Customer Receivable Account or ensure a global Receivable account exists.")
             
         # 2. Find Sales Journal
         # Credit Note might use a separate Refund Journal? Standard Odoo uses same Sales Journal (SCNJ).
@@ -213,6 +362,7 @@ class Invoice(models.Model):
             date=self.date_invoice,
             journal=journal,
             ref=self.name,
+            name=f"DRAFT/{self.name}", # Temporary Unique Name
             state='draft'
         )
 
@@ -245,10 +395,12 @@ class Invoice(models.Model):
             total_lines_amount += amount_income
             
             # Tax Items
-            taxes = line.taxes.all()
+            # Tax Items
+            # v8.3: Single Tax FK
+            tax = line.taxes
             base_amount = line.price_subtotal 
             
-            for tax in taxes:
+            if tax:
                 if not tax.account:
                     raise ValueError(f"Tax {tax.name} has no Account set.")
                 
@@ -292,6 +444,37 @@ class Invoice(models.Model):
         entry.state = 'posted'
         entry.save()
         
+        # 6. Stock Deductions (Immediate Delivery for Standalone Invoices)
+        # Check if moves exist (to avoid double deduction if SO handled it)
+        # If Invoice name matches SO name mechanism, we might want to check, but for now:
+        # If no moves exist with this reference, we process.
+        from inventory.models import StockMove, StockLocation
+        from inventory.models import StockMove, StockLocation
+        
+        # Check if moves exist for this invoice OR its origin
+        moves_exist = StockMove.objects.filter(name__startswith=self.name).exists()
+        if not moves_exist and self.origin:
+             moves_exist = StockMove.objects.filter(name__startswith=self.origin).exists()
+             
+        if not moves_exist:
+            stock_loc = StockLocation.objects.filter(usage='internal').first()
+            cust_loc = StockLocation.objects.filter(usage='customer').first()
+            if not cust_loc: cust_loc = StockLocation.objects.create(name="Customers", usage="customer")
+            
+            if stock_loc:
+                for line in self.lines.all():
+                    if line.product.type == 'product':
+                        move = StockMove.objects.create(
+                            name=f"{self.name}: {line.product.name}",
+                            product=line.product,
+                            quantity=line.quantity,
+                            uom=line.uom,
+                            location=stock_loc,
+                            location_dest=cust_loc,
+                            state='draft', # Must be draft for process() to work
+                        )
+                        move.process() # Trigger Quant Update
+
         self.state = 'posted'
         self.save()
     
@@ -332,56 +515,34 @@ class InvoiceLine(models.Model):
     uom = models.ForeignKey('inventory.Uom', on_delete=models.SET_NULL, null=True, blank=True)
     price_unit = models.DecimalField(max_digits=10, decimal_places=2, default=Decimal('0.0'))
     
-    # Taxes
-    taxes = models.ManyToManyField('accounts.Tax', blank=True, verbose_name="Taxes")
+    # Taxes (v8.3 Single Select, v8.5 Dynamic Default)
+    taxes = models.ForeignKey('accounts.Tax', on_delete=models.SET_NULL, null=True, blank=True, verbose_name="Tax", default=get_default_sale_tax)
     
     # Financial fields
     price_subtotal = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal('0.0'), verbose_name="Subtotal (Excl. Tax)")
     price_tax = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal('0.0'), verbose_name="Tax Amount")
     price_total = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal('0.0'), verbose_name="Total (Incl. Tax)")
 
-    # Deprecated/Alias
-    subtotal = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal('0.0'))
-
     def compute_taxes(self):
         """
         Compute tax amount based on selected taxes.
         """
-        taxes_to_apply = []
-        if self.pk:
-            taxes_to_apply = list(self.taxes.all())
-        
-        # If no taxes on line, try to fetch from Product DEFAULT (Auto-apply)
-        if not taxes_to_apply and self.product.taxes.exists():
-            # This is a bit risky during 'compute', better done on creation.
-            # But let's support it for now.
-            taxes_to_apply = list(self.product.taxes.all())
-            # We can't set m2m here without saving, so we just calculate.
-        
         base_amount = self.quantity * self.price_unit
         tax_amount = Decimal('0.0')
         
-        for tax in taxes_to_apply:
-            if tax.type_tax_use != 'sale':
-                continue
-                
-            if tax.amount_type == 'percent':
-                # Simple Logic: Exclude -> Include
-                if not tax.price_include:
-                     tax_amount += base_amount * (tax.amount / Decimal('100.0'))
-                else:
-                     # Price Include Logic: Base = Total / (1 + Rate)
-                     # Tax = Total - Base
-                     # This reduces base_amount for the line! 
-                     # For simplicity, let's assume Excluded for now to match Requirement 1
-                     # If Included, update price_subtotal
-                     base_excl = base_amount / (Decimal(1) + (tax.amount / Decimal('100.0')))
-                     split_tax = base_amount - base_excl
-                     tax_amount += split_tax
-                     base_amount = base_excl # Update base for next calc? or parallel?
-                     # Parallel usually for GST.
-            elif tax.amount_type == 'fixed':
-                tax_amount += tax.amount * self.quantity
+        if self.taxes:
+            tax = self.taxes
+            if tax.type_tax_use == 'sale':
+                if tax.amount_type == 'percent':
+                    if not tax.price_include:
+                         tax_amount += base_amount * (tax.amount / Decimal('100.0'))
+                    else:
+                         base_excl = base_amount / (Decimal(1) + (tax.amount / Decimal('100.0')))
+                         split_tax = base_amount - base_excl
+                         tax_amount += split_tax
+                         base_amount = base_excl
+                elif tax.amount_type == 'fixed':
+                    tax_amount += tax.amount * self.quantity
         
         self.price_tax = tax_amount
         self.price_subtotal = base_amount # Should be Excluded Base

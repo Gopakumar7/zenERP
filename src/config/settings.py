@@ -14,7 +14,7 @@ ALLOWED_HOSTS = ['*']
 
 # Application definition
 INSTALLED_APPS = [
-    'django.contrib.admin',
+    'core.apps_admin.MindZenAdminConfig', # Custom Admin Site
     'django.contrib.auth',
     'django.contrib.contenttypes',
     'django.contrib.sessions',
@@ -26,6 +26,8 @@ INSTALLED_APPS = [
     'accounts',
     'access_control',
     'finance',
+    'chatbot',
+    'simple_history', # Audit Trails
 ]
 
 # Dynamic Module Loading
@@ -46,6 +48,8 @@ MIDDLEWARE = [
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
+    'simple_history.middleware.HistoryRequestMiddleware', # Audit User Tracking
+    'django.contrib.messages.middleware.MessageMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
     'core.middleware.TimezoneMiddleware', # Global Timezone Config
@@ -75,8 +79,12 @@ WSGI_APPLICATION = 'config.wsgi.application'
 # Database
 DATABASES = {
     'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db_v2.sqlite3',
+        'ENGINE': 'django.db.backends.postgresql',
+        'NAME': 'mindzenerp',
+        'USER': 'postgres',
+        'PASSWORD': 'postgres', # Credential Verified
+        'HOST': 'localhost',
+        'PORT': '5432',
     }
 }
 
@@ -97,6 +105,22 @@ LANGUAGE_CODE = 'en-us'
 TIME_ZONE = 'UTC'
 USE_I18N = True
 USE_TZ = True
+
+# Date Format
+# Date Format
+DATE_INPUT_FORMATS = [
+    '%Y-%m-%d',       # '2026-02-06'
+    '%d/%m/%Y',       # '06/02/2026'
+    '%d-%m-%Y',       # '06-02-2026'
+    '%m/%d/%Y',       # '02/06/2026'
+    '%m-%d-%Y',       # '02-06-2026'
+]
+DATETIME_INPUT_FORMATS = [
+    '%Y-%m-%d %H:%M:%S',
+    '%d/%m/%Y %H:%M:%S',
+    '%Y-%m-%d %H:%M',
+]
+USE_L10N = True # Enable Localization to allow Django admin to adapt to browser formats
 
 # Static files (CSS, JavaScript, Images)
 STATIC_URL = '/static/'

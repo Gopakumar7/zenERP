@@ -13,11 +13,13 @@ admin.site.site_title = "Sama'a Plastic Portal"
 admin.site.index_title = "Modules"
 
 urlpatterns = [
+    path('chatbot/', include('chatbot.urls')),
     path('admin/', admin.site.urls),
     path('sales/', include('sales.urls')),
     path('purchase/', include('purchase.urls')),
     path('van/', include('van_sales.urls')),
     path('reporting/', include('reporting.urls')),
+    path('access-control/', include('access_control.urls')),
     path('', HomeView.as_view(), name='home'),
     path('dashboard/', DashboardView.as_view(), name='dashboard'),
 ] + static(settings.STATIC_URL, document_root=settings.STATICFILES_DIRS[0])

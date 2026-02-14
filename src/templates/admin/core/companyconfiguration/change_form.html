@@ -1,0 +1,37 @@
+{% extends "admin/change_form.html" %}
+{% load i18n admin_urls %}
+
+{% block content_title %}
+<div class="flex justify-between items-center mb-6 pb-4 border-b border-gray-200">
+    <div>
+        <h1 class="text-3xl font-bold text-gray-800">Settings</h1>
+        <p class="text-sm text-gray-500 mt-1">Manage company configuration and security</p>
+    </div>
+    <div class="flex space-x-3">
+        <a href="{% url 'admin:password_change' %}"
+            class="flex items-center px-4 py-2 bg-green-600 hover:bg-green-700 text-white text-sm font-medium rounded-md shadow-sm transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500">
+            <i class="fas fa-key mr-2"></i> Change Password
+        </a>
+        {% block object-tools-items %}
+        {{ block.super }}
+        {% endblock %}
+    </div>
+</div>
+{% endblock %}
+
+{% block object-tools %}
+{# Remove default object tools block since we moved items to the header #}
+{% endblock %}
+
+{% block content %}
+<div class="bg-white rounded-lg">
+    {{ block.super }}
+</div>
+
+<style>
+    /* Specific overrides for this page mainly handled globally now */
+    .historylink {
+        display: none !important;
+    }
+</style>
+{% endblock %}

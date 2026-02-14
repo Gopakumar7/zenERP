@@ -1,4 +1,4 @@
-﻿{% extends "base.html" %}
+{% extends "base.html" %}
 
 {% block content %}
 <div class="container mx-auto px-6 py-8">
@@ -11,7 +11,7 @@
             <div class="flex items-center justify-between">
                 <div>
                     <p class="text-sm opacity-75 uppercase font-bold tracking-wider">YTD Revenue</p>
-                    <h2 class="text-3xl font-bold mt-1">${{ kpi_revenue|floatformat:0 }}</h2>
+                    <h2 class="text-3xl font-bold mt-1">{{ company_config.currency_symbol }}{{ kpi_revenue|floatformat:0 }}</h2>
                 </div>
                 <div class="p-3 bg-white bg-opacity-20 rounded-full">
                     <i class="fas fa-chart-line text-2xl"></i>
@@ -24,7 +24,7 @@
             <div class="flex items-center justify-between">
                 <div>
                     <p class="text-sm opacity-75 uppercase font-bold tracking-wider">Receivables</p>
-                    <h2 class="text-3xl font-bold mt-1">${{ kpi_receivables|floatformat:0 }}</h2>
+                    <h2 class="text-3xl font-bold mt-1">{{ company_config.currency_symbol }}{{ kpi_receivables|floatformat:0 }}</h2>
                 </div>
                 <div class="p-3 bg-white bg-opacity-20 rounded-full">
                     <i class="fas fa-hand-holding-usd text-2xl"></i>
@@ -38,7 +38,7 @@
             <div class="flex items-center justify-between">
                 <div>
                     <p class="text-sm opacity-75 uppercase font-bold tracking-wider">Payables</p>
-                    <h2 class="text-3xl font-bold mt-1">${{ kpi_payables|floatformat:0 }}</h2>
+                    <h2 class="text-3xl font-bold mt-1">{{ company_config.currency_symbol }}{{ kpi_payables|floatformat:0 }}</h2>
                 </div>
                 <div class="p-3 bg-white bg-opacity-20 rounded-full">
                     <i class="fas fa-file-invoice-dollar text-2xl"></i>
@@ -52,7 +52,7 @@
             <div class="flex items-center justify-between">
                 <div>
                     <p class="text-sm opacity-75 uppercase font-bold tracking-wider">Inventory Value</p>
-                    <h2 class="text-3xl font-bold mt-1">${{ kpi_inventory|floatformat:0 }}</h2>
+                    <h2 class="text-3xl font-bold mt-1">{{ company_config.currency_symbol }}{{ kpi_inventory|floatformat:0 }}</h2>
                 </div>
                 <div class="p-3 bg-white bg-opacity-20 rounded-full">
                     <i class="fas fa-boxes text-2xl"></i>

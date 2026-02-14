@@ -1,311 +1,292 @@
-/* Sales Order Admin Enhancements (v3 - Strict UoM/Price Logic + Icons Restored) */
-console.log("Sales Order Admin JS (v3) Loaded");
+/* Sales Admin Enhancements (v8.4 - Sync & Alignment) */
+console.log("%c SALES ADMIN JS v8.4 - SYNC & ALIGNMENT ACTIVE ", "background: #111; color: #ff00ff; font-size: 1.5em; font-weight: bold; border: 2px solid #ff00ff; padding: 5px;");
 
-document.addEventListener('DOMContentLoaded', function () {
-    const $ = django.jQuery;
+(function ($) {
+    const jq = (window.django && window.django.jQuery) || window.jQuery || $;
+    if (!jq) return;
 
-    // Add currency symbol to Price inputs
     const currencySymbol = (window.MINDZEN_CONFIG && window.MINDZEN_CONFIG.currencySymbol) || '$';
 
-    function addCurrencyPrefix() {
-        // Targets: price_unit (inline) AND amount_total (main form)
-        const inputs = document.querySelectorAll('input[name*="price_unit"], #id_amount_total');
-        inputs.forEach(input => {
-            if (input.type === 'hidden') return;
-            if (input.dataset.currencyProcessed) return;
-            input.dataset.currencyProcessed = "true";
+    jq(document).ready(function () {
+        console.log("v8.4: Initializing Sync Guard...");
 
-            const symbol = document.createElement('span');
-            symbol.innerText = currencySymbol;
-            symbol.className = 'currency-symbol';
-            symbol.style.marginLeft = '5px';
-            symbol.style.color = '#333';
-            symbol.style.display = 'inline-block';
+        scanAndRepair();
+        setInterval(scanAndRepair, 500);
 
-            if (input.nextSibling) input.parentNode.insertBefore(symbol, input.nextSibling);
-            else input.parentNode.appendChild(symbol);
+        const observer = new MutationObserver(scanAndRepair);
+        const inlineWrapper = document.querySelector('.inline-group');
+        if (inlineWrapper) observer.observe(inlineWrapper, { childList: true, subtree: true, attributes: true });
 
-            input.style.width = '80px';
-            input.style.textAlign = 'right';
-            input.style.display = 'inline-block';
+        jq(document).on('formset:added', scanAndRepair);
+    });
+
+    function scanAndRepair() {
+        jq('.form-row').not('.empty-form').each(function () {
+            repairRow(jq(this));
         });
+        addCurrencyPrefix();
+    }
 
-        // Readonly fields
-        const priceReadonly = document.querySelectorAll('.field-price_unit .readonly');
-        priceReadonly.forEach(el => {
-            if (el.innerText.trim() && !el.innerText.includes(currencySymbol)) {
-                el.innerText = el.innerText + ' ' + currencySymbol;
+    function repairRow($row) {
+        if (!$row.length || $row.hasClass('empty-form')) return;
+
+        // 1. REPAIR SELECT2 (Auto-width and Sync)
+        if (jq.fn.djangoAdminSelect2) {
+            $row.find('.admin-autocomplete').each(function () {
+                const $el = jq(this);
+                const $container = $el.next('.select2-container');
+                const isNarrow = $container.length && ($container.width() < 100);
+                if (isNarrow) {
+                    $el.select2('destroy');
+                    $el.djangoAdminSelect2({ width: '100%' });
+                }
+            });
+        }
+
+        // 2. PRECISION TWO-STORY STACK (v8.4)
+        $row.find('.field-product, .field-taxes').each(function () {
+            const $cell = jq(this);
+
+            // Clean legacy strip versions
+            $cell.find('.v81-icon-strip, .v82-icon-strip, .v81-icon-btn, .v82-icon-btn, .v80-icon-btn').remove();
+
+            if ($cell.find('.v83-icon-bar').length === 0) {
+                const isProduct = $cell.hasClass('field-product');
+
+                // A. Wrap everything that isn't the bar into an input box
+                if ($cell.find('.v83-input-box').length === 0) {
+                    const $children = $cell.contents().filter(function () {
+                        return this.nodeType === 1 || (this.nodeType === 3 && jq.trim(this.textContent) !== "");
+                    });
+                    $cell.prepend('<div class="v83-input-box"></div>');
+                    $cell.find('.v83-input-box').append($children);
+                }
+
+                // B. Inject the Bar
+                $cell.append('<div class="v83-icon-bar"></div>');
+                const $bar = $cell.find('.v83-icon-bar');
+
+                // C. Extract Django Icons
+                const $djangoIcons = $cell.find('.related-widget-wrapper-link');
+                if ($djangoIcons.length) $bar.append($djangoIcons);
+
+                // D. Injected Tools (Product Only)
+                if (isProduct) {
+                    $bar.append(`
+                        <span class="v83-icon-btn stock-icon" title="Check Stock"><i class="fas fa-boxes fa-lg"></i></span>
+                        <span class="v83-icon-btn history-icon" title="Price History"><i class="fas fa-clock-rotate-left fa-lg"></i></span>
+                    `);
+                    updateIcons($row);
+                }
             }
         });
+
+        // 3. CLEAN UP (Old Version Markers)
+        if ($row[0].dataset.v83Done === "true") { $row[0].removeAttribute('data-v83-done'); }
+
+        if (!$row[0].dataset.v84Done) {
+            const qtyInput = $row.find('input[name*="-quantity"]');
+            if (qtyInput.val() === "1.0") {
+                $row.find('.field-price_tax p, .field-price_total p, .field-display_subtotal p').text('0.00 ' + currencySymbol);
+            }
+            $row[0].dataset.v84Done = "true";
+        }
     }
 
-    addCurrencyPrefix();
-
-    // Observer for new rows -> Add Currency
-    const currencyObserver = new MutationObserver(function (mutations) {
-        addCurrencyPrefix();
+    // --- Interaction ---
+    jq(document).on('change select2:select', 'select[name*="product"]', function () {
+        handleProductChange(jq(this).closest('.form-row'), jq(this).val());
     });
-    const inlineGroupCurrency = document.querySelector('.inline-group');
-    if (inlineGroupCurrency) {
-        currencyObserver.observe(inlineGroupCurrency, { childList: true, subtree: true });
-    }
 
-    // --- 1. Customer Auto-Fill Logic ---
-    const customerSelect = $('#id_customer');
-    $('label[for="id_customer"]').append('<span style="color:green; font-weight:bold; font-size:10px; margin-left:5px;">(JS Active)</span>');
+    jq(document).on('input change', 'input[name*="quantity"], input[name*="price_unit"]', function () {
+        calculateRowTotal(jq(this).closest('.form-row'));
+    });
 
-    function fetchCustomerDetails(customerId) {
-        if (!customerId) return;
-        $('#id_customer_phone, #id_customer_address').css('opacity', '0.5');
+    jq(document).on('change select2:select select2:unselect', 'select[name*="taxes"]', function () {
+        calculateRowTotal(jq(this).closest('.form-row'));
+    });
 
-        fetch(`/sales/api/customer_details/${customerId}/`)
-            .then(response => {
-                if (!response.ok) throw new Error('Network response was not ok');
-                return response.json();
-            })
-            .then(data => {
-                $('#id_customer_phone, #id_customer_address').css('opacity', '1');
-                $('#id_customer_phone').val(data.phone);
-                $('#id_customer_address').val(data.address);
-                $('.field-customer_phone .readonly').text(data.phone);
-                $('.field-customer_address .readonly').text(data.address);
-            })
-            .catch(error => {
-                console.error('Error:', error);
+    jq(document).on('click', '.stock-icon', function () {
+        const data = jq(this).data('stock-data');
+        if (data) showModal('Stock Check: ' + data.name, `Available: ${data.available}\nNet: ${data.net}\n\nLocations:\n${data.locations.map(l => `- ${l.location__name}: ${l.quantity}`).join('\n')}`);
+    });
+
+    // --- Custom Modal (v8.6) ---
+    function showModal(title, bodyText) {
+        let $modal = jq('#mindzen-modal');
+        if (!$modal.length) {
+            const html = `
+            <div id="mindzen-modal" class="mindzen-modal-overlay">
+                <div class="mindzen-modal-content">
+                    <div class="mindzen-modal-header">
+                        <h3 class="mindzen-modal-title">Title</h3>
+                        <button class="mindzen-modal-close">&times;</button>
+                    </div>
+                    <div class="mindzen-modal-body"></div>
+                    <div class="mindzen-modal-footer">
+                        <button class="mindzen-modal-btn mindzen-modal-close-btn">Close</button>
+                    </div>
+                </div>
+            </div>`;
+            jq('body').append(html);
+            $modal = jq('#mindzen-modal');
+
+            // Event Listeners
+            $modal.on('click', '.mindzen-modal-close, .mindzen-modal-close-btn', function () {
+                $modal.removeClass('active');
+                setTimeout(() => $modal.hide(), 200);
             });
+
+            $modal.on('click', function (e) {
+                if (jq(e.target).is('.mindzen-modal-overlay')) {
+                    $modal.removeClass('active');
+                    setTimeout(() => $modal.hide(), 200);
+                }
+            });
+        }
+
+        $modal.find('.mindzen-modal-title').text(title);
+        $modal.find('.mindzen-modal-body').text(bodyText);
+
+        $modal.css('display', 'flex');
+        // Small delay to allow display:flex to apply before adding class for transition
+        setTimeout(() => $modal.addClass('active'), 10);
     }
 
-    $(document).on('change select2:select', '#id_customer', function () {
-        let val = $(this).val();
-        fetchCustomerDetails(val);
+    // --- Implementation ---
+    function handleProductChange($row, pid) {
+        if (!pid) { updateIcons($row); return; }
+        fetch(`/sales/product_details/${pid}/`).then(r => r.json()).then(data => {
+            const uom = $row.find('select[name*="uom"]');
+            if (uom.length) {
+                uom.empty().append(new Option('---------', ''));
+                if (data.valid_uoms) data.valid_uoms.forEach(u => uom.append(new Option(u.name, u.id)));
+                if (data.uom_id) uom.val(data.uom_id);
+            }
+            fetchPrice($row);
+            updateIcons($row);
+        });
+    }
+
+    // --- Customer Auto-Populate (v8.5) ---
+    jq(document).on('change select2:select', '#id_customer', function () {
+        const cid = jq(this).val();
+        if (!cid) return;
+
+        // 1. Populate Name from Dropdown Text
+        const cName = jq(this).find('option:selected').text();
+        if (cName && cName.trim() !== '---------') {
+            jq('#id_customer_name').val(cName.trim());
+        }
+
+        // 2. Fetch Phone (and Address if needed)
+        fetch(`/sales/api/customer_details/${cid}/`).then(r => r.json()).then(data => {
+            if (data.phone) jq('#id_customer_phone').val(data.phone);
+            if (data.address) jq('#id_customer_address').val(data.address);
+            if (data.billing_address) jq('#id_billing_address').val(data.billing_address);
+        });
+
+        // 3. Refresh History Icons for all rows
+        jq('.form-row').not('.empty-form').each(function () {
+            updateIcons(jq(this));
+        });
     });
 
-    if (customerSelect.val()) {
-        fetchCustomerDetails(customerSelect.val());
-    }
+    function calculateRowTotal($row) {
+        const qty = parseFloat($row.find('input[name*="-quantity"]').val()) || 0;
+        const prc = parseFloat($row.find('input[name*="-price_unit"]').val()) || 0;
+        let sub = qty * prc, tax = 0;
 
-    // --- 2. Inline Enhancements (Stock, History, UoM, Price) ---
+        // v8.4 Single Tax Logic
+        const txid = $row.find('select[name*="taxes"]').val();
+        if (txid && window.ERP_TAX_DATA) {
+            const t = window.ERP_TAX_DATA[txid];
+            if (t) {
+                const amt = parseFloat(t.amount);
+                if (t.type === 'percent') {
+                    if (t.price_include) { const b = sub / (1 + (amt / 100)); tax = (sub - b); }
+                    else tax = sub * (amt / 100);
+                } else if (t.type === 'fixed') tax = amt * qty;
+            }
+        }
+
+        let total = sub;
+        if (txid && window.ERP_TAX_DATA) {
+            const t = window.ERP_TAX_DATA[txid];
+            if (t && !t.price_include) total += tax;
+        }
+
+        $row.find('.field-price_tax p, .field-price_tax .readonly').text(tax.toFixed(2) + ' ' + currencySymbol);
+        $row.find('.field-price_total p, .field-price_total .readonly').text(total.toFixed(2) + ' ' + currencySymbol);
+        updateGrandTotal();
+    }
 
     function updateGrandTotal() {
         let total = 0;
-        $('tr.form-row').each(function () {
-            const row = $(this);
-            if (row.is(':visible') && !row.hasClass('empty-form')) {
-                const qty = parseFloat(row.find('input[name*="quantity"]').val()) || 0;
-                const price = parseFloat(row.find('input[name*="price_unit"]').val()) || 0;
-                total += (qty * price);
+        jq('.form-row').not('.empty-form').each(function () {
+            const qty = parseFloat(jq(this).find('input[name*="-quantity"]').val()) || 0;
+            const prc = parseFloat(jq(this).find('input[name*="-price_unit"]').val()) || 0;
+            const txid = jq(this).find('select[name*="taxes"]').val();
+            let row_total = qty * prc;
+
+            if (txid && window.ERP_TAX_DATA) {
+                const t = window.ERP_TAX_DATA[txid];
+                if (t && !t.price_include) {
+                    if (t.type === 'percent') row_total += (qty * prc * t.amount / 100);
+                    else row_total += (t.amount * qty);
+                }
             }
+            total += row_total;
         });
-        const totalInput = $('#id_amount_total');
-        if (totalInput.length) {
-            totalInput.val(total.toFixed(2));
-        } else {
-            const rt = $('.field-amount_total .readonly, .field-display_amount_total .readonly');
-            if (rt.length) rt.text(currencySymbol + ' ' + total.toFixed(2));
+        const target = jq('#id_amount_total, .field-amount_total .readonly');
+        if (target.length) {
+            const displayStr = total.toFixed(2) + ' ' + currencySymbol;
+            if (target.is('input')) target.val(total.toFixed(2));
+            else target.text(displayStr);
         }
     }
 
-    function injectInlineEnhancements(row) {
-        const productSelect = row.find('select[name*="product"]');
-        const uomSelect = row.find('select[name*="uom"]');
-
-        if (!productSelect.length) return;
-
-        // -- Icon Injection --
-        const iconsHtml = `
-            <span class="inline-actions" style="margin-left: 5px; display: inline-block; vertical-align: middle; white-space: nowrap;">
-                <span class="stock-icon" style="cursor: pointer; color: #ccc; font-size: 1.2em; margin-right:5px;" title="Check Stock">●</span>
-                <span class="history-icon" style="cursor: pointer; color: #ccc; font-size: 1.2em;" title="Price History">🕒</span>
-            </span>
-        `;
-        const wrapper = productSelect.closest('.related-widget-wrapper');
-        if (row.find('.inline-actions').length === 0) {
-            if (wrapper.length) {
-                wrapper.append(iconsHtml);
-                wrapper.css('display', 'inline-flex');
-                wrapper.css('align-items', 'center');
-            } else {
-                productSelect.after(iconsHtml);
-            }
-        }
-
-        const stockIcon = row.find('.stock-icon');
-        const historyIcon = row.find('.history-icon');
-
-        const qtyInput = row.find('input[name*="quantity"]');
-        const priceInput = row.find('input[name*="price_unit"]');
-
-        function updateRowTotal() {
-            const qty = parseFloat(qtyInput.val()) || 0;
-            const price = parseFloat(priceInput.val()) || 0;
-            const sub = qty * price;
-            const formattedSub = currencySymbol + ' ' + sub.toFixed(2);
-
-            const subInput = row.find('input[name*="subtotal"]');
-            if (subInput.length) {
-                subInput.val(sub.toFixed(2));
-            } else {
-                let target = row.find('.field-subtotal p, .field-subtotal .readonly');
-                if (!target.length) target = row.find('.field-display_subtotal p');
-                if (target.length) target.text(formattedSub);
-            }
-            updateGrandTotal();
-        }
-
-        // Logic to fetch price strictly
-        function fetchPrice() {
-            const productId = productSelect.val();
-            const uomId = uomSelect.val();
-
-            if (!productId || !uomId) {
-                return;
-            }
-
-            // Fetch Price with UoM param
-            fetch(`/sales/product_details/${productId}/?uom_id=${uomId}`)
-                .then(r => r.json())
-                .then(data => {
-                    if (priceInput.length) {
-                        priceInput.val(data.price);
-                        updateRowTotal();
-                    }
-                });
-        }
-
-        // Event: Product Change
-        productSelect.on('change', function () {
-            const productId = this.value;
-            // Clear Icons if empty
-            if (!productId) {
-                stockIcon.css('color', '#ccc');
-                if (uomSelect.length) uomSelect.empty();
-                return;
-            }
-
-            // 1. Fetch Info (including UoMs)
-            fetch(`/sales/product_details/${productId}/`)
-                .then(r => r.json())
-                .then(data => {
-                    // Rebuild UoM
-                    if (uomSelect.length) {
-                        uomSelect.empty();
-                        uomSelect.append(new Option('---------', ''));
-
-                        if (data.valid_uoms && data.valid_uoms.length > 0) {
-                            data.valid_uoms.forEach(u => {
-                                uomSelect.append(new Option(u.name, u.id));
-                            });
-                        }
-
-                        // Auto-select Default
-                        if (data.uom_id) {
-                            uomSelect.val(data.uom_id);
-                        }
-                    }
-
-                    fetchPrice();
-                });
-
-            // 2. Stock Check (Original Logic)
-            fetch(`/sales/api/stock_check/${productId}/`)
-                .then(r => r.json())
-                .then(data => {
-                    let color = '#d32f2f'; // Red
-                    if (data.net >= 10) color = '#388e3c'; // Green
-                    else if (data.net > 0) color = '#81c784'; // Light Green
-                    stockIcon.css('color', color);
-                    stockIcon.data('stock-data', data);
-                });
-
-            // 3. History Check (Original Logic)
-            const custId = $('#id_customer').val();
-            if (custId) {
-                historyIcon.css('color', '#1976d2');
-                historyIcon.off('click').on('click', function () {
-                    fetch(`/sales/api/price_history/${custId}/${productId}/`)
-                        .then(r => r.json())
-                        .then(data => showHistoryModal(data, productId));
-                });
-            }
-        });
-
-        if (uomSelect.length) {
-            uomSelect.on('change', fetchPrice);
-        }
-
-        qtyInput.on('input change', updateRowTotal);
-        priceInput.on('input change', updateRowTotal);
-
-        // Stock Icon Click
-        stockIcon.off('click').on('click', function () {
-            const data = $(this).data('stock-data');
-            if (data) showStockModal(data);
+    function fetchPrice($row) {
+        const p = $row.find('select[name*="product"]').val(), u = $row.find('select[name*="uom"]').val();
+        if (p && u) fetch(`/sales/product_details/${p}/?uom_id=${u}`).then(r => r.json()).then(d => {
+            $row.find('input[name*="price_unit"]').val(d.price);
+            calculateRowTotal($row);
         });
     }
 
-    // Apply to existing using Generic
-    $('tr.form-row').each(function () {
-        injectInlineEnhancements($(this));
-    });
+    function updateIcons($row) {
+        const pid = $row.find('select[name*="product"]').val(), s = $row.find('.stock-icon'), h = $row.find('.history-icon');
+        if (!pid) { s.css('color', '#ccc'); h.css('color', '#ccc'); return; }
 
-    // Observer...
-    const observer = new MutationObserver(function (mutations) {
-        mutations.forEach(function (mutation) {
-            if (mutation.addedNodes.length) {
-                $(mutation.addedNodes).each(function () {
-                    const node = $(this);
-                    if (node.is('tr') && node.hasClass('form-row')) {
-                        injectInlineEnhancements(node);
-                    }
+        fetch(`/sales/api/stock_check/${pid}/`).then(r => r.json()).then(data => {
+            s.css('color', data.net >= 10 ? '#28a745' : (data.net > 0 ? '#ffc107' : '#dc3545')).data('stock-data', data);
+        });
+
+        const cid = jq('#id_customer').val();
+        if (cid) {
+            h.css('color', '#417690').off('click').on('click', () => {
+                fetch(`/sales/api/price_history/${cid}/${pid}/`).then(r => r.json()).then(d => {
+                    const logs = d.history.map(x => `${x.date}: ${x.price} ${currencySymbol} (Qty: ${x.qty})`).join('\n');
+                    showModal('Price History', `${$row.find('select[name*="product"] option:selected').text()}\n------------------\n${logs || "No previous sales found."}`);
                 });
+            });
+        }
+    }
+
+    function addCurrencyPrefix() {
+        jq('input[name*="price_unit"], #id_amount_total').each(function () {
+            if (this.dataset.v84Processed || this.type === 'hidden') return;
+            this.dataset.v84Processed = "true";
+
+            // Wrap in a flex box to ensure perfect prefix alignment
+            const $input = jq(this);
+            if (!$input.parent().hasClass('price-field-wrapper')) {
+                $input.wrap('<div class="price-field-wrapper"></div>');
+                $input.before(`<span class="currency-label">${currencySymbol}</span>`);
             }
         });
-    });
-
-    $('.inline-group').each(function () {
-        observer.observe(this, { childList: true, subtree: true });
-    });
-
-    // Modal Helpers (Preserved)
-    function showStockModal(data) {
-        const content = `
-            <div>
-                <p><strong>Available:</strong> ${data.available}</p>
-                <p><strong>Reserved:</strong> ${data.reserved}</p>
-                <p style="border-top: 1px solid #ccc; margin-top: 5px; padding-top: 5px;">
-                    <strong>Net:</strong> ${data.net}
-                </p>
-                <ul style="font-size: 0.9em; color: #666; padding-left: 15px;">
-                    ${data.locations.map(l => `<li>${l.location__name}: ${l.quantity}</li>`).join('')}
-                </ul>
-            </div>
-        `;
-        showAdminModal("Stock Check", content);
     }
 
-    function showHistoryModal(data, pid) {
-        let content = '';
-        if (data.history.length === 0) {
-            content = '<p>No recent history.</p>';
-        } else {
-            content = '<ul style="padding-left: 15px;">' +
-                data.history.map(h => `<li>${h.date}: ${h.qty} @ ${h.price}</li>`).join('') +
-                '</ul>';
-        }
-        showAdminModal("Price History", content);
-    }
 
-    function showAdminModal(title, content) {
-        $('#admin-custom-modal').remove();
-        const modal = `
-            <div id="admin-custom-modal" style="position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 1000; display: flex; align-items: center; justify-content: center;">
-                <div style="background: white; padding: 20px; border-radius: 4px; width: 300px; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
-                    <h3 style="margin-top: 0; margin-bottom: 10px; font-size: 1.2em;">${title}</h3>
-                    ${content}
-                    <button onclick="document.getElementById('admin-custom-modal').remove()" style="margin-top: 15px; width: 100%; padding: 5px; cursor: pointer;">Close</button>
-                </div>
-            </div>
-        `;
-        $('body').append(modal);
-    }
-});
+
+})(window.django ? window.django.jQuery : window.jQuery);

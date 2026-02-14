@@ -55,28 +55,129 @@ class CompanyConfiguration(models.Model):
     tax_name = models.CharField(max_length=50, choices=TAX_CHOICES, default="VAT", verbose_name="Tax System")
     tax_percentage = models.DecimalField(max_digits=5, decimal_places=2, default=0.0, help_text="Default tax rate %")
     
+    default_sale_tax = models.ForeignKey('accounts.Tax', on_delete=models.SET_NULL, null=True, blank=True, related_name='config_sale_tax', verbose_name="Default Sale Tax")
+    default_purchase_tax = models.ForeignKey('accounts.Tax', on_delete=models.SET_NULL, null=True, blank=True, related_name='config_purchase_tax', verbose_name="Default Purchase Tax")
+    
     # Timezone
     TIMEZONE_CHOICES = [(tz, tz) for tz in pytz.common_timezones]
     time_zone = models.CharField(max_length=50, choices=TIMEZONE_CHOICES, default='UTC')
+    is_active = models.BooleanField(default=False, verbose_name="Active Configuration", help_text="Set this to True to make this the currently active configuration.")
+    
+    fiscal_lock_date = models.DateField(null=True, blank=True, help_text="Lock date for non-advisers")
     
     class Meta:
         verbose_name = "Company Configuration"
-        verbose_name_plural = "Company Configuration"
+        verbose_name_plural = "Company Configurations"
 
     def save(self, *args, **kwargs):
-        # Ensure only one instance exists
-        self.pk = 1
-        
         # Auto-set symbol
         if self.currency_code in self.CURRENCY_SYMBOLS:
             self.currency_symbol = self.CURRENCY_SYMBOLS[self.currency_code]
             
+        # Auto-set Default Tax based on System if not set or if scope is invalid
+        # This improves UX so user doesn't have to set it manually twice
+        if self.tax_name:
+            should_reset = False
+            if not self.default_sale_tax:
+                should_reset = True
+            elif self.default_sale_tax.tax_scope and self.default_sale_tax.tax_scope != self.tax_name:
+                 # Scope Mismatch (e.g. ZATKA tax selected while system changed to GST)
+                 should_reset = True
+            
+            if should_reset:
+                from accounts.models import Tax
+                # Logic: Find a 'standard' tax for the scope
+                target_tax = None
+                if self.tax_name == 'ZATKA':
+                    # Try to find 15%
+                    target_tax = Tax.objects.filter(tax_scope='ZATKA', amount=15).first()
+                    if not target_tax:
+                         target_tax = Tax.objects.filter(tax_scope='ZATKA').first()
+                elif self.tax_name == 'GST':
+                    # Default to 18% as it's most common
+                    target_tax = Tax.objects.filter(tax_scope='GST', amount=18).first()
+                    if not target_tax:
+                        target_tax = Tax.objects.filter(tax_scope='GST').first()
+                elif self.tax_name == 'VAT':
+                     target_tax = Tax.objects.filter(tax_scope='VAT').first()
+                     
+                if target_tax:
+                    self.default_sale_tax = target_tax
+                    # usually purchase tax is same rate input
+                    self.default_purchase_tax = target_tax
+
         super(CompanyConfiguration, self).save(*args, **kwargs)
+        
+        # Ensure single active configuration (if this one is active, deactivate others)
+        if self.is_active:
+            CompanyConfiguration.objects.exclude(id=self.id).update(is_active=False)
 
     def __str__(self):
-        return self.company_name
+        return f"{self.company_name} ({'Active' if self.is_active else 'Inactive'})"
 
     @classmethod
     def get_solo(cls):
-        obj, created = cls.objects.get_or_create(pk=1)
-        return obj
+        # Return the active one
+        active = cls.objects.filter(is_active=True).first()
+        if active:
+            return active
+            
+        # Fallback: if any exist, make the first one active
+        first = cls.objects.first()
+        if first:
+            first.is_active = True
+            first.save()
+            return first
+            
+        # Create default
+        return cls.objects.create(company_name="My Company", is_active=True)
+
+class Sequence(models.Model):
+    code = models.CharField(max_length=50, unique=True, help_text="Sequence Code (e.g. sale.order)")
+    name = models.CharField(max_length=100, help_text="Human readable name")
+    prefix = models.CharField(max_length=50, default="DOC", help_text="Prefix (e.g. SO/%%(year)s/)")
+    next_number = models.IntegerField(default=1)
+    padding = models.IntegerField(default=3, help_text="Number of digits")
+    active = models.BooleanField(default=True)
+    
+    def __str__(self):
+        return f"{self.name} ({self.code})"
+
+    @classmethod
+    def next_code(cls, code, date_ref=None):
+        """
+        Get next number for a sequence code securely.
+        Uses select_for_update to lock the row.
+        """
+        from django.db import transaction
+        from django.utils import timezone
+        
+        if date_ref is None:
+            date_ref = timezone.now()
+            
+        with transaction.atomic():
+            # Lock the sequence row
+            seq = cls.objects.select_for_update().filter(code=code).first()
+            if not seq:
+                # Auto-create if not exists (for ease of use)
+                seq = cls.objects.create(code=code, name=code, prefix=f"{code.upper()}/%%(year)s/")
+                # Re-select for lock
+                seq = cls.objects.select_for_update().get(pk=seq.pk)
+
+            # Format Prefix
+            params = {
+                'year': date_ref.strftime('%Y'),
+                'month': date_ref.strftime('%m'),
+                'day': date_ref.strftime('%d'),
+                'y': date_ref.strftime('%y'),
+            }
+            try:
+                formatted_prefix = seq.prefix % params
+            except Exception:
+                formatted_prefix = seq.prefix
+
+            number = seq.next_number
+            seq.next_number += 1
+            seq.save()
+            
+            return f"{formatted_prefix}{str(number).zfill(seq.padding)}"

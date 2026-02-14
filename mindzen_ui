@@ -1,0 +1,133 @@
+/* =========================
+   MindZen ERP Modern UI Kit
+========================= */
+
+:root {
+    --primary: #6a6afc;
+    --secondary: #8ea6ff;
+    --bg-gradient: linear-gradient(90deg, #f6f7fb, #dbe4ff);
+    --radius: 14px;
+    --shadow: 0 8px 22px rgba(0, 0, 0, 0.08);
+}
+
+/* GLOBAL */
+body {
+    font-family: 'Inter', sans-serif;
+    background: var(--bg-gradient);
+    margin: 0;
+}
+
+/* CONTAINER */
+.mz-container {
+    padding: 30px;
+}
+
+/* NAVBAR */
+.mz-navbar {
+    background: white;
+    padding: 16px 24px;
+    border-radius: 20px;
+    box-shadow: var(--shadow);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+/* CARD */
+.mz-card {
+    background: rgba(255, 255, 255, 0.75);
+    backdrop-filter: blur(12px);
+    border-radius: var(--radius);
+    padding: 20px;
+    box-shadow: var(--shadow);
+}
+
+/* BUTTONS */
+.mz-btn {
+    padding: 10px 22px;
+    border-radius: 12px;
+    border: none;
+    cursor: pointer;
+    font-weight: 600;
+    transition: .25s;
+}
+
+.mz-btn-primary {
+    background: linear-gradient(135deg, var(--primary), var(--secondary));
+    color: white;
+}
+
+.mz-btn-primary:hover {
+    transform: translateY(-2px);
+}
+
+/* BADGES */
+.mz-badge {
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.mz-badge-success {
+    background: #dbf7e3;
+    color: #1d9a52;
+}
+
+.mz-badge-warning {
+    background: #fff2d6;
+    color: #c99500;
+}
+
+.mz-badge-danger {
+    background: #ffe1e1;
+    color: #cc3b3b;
+}
+
+.mz-badge-info {
+    background: #e4e9ff;
+    color: #4753d6;
+}
+
+/* INPUT */
+.mz-input {
+    width: 100%;
+    padding: 12px 14px;
+    border-radius: 12px;
+    border: 1px solid #ddd;
+    outline: none;
+}
+
+.mz-input:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 2px rgba(106, 106, 252, .15);
+}
+
+/* SIDEBAR */
+.mz-sidebar {
+    width: 250px;
+    height: 100vh;
+    background: white;
+    padding: 20px;
+    box-shadow: var(--shadow);
+}
+
+/* TABLE */
+.mz-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.mz-table th,
+.mz-table td {
+    padding: 14px;
+    border-bottom: 1px solid #eee;
+    text-align: left;
+}
+
+/* GRID */
+.mz-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 20px;
+}

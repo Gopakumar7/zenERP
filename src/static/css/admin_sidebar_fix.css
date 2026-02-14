@@ -1,0 +1,24 @@
+/* Force full width for the sidebar filter input */
+#nav-filter {
+    width: 100% !important;
+    padding: 10px !important;
+    box-sizing: border-box !important;
+    background: white;
+    border-bottom: 1px solid #e5e7eb; /* matches var(--color-border) */
+}
+
+#nav-filter input {
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+    padding: 8px 12px !important;
+    border: 1px solid #d1d5db !important;
+    border-radius: 4px !important;
+    margin: 0 !important;
+    height: 36px !important;
+}
+
+/* Ensure the sidebar itself doesn't constrain it awkwardly */
+.erp-sidebar {
+    overflow-x: hidden;
+}

@@ -58,3 +58,40 @@ def get_po_lines(request, po_id):
         ]
     }
     return JsonResponse(data)
+
+@login_required
+def get_vendor_pos(request, vendor_id):
+    """
+    API to fetch unbilled Purchase Orders for a Vendor.
+    State must be 'purchase' (Confirmed) and not fully billed.
+    Simplification: POs not linked to any VendorBill.
+    """
+    pos = PurchaseOrder.objects.filter(
+        vendor_id=vendor_id, 
+        state__in=['purchase', 'done'],
+        bills__isnull=True
+    ).values('id', 'name', 'amount_total')
+    
+    data = {
+        'pos': list(pos)
+    }
+    return JsonResponse(data)
+
+@login_required
+def get_vendor_details(request, vendor_id):
+    """API to fetch vendor contact details."""
+    from .models import Vendor
+    vendor = get_object_or_404(Vendor, pk=vendor_id)
+    
+    address_parts = [
+        vendor.address_line1,
+        vendor.city,
+        vendor.country
+    ]
+    formatted_address = ", ".join(filter(None, address_parts))
+    
+    return JsonResponse({
+        'phone': vendor.phone,
+        'email': vendor.email,
+        'address': formatted_address
+    })

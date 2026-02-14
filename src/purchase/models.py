@@ -2,6 +2,8 @@ from django.db import models
 from inventory.models import Product, StockLocation, Uom, StockMove, StockQuant
 from django.utils import timezone
 from decimal import Decimal
+from simple_history.models import HistoricalRecords
+from simple_history.models import HistoricalRecords
 
 class Vendor(models.Model):
     name = models.CharField(max_length=255)
@@ -52,6 +54,7 @@ class PurchaseOrder(models.Model):
     ]
     state = models.CharField(max_length=20, choices=STATE_CHOICES, default='draft')
     amount_total = models.DecimalField(max_digits=12, decimal_places=2, default=0.00)
+    history = HistoricalRecords()
     
     def save(self, *args, **kwargs):
         # 1. Recalculate Total if PK exists (Lines exist)
@@ -67,9 +70,8 @@ class PurchaseOrder(models.Model):
             self.amount_total = total
             
         if self.name == "New":
-            year = timezone.now().year
-            count = PurchaseOrder.objects.filter(date_order__year=year).count() + 1
-            self.name = f"PO/{year}/{str(count).zfill(4)}"
+            from core.models import Sequence
+            self.name = Sequence.next_code('purchase.order')
             
         super().save(*args, **kwargs)
 
@@ -110,9 +112,9 @@ class GoodsReceipt(models.Model):
     ]
     state = models.CharField(max_length=20, choices=STATE_CHOICES, default='draft')
     
-    def process_receipt(self):
-        """Moves stock from Vendor Location to Main Warehouse"""
-        if self.state == 'done': 
+    def generate_moves(self):
+        """Generates draft StockMoves for this receipt (Incoming)."""
+        if self.state != 'draft':
             return
             
         # Get/Create Vendor Location
@@ -123,6 +125,11 @@ class GoodsReceipt(models.Model):
         if not warehouse:
             warehouse = StockLocation.objects.create(name="Main Warehouse", usage="internal")
             
+        # Check if moves exist to avoid duplicates
+        # using name convention "GRN {name}"
+        if StockMove.objects.filter(name=f"GRN {self.name}").exists():
+            return
+
         for line in self.purchase_order.lines.all():
             StockMove.objects.create(
                 name=f"GRN {self.name}",
@@ -131,9 +138,80 @@ class GoodsReceipt(models.Model):
                 uom=line.uom,
                 location=vendor_loc,    # Source: Vendor
                 location_dest=warehouse,# Dest: Warehouse
-                state='draft' # Create as Draft to enable process() logic
-            ).process()
+                state='draft' # Incoming (Reserved/Expected)
+            )
+
+    def process_receipt(self):
+        """Moves stock from Vendor Location to Main Warehouse"""
+        if self.state == 'done': 
+            return
             
+        # Ensure moves exist
+        self.generate_moves()
+        
+        # Process existing draft moves
+        moves = StockMove.objects.filter(name=f"GRN {self.name}", state='draft')
+        for move in moves:
+            move.process()
+
+        # --- Accounting Post (Stock Valuation) ---
+        from accounts.models import Journal, JournalEntry, JournalItem
+        
+        # Find Stock Journal
+        journal = Journal.objects.filter(code='STK').first()
+        if not journal:
+             journal = Journal.objects.filter(type='general').first()
+             
+        if journal:
+             # Calculate total value to see if we need an entry
+             # We iterate confirmed moves
+             done_moves = StockMove.objects.filter(name=f"GRN {self.name}", state='done')
+             
+             has_lines = False
+             entry = JournalEntry.objects.create(
+                 date=self.date_done,
+                 journal=journal,
+                 ref=f"{self.name} - Stock Valuation",
+                 name=f"DRAFT/STK/{self.name}", # Temporary Unique Name
+                 state='draft'
+             )
+             
+             for move in done_moves:
+                 product = move.product
+                 # Valuation: Cost * Qty
+                 value = move.quantity * product.standard_price
+                 
+                 if value == 0: continue
+                 
+                 # Accounts
+                 acc_stock = product.property_account_stock
+                 acc_input = product.property_account_stock_in
+                 
+                 if acc_stock and acc_input:
+                     # DR Stock (Asset)
+                     JournalItem.objects.create(
+                         entry=entry,
+                         account=acc_stock,
+                         label=f"{product.name} (Qty: {move.quantity})",
+                         debit=value,
+                         credit=0
+                     )
+                     # CR Stock Input (Interim Liability)
+                     JournalItem.objects.create(
+                         entry=entry,
+                         account=acc_input,
+                         label=f"{product.name} (Grn In)",
+                         credit=value,
+                         debit=0
+                     )
+                     has_lines = True
+            
+             if has_lines:
+                 entry.state = 'posted'
+                 entry.save()
+             else:
+                 entry.delete()
+
         self.state = 'done'
         self.save()
         
@@ -169,6 +247,7 @@ class VendorBill(models.Model):
     ]
     state = models.CharField(max_length=20, choices=STATE_CHOICES, default='draft')
     amount_total = models.DecimalField(max_digits=12, decimal_places=2, default=0.00)
+    history = HistoricalRecords()
     
     def save(self, *args, **kwargs):
         if self.name == "New":
@@ -214,6 +293,7 @@ class VendorBill(models.Model):
             date=self.date_bill,
             journal=journal,
             ref=f"{self.name} {self.vendor_reference}",
+            name=f"DRAFT/{self.name}", # Temporary Unique Name
             state='draft'
         )
         
@@ -271,6 +351,13 @@ class VendorBill(models.Model):
         
         entry.state = 'posted'
         entry.save()
+        
+        if not self.purchase_order:
+             # Default behavior for Vendor Bill is purely accounting.
+             # Stock provided by GRN unless this is some edge case.
+             # Reverting standalone stock logic as requested to separate concerns.
+             pass
+
         self.state = 'posted'
         self.save()
         
@@ -302,6 +389,10 @@ class VendorBill(models.Model):
 
     def __str__(self):
         return f"{self.name} ({self.vendor.name if self.vendor else 'No Vendor'})"
+
+    class Meta:
+        verbose_name = "Vendor Bill"
+        verbose_name_plural = "Vendor Bills"
 
 class VendorBillLine(models.Model):
     bill = models.ForeignKey(VendorBill, on_delete=models.CASCADE, related_name='lines')
@@ -342,3 +433,170 @@ class VendorBillLine(models.Model):
 
     def __str__(self):
         return f"{self.product.name}"
+
+class PurchaseRequest(models.Model):
+    name = models.CharField(max_length=100, unique=True, default="New", editable=False)
+    vendor = models.ForeignKey(Vendor, on_delete=models.CASCADE)
+    date_request = models.DateTimeField(default=timezone.now)
+    vendor_reference = models.CharField(max_length=100, blank=True)
+    
+    STATE_CHOICES = [
+        ('draft', 'Draft'),
+        ('posted', 'Posted'),
+        ('paid', 'Paid'),
+    ]
+    state = models.CharField(max_length=20, choices=STATE_CHOICES, default='draft')
+    amount_total = models.DecimalField(max_digits=12, decimal_places=2, default=0.00)
+    
+    history = HistoricalRecords()
+
+    def save(self, *args, **kwargs):
+        if self.name == "New":
+            from core.models import Sequence
+            # Custom sequence or reuse Purchase sequence?
+            # Let's use simple PREQ convention for now since Sequence model might need seeding
+            # Or use 'purchase.request' sequence code
+            year = timezone.now().year
+            count = PurchaseRequest.objects.count() + 1
+            self.name = f"PREQ/{year}/{str(count).zfill(4)}"
+            
+        if self.pk:
+            total = Decimal('0.0')
+            for line in self.lines.all():
+                line.calculate_total()
+                total += line.price_total
+            self.amount_total = total
+            
+        super().save(*args, **kwargs)
+
+    def action_post(self):
+        if self.state == 'posted': return
+        
+        # 1. --- Accounting Entry ---
+        if not self.vendor: raise ValueError("Vendor required.")
+        payable_acct = self.vendor.property_account_payable
+        if not payable_acct: raise ValueError("Vendor has no Payable Account.")
+        
+        from accounts.models import Journal, JournalEntry, JournalItem
+        journal = Journal.objects.filter(type='purchase').first()
+        if not journal: raise ValueError("No Purchase Journal.")
+        
+        # Handle retry: Delete existing draft entry if present
+        # This prevents constraint errors if a previous attempt failed
+        # Handle retry: Check if entry already exists by Reference
+        existing_ref = f"{self.name} {self.vendor_reference}"
+        existing_entry = JournalEntry.objects.filter(ref=existing_ref).first()
+        
+        if existing_entry:
+            if existing_entry.state == 'posted':
+                # Already posted. Assume success for this part.
+                # If we return here, we might skip stock moves if they weren't done?
+                # Ideally we should just use this entry and proceed.
+                entry = existing_entry
+                # Skip creation steps
+            else:
+                # Draft collision? Delete and recreate
+                existing_entry.delete()
+                entry = None
+        else:
+            entry = None
+
+        if not entry:
+            entry = JournalEntry.objects.create(
+                date=self.date_request,
+                journal=journal,
+                ref=existing_ref,
+                name=f"DRAFT/{self.name}",
+                state='draft'
+            )
+            
+            total_credit = Decimal('0.0')
+            
+            for line in self.lines.all():
+                 product = line.product
+                 acct = product.property_account_stock if product.type == 'product' else product.property_account_expense
+                 if not acct: acct = product.property_account_expense # Fallback
+                 if not acct: raise ValueError(f"No Account for {product.name}")
+                 
+                 JournalItem.objects.create(
+                     entry=entry,
+                     account=acct,
+                     label=f"{self.name} - {product.name}",
+                     debit=line.price_total,
+                     credit=0
+                 )
+                 total_credit += line.price_total
+                 
+            # Credit Payable
+            JournalItem.objects.create(
+                entry=entry,
+                account=payable_acct,
+                label=f"{self.name} - Payable",
+                credit=total_credit,
+                debit=0
+            )
+            
+            entry.state = 'posted'
+            entry.save()
+        
+        # 2. --- Stock Moves ---
+        from inventory.models import StockMove, StockLocation
+        vendor_loc, _ = StockLocation.objects.get_or_create(name="Vendors", defaults={'usage': 'supplier'})
+        internal_loc = StockLocation.objects.filter(usage='internal').first()
+        if not internal_loc: internal_loc = StockLocation.objects.create(name="Main Warehouse", usage="internal")
+        
+        for line in self.lines.all():
+            if line.product.type == 'product':
+                move = StockMove.objects.create(
+                    name=f"{self.name}: {line.product.name}",
+                    product=line.product,
+                    quantity=line.quantity,
+                    uom=line.uom,
+                    location=vendor_loc,
+                    location_dest=internal_loc,
+                    state='draft'
+                )
+                move.process()
+        
+        self.state = 'posted'
+        self.save()
+
+    def register_payment(self, method_code='cash'):
+        if self.state != 'posted': raise ValueError("Must be Posted.")
+        from finance.models import Payment, PaymentMethod
+        method = PaymentMethod.objects.filter(code=method_code).first()
+        if not method: method = PaymentMethod.objects.first()
+        
+        pay = Payment.objects.create(
+            date=timezone.now().date(),
+            amount=self.amount_total,
+            payment_method=method,
+            vendor=self.vendor,
+            payment_type='outbound',
+            ref=f"Payment for {self.name}",
+            state='draft'
+        )
+        pay.action_post()
+        self.state = 'paid'
+        self.save()
+
+    def __str__(self):
+        return f"{self.name}"
+
+class PurchaseRequestLine(models.Model):
+    request = models.ForeignKey(PurchaseRequest, on_delete=models.CASCADE, related_name='lines')
+    product = models.ForeignKey(Product, on_delete=models.CASCADE)
+    description = models.CharField(max_length=255, blank=True)
+    quantity = models.DecimalField(max_digits=10, decimal_places=2, default=Decimal('1.0'))
+    uom = models.ForeignKey(Uom, on_delete=models.SET_NULL, null=True, blank=True)
+    price_unit = models.DecimalField(max_digits=10, decimal_places=2, default=Decimal('0.0'))
+    
+    price_total = models.DecimalField(max_digits=12, decimal_places=2, default=0.00)
+
+    def calculate_total(self):
+        self.price_total = self.quantity * self.price_unit
+
+    def save(self, *args, **kwargs):
+        self.calculate_total()
+        super().save(*args, **kwargs)
+

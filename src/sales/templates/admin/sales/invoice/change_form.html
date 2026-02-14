@@ -3,7 +3,11 @@
 
 {% block extrahead %}
 {{ block.super }}
-<script src="{% static 'sales/js/sales_order_admin_v2.js' %}"></script>
+
+<script>
+    // Injected Tax Data from InvoiceAdmin
+    window.ERP_TAX_DATA = {{ erp_tax_data |default: "{}" | safe }};
+</script>
 <script>
     document.addEventListener('DOMContentLoaded', function () {
         const submitRow = document.querySelector('.submit-row');

@@ -318,84 +318,31 @@ def checkout_view(request):
     """Finalize order - Creates Direct Invoice."""
     if request.method == 'POST':
         import json
-        cart_data = json.loads(request.POST.get('cart_data', '{}'))
+        raw_data = request.POST.get('cart_data')
+        if not raw_data:
+             raw_data = '{}'
+        try:
+            cart_data = json.loads(raw_data)
+        except json.JSONDecodeError:
+            messages.error(request, "Invalid Cart Data. Please try again.")
+            return redirect('van_cart')
+            
         session_id = request.session.get('van_session_id')
         
-        if not session_id:
-             return redirect('van_login')
-             
-        van_session = get_object_or_404(VanSession, pk=session_id)
-        
-        # 0. Validation Phase: Check if Van has enough stock
-        underserved = []
-        for pid, qty in cart_data.items():
-            if qty > 0:
-                pid = int(pid)
-                quant = StockQuant.objects.filter(product_id=pid, location=van_session.van_location).first()
-                available = quant.quantity if quant else Decimal('0.0')
-                
-                # Check decimal against qty (which might be float from JSON)
-                requested_qty = Decimal(str(qty))
-                
-                if requested_qty > available:
-                    underserved.append(f"Product ID {pid} (Req: {requested_qty}, Avail: {available})")
-        
-        if underserved:
-            # Reject Sale
-            messages.error(request, f"Checkout Failed: Insufficient stock for: {', '.join(underserved)}")
+        try:
+            from .services import process_van_checkout
+            invoice = process_van_checkout(session_id, cart_data)
+            
+            messages.success(request, f"Invoice {invoice.name} Created! Payment Collected.")
+            return render(request, 'van_sales/checkout_success.html', {'invoice': invoice})
+            
+        except ValueError as e:
+            messages.error(request, f"Checkout Failed: {str(e)}")
             return redirect('van_cart')
-
-        # 1. Create Invoice (Direct POS Sale)
-        invoice = Invoice.objects.create(
-            customer_name="Walk-in Customer", # Could be parametrized later
-            state='paid', # Auto-paid for POS
-            payment_method='cash' # Default for now
-        )
-        
-        # 2. Get Customer Location (Output)
-        customer_loc = StockLocation.objects.filter(usage='customer').first()
-        if not customer_loc:
-             # Fallback if no customer location exists
-             customer_loc = StockLocation.objects.create(name="Customers", usage="customer")
-        
-        moves_count = 0
-        total_amount = Decimal('0.0')
-        
-        for pid, qty in cart_data.items():
-            if qty > 0:
-                pid = int(pid)
-                requested_qty = Decimal(str(qty))
-                
-                # Create Line
-                product = Product.objects.get(pk=pid)
-                line_subtotal = product.list_price * requested_qty
-                total_amount += line_subtotal
-                
-                InvoiceLine.objects.create(
-                    invoice=invoice,
-                    product=product,
-                    quantity=requested_qty,
-                    price_unit=product.list_price,
-                    subtotal=line_subtotal
-                )
-                
-                # 3. Create Stock Move (Van -> Customer)
-                # CRITICAL: Source is van_session.van_location
-                StockMove.objects.create(
-                    name=f"Invoice {invoice.name}",
-                    product=product,
-                    quantity=requested_qty,
-                    location=van_session.van_location, # DEDUCT FROM VAN
-                    location_dest=customer_loc,
-                    state='draft'
-                ).process()
-                moves_count += 1
-        
-        invoice.amount_total = total_amount
-        invoice.save()
-        
-        messages.success(request, f"Invoice {invoice.name} Created! {moves_count} items sold.")
-        return render(request, 'van_sales/checkout_success.html', {'invoice': invoice}) # Pass invoice to success template
+        except Exception as e:
+            log_to_file(f"CHECKOUT ERROR: {e}")
+            messages.error(request, f"System Error during checkout: {str(e)}")
+            return redirect('van_cart')
 
     return redirect('van_cart')
 

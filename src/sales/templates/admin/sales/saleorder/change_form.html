@@ -4,21 +4,23 @@
 {% block extrahead %}
 {{ block.super }}
 <script src="{% static 'sales/js/sales_order_admin_v2.js' %}"></script>
+
+<script>
+    // Injected Tax Data (Guaranteed by Admin)
+    window.ERP_TAX_DATA = {{ erp_tax_data | safe }};
+</script>
+
 <script>
     document.addEventListener('DOMContentLoaded', function () {
         const submitRow = document.querySelector('.submit-row');
         if (submitRow) {
             console.log("Applying Custom Action Alignment (SaleOrder)");
-
-            // 1. Flexbox Container
             submitRow.style.display = 'flex';
             submitRow.style.alignItems = 'center';
             submitRow.style.justifyContent = 'flex-start';
             submitRow.style.gap = '10px';
             submitRow.style.flexWrap = 'wrap';
 
-            // 2. Identify Buttons
-            // Delete Button (Push to far right)
             const deleteLink = submitRow.querySelector('.deletelink-box');
             if (deleteLink) {
                 deleteLink.style.marginLeft = 'auto';
@@ -26,132 +28,67 @@
                 deleteLink.style.order = '999';
             }
 
-            // Save Buttons (Keep standard order)
             const inputButtons = submitRow.querySelectorAll('input[type="submit"]');
-            inputButtons.forEach(btn => {
-                btn.style.float = 'none';
-            });
+            inputButtons.forEach(btn => btn.style.float = 'none');
 
-            // 3. Create Custom Buttons Container
             const customs = document.createElement('div');
             customs.style.display = 'flex';
             customs.style.gap = '10px';
 
-            // -- Logic for Buttons based on State --
-            // CRITICAL: All checks must ensure 'original.pk' exists to avoid NoReverseMatch on Add View
-
-            // "Send Email" (Draft)
             {% if original.pk and original.state == 'draft' %}
             const emailBtn = document.createElement('a');
             emailBtn.href = "{% url 'admin:saleorder-action' original.pk 'send_email' %}";
             emailBtn.className = "button";
+            emailBtn.innerText = "Send Email";
             emailBtn.style.background = "#17a2b8";
             emailBtn.style.color = "white";
             emailBtn.style.padding = "8px 15px";
-            emailBtn.style.height = "auto";
-            emailBtn.style.lineHeight = "15px";
             emailBtn.style.textDecoration = "none";
-            emailBtn.style.borderBottom = "none";
-            emailBtn.innerText = "Send Email";
             customs.appendChild(emailBtn);
             {% endif %}
 
-            // "Confirm Order" (Draft or Sent)
             {% if original.pk and original.state == 'draft' or original.pk and original.state == 'sent' %}
             const confirmBtn = document.createElement('a');
             confirmBtn.href = "{% url 'admin:saleorder-action' original.pk 'confirm' %}";
             confirmBtn.className = "button";
+            confirmBtn.innerText = "Confirm Order";
             confirmBtn.style.background = "#28a745";
             confirmBtn.style.color = "white";
             confirmBtn.style.padding = "8px 15px";
-            confirmBtn.style.height = "auto";
-            confirmBtn.style.lineHeight = "15px";
             confirmBtn.style.textDecoration = "none";
-            confirmBtn.style.borderBottom = "none";
-            confirmBtn.innerText = "Confirm Order";
             customs.appendChild(confirmBtn);
             {% endif %}
 
-            // "Print" (Sale/Paid)
             {% if original.pk and original.state == 'sale' or original.pk and original.state == 'paid' %}
             const printBtn = document.createElement('a');
             printBtn.href = "{% url 'admin:saleorder-action' original.pk 'print' %}";
             printBtn.target = "_blank";
             printBtn.className = "button";
+            printBtn.innerText = "Print Order";
             printBtn.style.background = "#6c757d";
             printBtn.style.color = "white";
             printBtn.style.padding = "8px 15px";
-            printBtn.style.height = "auto";
-            printBtn.style.lineHeight = "15px";
             printBtn.style.textDecoration = "none";
-            printBtn.style.borderBottom = "none";
-            printBtn.innerText = "Print Order";
             customs.appendChild(printBtn);
             {% endif %}
 
-            // "Payment" (Sale, not Paid)
-            {% if original.pk and original.state == 'sale' %}
-            const payBtn = document.createElement('a');
-            payBtn.href = "#";
-            payBtn.className = "button";
-            payBtn.style.background = "#28a745";
-            payBtn.style.color = "white";
-            payBtn.style.padding = "8px 15px";
-            payBtn.style.height = "auto";
-            payBtn.style.lineHeight = "15px";
-            payBtn.style.textDecoration = "none";
-            payBtn.style.borderBottom = "none";
-            payBtn.innerText = "Payment";
-
-            payBtn.onclick = function (e) {
-                e.preventDefault();
-                const method = "{{ original.payment_method }}";
-                let confirmed = false;
-
-                if (method === 'cash') {
-                    confirmed = confirm(`Confirm CASH Receipt for Sales Order?\n\nClick OK if received.`);
-                } else {
-                    confirmed = confirm(`Confirm ${method.toUpperCase()} Transaction Success?\n\nClick OK if processed.`);
-                }
-
-                if (confirmed) {
-                    window.location.href = "{% url 'admin:saleorder-action' original.pk 'pay' %}";
-                }
-            };
-            customs.appendChild(payBtn);
-            {% endif %}
-
-
-            // "Cancel" (Only if not already cancelled/paid/done logic)
-            // MUST CHECK original.pk first
             {% if original.pk and original.state != 'cancel' and original.state != 'paid' %}
             const cancelBtn = document.createElement('a');
             cancelBtn.href = "{% url 'admin:saleorder-action' original.pk 'cancel' %}";
             cancelBtn.className = "button";
+            cancelBtn.innerText = "Cancel";
             cancelBtn.style.background = "#dc3545";
             cancelBtn.style.color = "white";
             cancelBtn.style.padding = "8px 15px";
-            cancelBtn.style.height = "auto";
-            cancelBtn.style.lineHeight = "15px";
             cancelBtn.style.textDecoration = "none";
-            cancelBtn.style.borderBottom = "none";
-            cancelBtn.innerText = "Cancel";
-            cancelBtn.onclick = function () { return confirm('Are you sure you want to cancel this order?'); };
+            cancelBtn.onclick = function () { return confirm('Are you sure you want to cancel?'); };
             customs.appendChild(cancelBtn);
             {% endif %}
 
-
-            // 4. Insert Logic
             let lastSave = null;
-            if (inputButtons.length > 0) {
-                lastSave = inputButtons[inputButtons.length - 1];
-            }
-
-            if (lastSave) {
-                lastSave.parentNode.insertBefore(customs, lastSave.nextSibling);
-            } else {
-                submitRow.insertBefore(customs, submitRow.firstChild);
-            }
+            if (inputButtons.length > 0) lastSave = inputButtons[inputButtons.length - 1];
+            if (lastSave) lastSave.parentNode.insertBefore(customs, lastSave.nextSibling);
+            else submitRow.insertBefore(customs, submitRow.firstChild);
         }
     });
 </script>
