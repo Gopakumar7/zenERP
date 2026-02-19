@@ -1,21 +1,46 @@
-<nav style="background-color: #004890; border-bottom: 6px solid #69B044;" class="text-white p-4 shadow-md">
-    <div class="container mx-auto flex justify-between items-center">
-        <a href="/" class="font-bold text-xl flex items-center">
-            <img src="/static/img/mindzen_logo.jpg" alt="MindZen Logo" class="h-10 w-auto mr-3">
-            MindZ ERP
+{% load i18n static %}
+<div class="flex items-center justify-end py-1 mb-0">
+    <!-- Left: Branding (REMOVED) -->
+
+
+    <!-- Right: Actions -->
+    <div class="flex items-center gap-3 ml-4">
+        <!-- Home / View Site -->
+        <a href="/"
+            class="w-10 h-10 rounded-xl bg-white shadow-sm flex items-center justify-center text-gray-400 hover:text-indigo-600 hover:shadow-md transition-all"
+            title="{% translate 'View Site' %}">
+            <i class="fas fa-home text-lg"></i>
         </a>
-        <div class="flex items-center">
-            {% if user.is_authenticated %}
-            <span class="mr-6 font-semibold text-yellow-300">Welcome, {{ user.username }}</span>
-            {% endif %}
-            <a href="/admin/" class="mr-4 hover:text-gray-300">Quick Actions</a>
-            <a href="/" class="mr-4 hover:text-gray-200" title="Home">
-                <i class="fas fa-home text-xl"></i>
-            </a>
-            <span class="mr-4 text-gray-500">|</span>
-            <a href="/admin/core/companyconfiguration/1/change/" class="hover:text-gray-200" title="Settings">
-                <i class="fas fa-cog text-xl"></i>
-            </a>
-        </div>
+
+        <!-- Quick Actions (Modules) -->
+        <a href="{% url 'admin:index' %}"
+            class="w-10 h-10 rounded-xl bg-white shadow-sm flex items-center justify-center text-gray-400 hover:text-indigo-600 hover:shadow-md transition-all"
+            title="Quick Actions">
+            <i class="fas fa-th text-lg"></i>
+        </a>
+
+        <!-- Notification -->
+        <button
+            class="w-10 h-10 rounded-xl bg-white shadow-sm flex items-center justify-center text-gray-400 hover:text-indigo-600 hover:shadow-md transition-all relative">
+            <i class="far fa-bell text-lg"></i>
+            <span class="absolute top-2 right-2.5 w-2 h-2 bg-red-500 rounded-full border-2 border-white"></span>
+        </button>
+
+        <!-- Profile Settings -->
+        <a href="{% url 'admin:password_change' %}"
+            class="w-10 h-10 rounded-xl bg-white shadow-sm flex items-center justify-center text-gray-400 hover:text-indigo-600 hover:shadow-md transition-all"
+            title="{% translate 'Change password' %}">
+            <i class="fas fa-cog text-lg"></i>
+        </a>
+
+        <!-- Logout -->
+        <form id="logout-form-header" method="post" action="{% url 'admin:logout' %}">
+            {% csrf_token %}
+            <button type="submit"
+                class="w-10 h-10 rounded-xl bg-white shadow-sm flex items-center justify-center text-gray-400 hover:text-red-500 hover:shadow-md transition-all"
+                title="{% translate 'Log out' %}">
+                <i class="fas fa-sign-out-alt text-lg"></i>
+            </button>
+        </form>
     </div>
-</nav>
+</div>

@@ -1,10 +1,17 @@
 from django.views.generic import TemplateView
+from django.contrib import admin
 from django.db.models import Sum
 from django.db.models.functions import TruncMonth
 from sales.models import SaleOrderLine, SaleOrder
 
 class HomeView(TemplateView):
     template_name = "home.html"
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['is_nav_sidebar_enabled'] = True
+        context['available_apps'] = admin.site.get_app_list(self.request)
+        return context
 
 class ReportingHubView(TemplateView):
     template_name = "reporting/hub.html"
@@ -14,6 +21,10 @@ class DashboardView(TemplateView):
     
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
+        # Enable Sidebar
+        context['is_nav_sidebar_enabled'] = True
+        context['available_apps'] = admin.site.get_app_list(self.request)
+        
         today = date.today()
         
         # --- KPIS ---
@@ -48,7 +59,7 @@ class DashboardView(TemplateView):
         ).aggregate(Sum('amount_residual'))
         payables_total = pay_val['amount_residual__sum'] or 0
         
-        # Inventory Value
+        # 4. Inventory Value
         # Sum of (Quantity * Standard Price)
         # Note: This requires loop in Python or complex F-expression if price is on Product
         from inventory.models import StockQuant
@@ -56,12 +67,19 @@ class DashboardView(TemplateView):
         
         quants = StockQuant.objects.filter(location__usage='internal').select_related('product')
         inventory_total = sum(q.quantity * q.product.standard_price for q in quants)
+
+        # 5. Total Orders (KPIS)
+        kpi_orders = SaleOrder.objects.filter(
+            date_order__year=today.year,
+            state__in=['sale', 'done']
+        ).count()
         
         context.update({
             'kpi_revenue': revenue_total,
             'kpi_receivables': receivables_total,
             'kpi_payables': payables_total,
             'kpi_inventory': inventory_total,
+            'kpi_orders': kpi_orders,
         })
         
         
@@ -123,8 +141,19 @@ class DashboardView(TemplateView):
         context['chart_stock_labels'] = list(stock_by_cat.keys())
         context['chart_stock_data'] = list(stock_by_cat.values())
         
-        # 3. Top Customers (Bar)
-        # Based on Invoiced Sales
+        # 3. Top Products (Table)
+        # Based on Confirmed Sales Lines
+        top_products = SaleOrderLine.objects.filter(
+            order__state__in=['sale', 'done'],
+            order__date_order__year=selected_year
+        ).values('product__name').annotate(
+            total_qty=Sum('quantity'),
+            total_val=Sum('subtotal')
+        ).order_by('-total_val')[:5]
+
+        context['top_products'] = top_products
+        
+        # 3. Top Customers (Bar) - Keeping for potential use or reference
         from django.db.models import Count
         top_partners = JournalItem.objects.filter(
             account__account_type__type='receivable',

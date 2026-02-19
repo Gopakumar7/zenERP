@@ -3,9 +3,9 @@
 
 {% block extrastyle %}
 {{ block.super }}
-<link rel="stylesheet" href="{% static " admin/css/changelists.css" %}">
+<link rel="stylesheet" href="/static/admin/css/changelists.css">
 {% if cl.formset %}
-<link rel="stylesheet" href="{% static " admin/css/forms.css" %}">
+<link rel="stylesheet" href="/static/admin/css/forms.css">
 {% endif %}
 {% if cl.formset or action_form %}
 <script src="{% url 'admin:jsi18n' %}"></script>
@@ -25,7 +25,10 @@
 {{ media.js }}
 {% endblock %}
 
+
 {% block bodyclass %}{{ block.super }} app-{{ opts.app_label }} model-{{ opts.model_name }} change-list{% endblock %}
+
+{% block coltype %}colM{% endblock %}
 
 {# Suppress the default "Select ... to change" title #}
 {% block content_title %}{% endblock %}

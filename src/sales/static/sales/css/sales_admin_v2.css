@@ -44,11 +44,16 @@ table.erp-tabular td {
     border-bottom: 1px solid #f0f0f0;
 }
 
+/* --- Layout Expansion --- */
+#content-main {
+    width: 100% !important;
+    max-width: none !important;
+}
+
 /* --- v8.4 Calibrated Column Widths --- */
 table.erp-tabular .column-product,
 table.erp-tabular .field-product {
-    width: 280px;
-    /* Reduced to prioritize totals */
+    width: 250px;
 }
 
 table.erp-tabular .column-quantity,
@@ -58,36 +63,43 @@ table.erp-tabular .field-quantity {
 
 table.erp-tabular .column-uom,
 table.erp-tabular .field-uom {
-    width: 110px;
+    width: 100px;
 }
 
 table.erp-tabular .column-price_unit,
 table.erp-tabular .field-price_unit {
-    width: 115px;
-    /* Space for prefix prefix */
+    width: 110px;
+}
+
+table.erp-tabular .column-discount,
+table.erp-tabular .field-discount {
+    width: 100px;
 }
 
 table.erp-tabular .column-taxes,
 table.erp-tabular .field-taxes {
-    width: 180px;
-    /* Searchable single-select */
+    width: 140px;
 }
 
 table.erp-tabular .column-price_tax,
 table.erp-tabular .field-price_tax,
 table.erp-tabular .column-tax_amount,
 table.erp-tabular .field-tax_amount {
-    width: 130px;
-    /* Increased for "TAX AMOUNT" */
+    width: 120px;
+    text-align: right;
+}
+
+table.erp-tabular .column-price_subtotal,
+table.erp-tabular .field-price_subtotal,
+table.erp-tabular .column-subtotal,
+table.erp-tabular .field-subtotal {
+    width: 140px;
     text-align: right;
 }
 
 table.erp-tabular .column-price_total,
-table.erp-tabular .field-price_total,
-table.erp-tabular .column-display_subtotal,
-table.erp-tabular .field-display_subtotal {
-    width: 160px;
-    /* Increased for "TOTAL (INCL. TAX)" */
+table.erp-tabular .field-price_total {
+    width: 140px;
     text-align: right;
     padding-right: 15px;
 }
@@ -96,8 +108,43 @@ table.erp-tabular .column-delete,
 table.erp-tabular .field-delete,
 table.erp-tabular td.delete,
 table.erp-tabular th.delete {
-    width: 50px;
+    width: 60px;
     text-align: center;
+    vertical-align: middle !important;
+}
+
+table.erp-tabular .inline-deletelink,
+td.delete a {
+    margin-top: 6px;
+    /* Push down slightly if needed */
+    display: inline-block;
+    vertical-align: middle !important;
+}
+
+/* Fix Header Overlap */
+table.erp-tabular th {
+    white-space: normal;
+    /* Allow wrapping securely */
+    vertical-align: bottom;
+    line-height: 1.2;
+}
+
+/* Error Messages */
+table.erp-tabular .errorlist {
+    margin: 4px 0 0 0 !important;
+    padding: 0 !important;
+    list-style: none !important;
+}
+
+table.erp-tabular .errorlist li {
+    color: #dc3545 !important;
+    font-size: 11px !important;
+    font-weight: 600 !important;
+    margin-bottom: 2px !important;
+    line-height: 1.1 !important;
+    white-space: normal !important;
+    /* Allow wrapping if needed, but try to keep it tight */
+    display: block !important;
 }
 
 /* --- The v8.3+ Structural Stack --- */

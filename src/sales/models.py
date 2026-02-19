@@ -210,11 +210,72 @@ class SaleOrderLine(models.Model):
     quantity = models.DecimalField(max_digits=10, decimal_places=2, default=Decimal('1.0'))
     uom = models.ForeignKey('inventory.Uom', on_delete=models.SET_NULL, null=True, blank=True)
     price_unit = models.DecimalField(max_digits=10, decimal_places=2, default=Decimal('0.0'))
+    discount = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal('0.0'), verbose_name="Discount")
     taxes = models.ForeignKey('accounts.Tax', on_delete=models.SET_NULL, null=True, blank=True, verbose_name="Tax", default=get_default_sale_tax)
-    subtotal = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal('0.0'))
+    subtotal = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal('0.0'), verbose_name="Subtotal (Excl. Tax)")
+    price_tax = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal('0.0'), verbose_name="Tax Amount")
+    price_total = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal('0.0'), verbose_name="Total (Incl. Tax)")
+
+    def clean(self):
+        from django.core.exceptions import ValidationError
+        if self.product:
+            min_threshold = self.product.minimum_cost
+            limit_msg = f"Minimum Cost ({min_threshold})"
+            
+            # Fallback to Standard Cost + Tax
+            if min_threshold <= 0 and self.product.standard_price > 0:
+                 base_std = self.product.standard_price
+                 min_threshold = base_std
+                 if self.taxes:
+                    if self.taxes.amount_type == 'percent':
+                         min_threshold = base_std * (Decimal(1) + self.taxes.amount / Decimal('100.0'))
+                    elif self.taxes.amount_type == 'fixed':
+                         min_threshold = base_std + self.taxes.amount
+                 limit_msg = f"Standard Cost + Tax ({min_threshold:.2f})"
+
+            if min_threshold > 0:
+                price_inc_tax = self.price_unit
+                if self.discount:
+                     # Validate Net Price? User might want to sell below cost if discount is high?
+                     # Let's validate FINAL price.
+                     pass
+                
+                if self.taxes:
+                    if self.taxes.amount_type == 'percent':
+                        if not self.taxes.price_include:
+                            price_inc_tax = self.price_unit * (Decimal(1) + self.taxes.amount / Decimal('100.0'))
+                    elif self.taxes.amount_type == 'fixed':
+                        price_inc_tax = self.price_unit + (self.taxes.amount)
+                
+                # Adjust for discount (per unit approx or just check final total / qty)
+                # If discount is total amount:
+                if self.discount:
+                     discount_per_unit = self.discount / (self.quantity if self.quantity else 1)
+                     price_inc_tax -= discount_per_unit
+
+                if price_inc_tax < min_threshold:
+                    raise ValidationError({'price_unit': f"Net Price (Inc. Tax: {price_inc_tax:.2f}) is below {limit_msg}"})
 
     def save(self, *args, **kwargs):
-        self.subtotal = self.quantity * self.price_unit
+        self.subtotal = (self.quantity * self.price_unit) - self.discount
+        # Compute Tax and Total
+        tax_amount = Decimal('0.0')
+        if self.taxes:
+             # Tax is usually on Subtotal (post-discount)
+             if self.taxes.amount_type == 'percent':
+                 if self.taxes.price_include:
+                      # If price included tax, discount should probably be treated carefully?
+                      # Standard: Base = Subtotal / (1 + Tax)
+                      base = self.subtotal / (1 + self.taxes.amount / Decimal('100.0'))
+                      tax_amount = self.subtotal - base
+                      self.subtotal = base # Store Exclusive
+                 else:
+                      tax_amount = self.subtotal * (self.taxes.amount / Decimal('100.0'))
+             elif self.taxes.amount_type == 'fixed':
+                 tax_amount = self.taxes.amount * self.quantity
+        
+        self.price_tax = tax_amount
+        self.price_total = self.subtotal + self.price_tax
         super().save(*args, **kwargs)
 
     def __str__(self):
@@ -514,6 +575,7 @@ class InvoiceLine(models.Model):
     quantity = models.DecimalField(max_digits=10, decimal_places=2, default=Decimal('1.0'))
     uom = models.ForeignKey('inventory.Uom', on_delete=models.SET_NULL, null=True, blank=True)
     price_unit = models.DecimalField(max_digits=10, decimal_places=2, default=Decimal('0.0'))
+    discount = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal('0.0'), verbose_name="Discount")
     
     # Taxes (v8.3 Single Select, v8.5 Dynamic Default)
     taxes = models.ForeignKey('accounts.Tax', on_delete=models.SET_NULL, null=True, blank=True, verbose_name="Tax", default=get_default_sale_tax)
@@ -527,7 +589,7 @@ class InvoiceLine(models.Model):
         """
         Compute tax amount based on selected taxes.
         """
-        base_amount = self.quantity * self.price_unit
+        base_amount = (self.quantity * self.price_unit) - self.discount
         tax_amount = Decimal('0.0')
         
         if self.taxes:
@@ -550,9 +612,43 @@ class InvoiceLine(models.Model):
         self.subtotal = self.price_subtotal # Alias
         self.save()
 
+    def clean(self):
+        from django.core.exceptions import ValidationError
+        if self.product:
+            min_threshold = self.product.minimum_cost
+            limit_msg = f"Minimum Cost ({min_threshold})"
+            
+            # Fallback to Standard Cost + Tax
+            if min_threshold <= 0 and self.product.standard_price > 0:
+                 base_std = self.product.standard_price
+                 min_threshold = base_std
+                 if self.taxes:
+                    if self.taxes.amount_type == 'percent':
+                         min_threshold = base_std * (Decimal(1) + self.taxes.amount / Decimal('100.0'))
+                    elif self.taxes.amount_type == 'fixed':
+                         min_threshold = base_std + self.taxes.amount
+                 limit_msg = f"Standard Cost + Tax ({min_threshold:.2f})"
+
+            if min_threshold > 0:
+                price_inc_tax = self.price_unit
+                if self.taxes:
+                    if self.taxes.amount_type == 'percent':
+                        if not self.taxes.price_include:
+                            price_inc_tax = self.price_unit * (Decimal(1) + self.taxes.amount / Decimal('100.0'))
+                    elif self.taxes.amount_type == 'fixed':
+                        price_inc_tax = self.price_unit + (self.taxes.amount)
+
+                # Adjust for discount
+                if self.discount:
+                     discount_per_unit = self.discount / (self.quantity if self.quantity else 1)
+                     price_inc_tax -= discount_per_unit
+                
+                if price_inc_tax < min_threshold:
+                    raise ValidationError({'price_unit': f"Price is less than minimum cost ({min_threshold:.2f})"})
+
     def save(self, *args, **kwargs):
         if not self.price_subtotal:
-             self.price_subtotal = self.quantity * self.price_unit
+             self.price_subtotal = (self.quantity * self.price_unit) - self.discount
         self.subtotal = self.price_subtotal
         super().save(*args, **kwargs)
 

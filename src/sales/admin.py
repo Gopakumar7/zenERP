@@ -1,6 +1,6 @@
 from django.contrib import admin
 from django.db import models
-from django.forms import DateInput
+from django.forms import DateInput, NumberInput
 from django.shortcuts import redirect, get_object_or_404, render
 from django.contrib import messages
 from django.http import HttpResponse
@@ -23,24 +23,28 @@ class OrderLineInline(admin.TabularInline):
     template = 'admin/edit_inline/erp_tabular.html'
     extra = 0
     min_num = 1
-    fields = ('product', 'quantity', 'uom', 'price_unit', 'taxes', 'display_subtotal')
-    readonly_fields = ('display_subtotal',)
+    fields = ('product', 'quantity', 'uom', 'price_unit', 'discount', 'taxes', 'price_total')
+    readonly_fields = ()
     autocomplete_fields = ['product', 'taxes']
 
-    def display_subtotal(self, obj):
-        return format_currency(obj.subtotal)
-    display_subtotal.short_description = 'Subtotal'
+    def formfield_for_dbfield(self, db_field, **kwargs):
+        if db_field.name == 'quantity':
+            kwargs['widget'] = NumberInput(attrs={'step': '1', 'style': 'width: 80px;'})
+        return super().formfield_for_dbfield(db_field, **kwargs)
+
+    # display_subtotal removed
+    # display_subtotal.short_description = 'Subtotal'
 
     def has_add_permission(self, request, obj):
-        if obj and obj.state != 'draft': return False
+        if obj and obj.state not in ['draft', 'sent']: return False
         return super().has_add_permission(request, obj)
 
     def has_change_permission(self, request, obj=None):
-        if obj and obj.state != 'draft': return False
+        if obj and obj.state not in ['draft', 'sent']: return False
         return super().has_change_permission(request, obj)
 
     def has_delete_permission(self, request, obj=None):
-        if obj and obj.state != 'draft': return False
+        if obj and obj.state not in ['draft', 'sent']: return False
         return super().has_delete_permission(request, obj)
 
 class InvoiceLineInline(admin.TabularInline):
@@ -48,9 +52,14 @@ class InvoiceLineInline(admin.TabularInline):
     template = 'admin/edit_inline/erp_tabular.html'
     extra = 0
     min_num = 1
-    fields = ('product', 'quantity', 'uom', 'price_unit', 'taxes', 'price_tax', 'price_total')
-    readonly_fields = ('price_tax', 'price_total')
+    fields = ('product', 'quantity', 'uom', 'price_unit', 'discount', 'taxes', 'price_tax', 'price_total')
+    readonly_fields = ('price_tax',)
     autocomplete_fields = ['product', 'taxes']
+
+    def formfield_for_dbfield(self, db_field, **kwargs):
+        if db_field.name == 'quantity':
+            kwargs['widget'] = NumberInput(attrs={'step': '1', 'style': 'width: 80px;'})
+        return super().formfield_for_dbfield(db_field, **kwargs)
 
     def has_add_permission(self, request, obj):
         if obj and obj.state != 'draft': return False
@@ -68,7 +77,7 @@ class InvoiceLineInline(admin.TabularInline):
 @admin.register(Customer)
 class CustomerAdmin(admin.ModelAdmin):
     list_display = ('name', 'customer_code', 'phone', 'email', 'customer_type', 'credit_limit')
-    search_fields = ('name', 'customer_code', 'phone', 'email')
+    search_fields = ('name', 'customer_code', 'phone', 'email', 'tax_number') # Ensuring VAT search active
     list_filter = ('customer_type',)
     readonly_fields = ('customer_code',)
     
@@ -118,6 +127,8 @@ class SaleOrderAdmin(admin.ModelAdmin):
         js = ('sales/js/sales_order_admin_v2.js',)
         css = {'all': ('sales/css/sales_admin_v2.css',)}
 
+    raw_id_fields = ['customer']
+
     def display_amount_total(self, obj):
         return format_currency(obj.amount_total)
     display_amount_total.short_description = 'Total'
@@ -131,7 +142,7 @@ class SaleOrderAdmin(admin.ModelAdmin):
         return super().render_change_form(request, context, add, change, form_url, obj)
 
     def get_readonly_fields(self, request, obj=None):
-        if obj and obj.state != 'draft':
+        if obj and obj.state not in ['draft', 'sent']:
             return [f.name for f in self.model._meta.fields]
         return self.readonly_fields
 
@@ -157,6 +168,18 @@ class SaleOrderAdmin(admin.ModelAdmin):
             messages.success(request, f"Order {obj.name} Paid.")
         elif action == 'print':
             return render(request, 'sales/saleorder_print.html', {'order': obj})
+        elif action == 'send_email':
+            # Placeholder for Email Logic
+            obj.state = 'sent'
+            obj.sent_date = timezone.now()
+            obj.save()
+            messages.success(request, f"Email sent to {obj.customer.name} (Simulation). Quotation marked as Sent.")
+            # In real app: send_mail(...)
+            return redirect('admin:sales_saleorder_change', object_id)
+        elif action == 'cancel':
+             obj.state = 'cancel'
+             obj.save()
+             messages.warning(request, f"Order {obj.name} Cancelled.")
         return redirect('admin:sales_saleorder_change', object_id)
 
 @admin.register(Invoice)
@@ -166,6 +189,19 @@ class InvoiceAdmin(admin.ModelAdmin):
     inlines = [InvoiceLineInline]
     readonly_fields = ('name', 'state', 'amount_total', 'date_invoice')
     actions = ['create_purchase_request']
+
+    class Media:
+        js = ('sales/js/sales_order_admin_v2.js',)
+        css = {'all': ('sales/css/sales_admin_v2.css',)}
+
+    def render_change_form(self, request, context, add=False, change=False, form_url='', obj=None):
+        taxes = Tax.objects.filter(type_tax_use='sale').values('id', 'amount', 'amount_type', 'price_include')
+        tax_dict = {str(t['id']): {'amount': float(t['amount']), 'type': t['amount_type'], 'price_include': t['price_include']} for t in taxes}
+        config = CompanyConfiguration.get_solo()
+        context['erp_default_tax_id'] = config.default_sale_tax_id
+        context['erp_tax_data'] = json.dumps(tax_dict)
+        context['erp_currency_symbol'] = config.currency_symbol
+        return super().render_change_form(request, context, add=add, change=change, form_url=form_url, obj=obj)
 
     def create_purchase_request(self, request, queryset):
         from purchase.models import PurchaseRequest, PurchaseRequestLine, Vendor
@@ -234,7 +270,10 @@ class InvoiceAdmin(admin.ModelAdmin):
         else:
              self.message_user(request, "No Purchase Requests created (Stock sufficient or no Vendor).", level='info')
     create_purchase_request.short_description = "Create Purchase Request (Shortage)"
-    autocomplete_fields = ['customer']
+    create_purchase_request.short_description = "Create Purchase Request (Shortage)"
+    # autocomplete_fields = ['customer'] # Disabled to use raw_id_fields for Advanced Search UI
+    autocomplete_fields = []
+    raw_id_fields = ['customer']
     fieldsets = (
         (None, {
             'fields': (
@@ -255,7 +294,7 @@ class InvoiceAdmin(admin.ModelAdmin):
     change_form_template = 'admin/sales/invoice/invoice_change_form_v2.html'
     
     class Media:
-        js = ('sales/js/sales_order_admin_v2.js',)
+        js = ('sales/js/sales_order_admin_v2.js', 'sales/js/invoice_updates.js')
         css = {'all': ('sales/css/sales_admin_v2.css',)}
 
     def display_amount_total(self, obj):

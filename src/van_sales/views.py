@@ -101,15 +101,16 @@ def van_loading(request):
                             
                             log_to_file(f"CHECK: Prod {product_id} | Req: {qty} ({uom_obj}) -> Base: {qty_base} | Avail: {current_stock} @ {source_loc.name}")
                             
-                            if qty_base > current_stock:
-                                log_to_file(f"FAIL: Insufficient Stock")
-                                underserved_products.add(product_id)
-                            else:
-                                moves_data.append({
-                                    'product_id': product_id,
-                                    'qty': qty,
-                                    'uom': uom_obj
-                                })
+                            # Validation Disabled: Allow Negative Stock
+                            # if qty_base > current_stock:
+                            #     log_to_file(f"FAIL: Insufficient Stock")
+                            #     underserved_products.add(product_id)
+                            # else:
+                            moves_data.append({
+                                'product_id': product_id,
+                                'qty': qty,
+                                'uom': uom_obj
+                            })
                     except (ValueError, InvalidOperation) as e:
                         log_to_file(f"ERROR Parsing {key}: {value} -> {e}")
                         pass

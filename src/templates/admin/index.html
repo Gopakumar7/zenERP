@@ -2,6 +2,8 @@
 {% load i18n static %}
 {% load inventory_insights %}
 
+{% block content_title %}{% endblock %}
+
 {% block extrahead %}
 {{ block.super }}
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
@@ -127,7 +129,7 @@
 </script>
 {% endblock %}
 
-{% block coltype %}colMS{% endblock %}
+{% block coltype %}colM{% endblock %}
 
 {% block nav-sidebar %}
 <!-- Standard Left Sidebar (App List) -->
@@ -167,6 +169,7 @@
         <!-- CENTER RIGHT: RECENT ACTIONS -->
         <div class="dashboard-module" style="grid-area: actions;">
             <h2>{% trans 'Recent Actions' %}</h2>
+            {% comment %}
             {% load log %}
             {% get_admin_log 10 as admin_log for_user user %}
             {% if admin_log %}
@@ -191,6 +194,7 @@
             {% else %}
             <p>{% trans 'None available' %}</p>
             {% endif %}
+            {% endcomment %}
         </div>
 
     </div>

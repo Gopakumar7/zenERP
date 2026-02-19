@@ -14,6 +14,9 @@
     document.addEventListener('DOMContentLoaded', function () {
         const submitRow = document.querySelector('.submit-row');
         if (submitRow) {
+            // Prevent duplicate injection
+            if (submitRow.querySelector('.custom-actions-container')) return;
+
             console.log("Applying Custom Action Alignment (SaleOrder)");
             submitRow.style.display = 'flex';
             submitRow.style.alignItems = 'center';
@@ -28,10 +31,18 @@
                 deleteLink.style.order = '999';
             }
 
+            // HIDE any existing "Cancel" buttons to prevent duplicates
+            // Some templates or JS might be adding one
+            const existingCancel = Array.from(submitRow.querySelectorAll('a, button, input')).find(el => el.innerText.trim().toLowerCase() === 'cancel');
+            if (existingCancel) {
+                existingCancel.style.display = 'none';
+            }
+
             const inputButtons = submitRow.querySelectorAll('input[type="submit"]');
             inputButtons.forEach(btn => btn.style.float = 'none');
 
             const customs = document.createElement('div');
+            customs.className = 'custom-actions-container'; // ID for duplicate check
             customs.style.display = 'flex';
             customs.style.gap = '10px';
 
@@ -47,7 +58,7 @@
             customs.appendChild(emailBtn);
             {% endif %}
 
-            {% if original.pk and original.state == 'draft' or original.pk and original.state == 'sent' %}
+            {% if original.pk and original.state == 'sent' %}
             const confirmBtn = document.createElement('a');
             confirmBtn.href = "{% url 'admin:saleorder-action' original.pk 'confirm' %}";
             confirmBtn.className = "button";
@@ -59,12 +70,13 @@
             customs.appendChild(confirmBtn);
             {% endif %}
 
-            {% if original.pk and original.state == 'sale' or original.pk and original.state == 'paid' %}
+            // Enable Print for Draft/Sent/Sale/Paid
+            {% if original.pk %}
             const printBtn = document.createElement('a');
             printBtn.href = "{% url 'admin:saleorder-action' original.pk 'print' %}";
             printBtn.target = "_blank";
             printBtn.className = "button";
-            printBtn.innerText = "Print Order";
+            printBtn.innerText = "{% if original.state == 'draft' or original.state == 'sent' %}Print Quotation{% else %}Print Order{% endif %}";
             printBtn.style.background = "#6c757d";
             printBtn.style.color = "white";
             printBtn.style.padding = "8px 15px";

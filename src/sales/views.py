@@ -20,7 +20,7 @@ def get_product_details(request, product_id):
     product = get_object_or_404(Product, pk=product_id)
     
     # Base data
-    price = product.list_price
+    price = product.standard_price
     uom_id = request.GET.get('uom_id') # Get requested UoM from query params
     
     # If a specific UoM is requested, convert the price
@@ -36,7 +36,7 @@ def get_product_details(request, product_id):
             # Example: Soda (Unit, ratio 1, price 10). Select Carton (ratio 8).
             # New Price = 10 * (8 / 1) = 80.
             if base_ratio > 0:
-                 price = (product.list_price * (target_ratio / base_ratio))
+                 price = (product.standard_price * (target_ratio / base_ratio))
         except (Uom.DoesNotExist, ValueError, TypeError):
             pass # Keep default price if error
 
@@ -78,6 +78,7 @@ def get_customer_details(request, customer_id):
         billing_address = ", ".join(filter(None, billing_parts))
 
     return JsonResponse({
+        'name': customer.name,
         'phone': customer.phone,
         'address': formatted_address,
         'billing_address': billing_address

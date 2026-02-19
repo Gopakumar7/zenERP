@@ -6,10 +6,10 @@
 
 :root {
     /* --- COLOR PALETTE --- */
-    --color-primary: #1A2B3C;
+    --color-primary: var(--primary);
     /* Corporate Navy */
-    --color-primary-light: #2C4258;
-    --color-primary-focus: rgba(26, 43, 60, 0.2);
+    --color-primary-light: var(--secondary);
+    --color-primary-focus: rgba(106, 106, 252, 0.2);
 
     --color-success: #10B981;
     /* Emerald */
@@ -21,9 +21,9 @@
     --color-text-main: #111827;
     --color-text-secondary: #6B7280;
     --color-border: #D1D5DB;
-    --color-bg-page: #F3F4F6;
-    --color-bg-card: #FFFFFF;
-    --color-bg-header: #F9FAFB;
+    --color-bg-page: transparent;
+    --color-bg-card: rgba(255, 255, 255, 0.85);
+    --color-bg-header: rgba(255, 255, 255, 0.9);
 
     /* --- TYPOGRAPHY --- */
     --font-stack: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
@@ -618,8 +618,9 @@ p.paginator {
     max-width: 400px;
 }
 
-#toolbar input[type="text"] {
-    padding-left: 35px;
+#toolbar input[type="text"],
+#searchbar {
+    padding-left: 55px !important;
     /* Space for icon */
     height: 40px;
     border: 1px solid var(--color-border);
@@ -960,6 +961,7 @@ p.paginator {
     width: 14px;
     height: 14px;
 }
+
 /* ==========================================================================
    CUSTOM MODALS (v8.6)
    ========================================================================== */
@@ -969,10 +971,12 @@ p.paginator {
     left: 0;
     width: 100%;
     height: 100%;
-    background: rgba(0, 0, 0, 0.5); /* Semi-transparent dark */
+    background: rgba(0, 0, 0, 0.5);
+    /* Semi-transparent dark */
     backdrop-filter: blur(2px);
     z-index: 9999;
-    display: none; /* Hidden by default */
+    display: none;
+    /* Hidden by default */
     align-items: center;
     justify-content: center;
     opacity: 0;
@@ -1038,7 +1042,8 @@ p.paginator {
     line-height: 1.6;
     max-height: 60vh;
     overflow-y: auto;
-    white-space: pre-wrap; /* Preserve newlines */
+    white-space: pre-wrap;
+    /* Preserve newlines */
 }
 
 .mindzen-modal-footer {
@@ -1063,4 +1068,3 @@ p.paginator {
 .mindzen-modal-btn:hover {
     background: var(--color-primary-light);
 }
-

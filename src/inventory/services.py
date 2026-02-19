@@ -18,9 +18,9 @@ def process_stock_move(move):
         if move.location.usage == 'internal':
             quant, _ = StockQuant.objects.get_or_create(product=move.product, location=move.location)
             
-            # Validation: Prevent Negative Stock
-            if quant.quantity < qty_base:
-                raise ValueError(f"Insufficient Stock for {move.product.name} at {move.location.name}. Required: {qty_base}, Available: {quant.quantity}")
+            # Validation: Warn but Allow Negative Stock (as per user request)
+            # if quant.quantity < qty_base:
+            #     raise ValueError(f"Insufficient Stock for {move.product.name} at {move.location.name}. Required: {qty_base}, Available: {quant.quantity}")
             
             quant.quantity -= qty_base
             quant.save()

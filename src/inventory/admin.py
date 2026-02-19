@@ -7,7 +7,7 @@ class UomAdmin(admin.ModelAdmin):
 
 @admin.register(Product)
 class ProductAdmin(admin.ModelAdmin):
-    list_display = ('name', 'list_price', 'standard_price', 'uom', 'type')
+    list_display = ('name', 'list_price', 'standard_price', 'minimum_cost', 'uom', 'type')
     search_fields = ('name', 'category')
     list_filter = ('type', 'category')
 

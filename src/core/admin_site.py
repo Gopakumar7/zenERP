@@ -6,6 +6,7 @@ class MindZenAdminSite(admin.AdminSite):
     site_header = "MindZen ERP"
     site_title = "MindZen Portal"
     index_title = "Modules"
+    login_template = 'admin/mindzen_login.html'
     
     def get_app_list(self, request, app_label=None):
         """

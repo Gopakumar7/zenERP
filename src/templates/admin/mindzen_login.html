@@ -1,0 +1,111 @@
+{% extends "admin/base_site.html" %}
+{% load i18n static %}
+
+{% block extrahead %}
+{{ block.super }}
+<style>
+    body.login {
+        background: radial-gradient(circle at top left, #a9a9ff, #f6f7fb 60%);
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .login-card {
+        background: rgba(255, 255, 255, 0.85);
+        backdrop-filter: blur(20px);
+        border: 1px solid rgba(255, 255, 255, 0.5);
+        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.1);
+        border-radius: 24px;
+    }
+</style>
+{% endblock %}
+
+{% block bodyclass %}{{ block.super }} login{% endblock %}
+
+{% block nav-sidebar %}{% endblock %}
+{% block header %}{% endblock %}
+{% block breadcrumbs %}{% endblock %}
+{% block content_title %}{% endblock %}
+
+{% block content %}
+<div class="w-full max-w-md p-6">
+    <div class="login-card p-10 animate-fade-in-up">
+
+        <!-- Brand -->
+        <div class="text-center mb-10">
+            <div
+                class="w-16 h-16 rounded-2xl bg-gradient-to-br from-indigo-600 to-purple-600 flex items-center justify-center text-white shadow-xl shadow-indigo-200 mx-auto mb-4">
+                <i class="fas fa-cube text-3xl"></i>
+            </div>
+            <h1 class="font-bold text-3xl text-gray-800 tracking-tight" style="font-family: 'Outfit', sans-serif;">
+                MindZen</h1>
+            <p class="text-xs text-gray-400 font-medium tracking-widest uppercase mt-1">Enterprise ERP</p>
+        </div>
+
+        <!-- Form -->
+        <form action="{{ app_path }}" method="post" id="login-form">{% csrf_token %}
+
+            {% if form.errors and not form.non_field_errors %}
+            <div
+                class="mb-6 p-4 rounded-xl bg-red-50 text-red-600 text-sm font-medium border border-red-100 flex items-center">
+                <i class="fas fa-exclamation-circle mr-2"></i>
+                {% translate 'Please correct the error below.' %}
+            </div>
+            {% endif %}
+
+            {% if form.non_field_errors %}
+            {% for error in form.non_field_errors %}
+            <div
+                class="mb-6 p-4 rounded-xl bg-red-50 text-red-600 text-sm font-medium border border-red-100 flex items-center">
+                <i class="fas fa-exclamation-circle mr-2"></i>
+                {{ error }}
+            </div>
+            {% endfor %}
+            {% endif %}
+
+            <div class="space-y-5">
+                <div>
+                    <label class="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-2"
+                        for="id_username">
+                        {{ form.username.label }}
+                    </label>
+                    <input
+                        class="w-full px-4 py-3 rounded-xl bg-white border border-gray-200 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 outline-none transition-all font-medium text-gray-700 placeholder-gray-400"
+                        name="{{ form.username.name }}" id="id_username" type="text" placeholder="Enter your username"
+                        autofocus required>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-2"
+                        for="id_password">
+                        {{ form.password.label }}
+                    </label>
+                    <input
+                        class="w-full px-4 py-3 rounded-xl bg-white border border-gray-200 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 outline-none transition-all font-medium text-gray-700 placeholder-gray-400"
+                        name="{{ form.password.name }}" id="id_password" type="password" placeholder="••••••••"
+                        required>
+                    <input type="hidden" name="next" value="{{ next }}">
+                </div>
+
+                <div class="pt-4">
+                    <button
+                        class="w-full py-3.5 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white font-bold rounded-xl shadow-lg shadow-indigo-500/30 transition-all transform hover:-translate-y-1"
+                        type="submit">
+                        {% translate 'Sign In' %}
+                    </button>
+                </div>
+            </div>
+
+        </form>
+
+        <div class="mt-8 text-center">
+            <p class="text-xs text-gray-400">
+                &copy; {% now "Y" %} MindZen Technologies.
+            </p>
+        </div>
+
+    </div>
+</div>
+{% endblock %}

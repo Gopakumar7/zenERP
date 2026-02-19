@@ -21,6 +21,21 @@ console.log("%c SALES ADMIN JS v8.4 - SYNC & ALIGNMENT ACTIVE ", "background: #1
     });
 
     function scanAndRepair() {
+        // Move Error Messages to New Row
+        jq('.errorlist').not('.moved').each(function () {
+            var $errorList = jq(this);
+            var $td = $errorList.closest('td');
+            var $tr = $td.closest('tr');
+
+            // Prevent moving from already moved row
+            if ($tr.hasClass('error-row')) return;
+
+            if ($tr.next('.error-row').length === 0) {
+                $tr.after('<tr class="error-row"><td colspan="100%" style="border-top: none; padding: 0 8px 8px 8px;"></td></tr>');
+            }
+            var $errorRow = $tr.next('.error-row').find('td');
+            $errorList.addClass('moved').appendTo($errorRow);
+        });
         jq('.form-row').not('.empty-form').each(function () {
             repairRow(jq(this));
         });
@@ -98,8 +113,12 @@ console.log("%c SALES ADMIN JS v8.4 - SYNC & ALIGNMENT ACTIVE ", "background: #1
         handleProductChange(jq(this).closest('.form-row'), jq(this).val());
     });
 
-    jq(document).on('input change', 'input[name*="quantity"], input[name*="price_unit"]', function () {
-        calculateRowTotal(jq(this).closest('.form-row'));
+    jq(document).on('input change', 'input[name*="quantity"], input[name*="price_unit"], input[name*="discount"]', function () {
+        if (jq(this).is(':focus')) calculateRowTotal(jq(this).closest('.form-row'));
+    });
+
+    jq(document).on('change', 'input[name*="subtotal"], input[name*="price_subtotal"], input[name*="price_total"]', function () {
+        calculateReverseFromTotal(jq(this).closest('.form-row'), jq(this));
     });
 
     jq(document).on('change select2:select select2:unselect', 'select[name*="taxes"]', function () {
@@ -181,6 +200,7 @@ console.log("%c SALES ADMIN JS v8.4 - SYNC & ALIGNMENT ACTIVE ", "background: #1
 
         // 2. Fetch Phone (and Address if needed)
         fetch(`/sales/api/customer_details/${cid}/`).then(r => r.json()).then(data => {
+            if (data.name) jq('#id_customer_name').val(data.name);
             if (data.phone) jq('#id_customer_phone').val(data.phone);
             if (data.address) jq('#id_customer_address').val(data.address);
             if (data.billing_address) jq('#id_billing_address').val(data.billing_address);
@@ -195,7 +215,8 @@ console.log("%c SALES ADMIN JS v8.4 - SYNC & ALIGNMENT ACTIVE ", "background: #1
     function calculateRowTotal($row) {
         const qty = parseFloat($row.find('input[name*="-quantity"]').val()) || 0;
         const prc = parseFloat($row.find('input[name*="-price_unit"]').val()) || 0;
-        let sub = qty * prc, tax = 0;
+        const disc = parseFloat($row.find('input[name*="-discount"]').val()) || 0;
+        let sub = (qty * prc) - disc, tax = 0;
 
         // v8.4 Single Tax Logic
         const txid = $row.find('select[name*="taxes"]').val();
@@ -204,21 +225,82 @@ console.log("%c SALES ADMIN JS v8.4 - SYNC & ALIGNMENT ACTIVE ", "background: #1
             if (t) {
                 const amt = parseFloat(t.amount);
                 if (t.type === 'percent') {
-                    if (t.price_include) { const b = sub / (1 + (amt / 100)); tax = (sub - b); }
+                    // If price included tax, we assume base price was inclusive. 
+                    // But typically with discount, we calculate Tax on (Price-Discount).
+                    // If Tax is Price Included, it's complex. 
+                    // Odoo: Tax is on (Price-Discount). 
+                    // If Price Includes Tax, then Subtotal = (PriceInc / (1+Tax)) * Qty - Discount?
+                    // Valid logic: Base = Subtotal. 
+                    // If Tax included in Price, standard behavior is Price is Inc Tax. 
+                    // We probably calculate Base from IncPrice first.
+                    if (t.price_include) {
+                        // Reverse Tax from (Qty*Price - Discount)? No, Discount is usually Amount.
+                        // Let's assume standard behavior: Tax is on Resulting Subtotal.
+                        const b = sub / (1 + (amt / 100)); tax = (sub - b); sub = b;
+                    }
                     else tax = sub * (amt / 100);
                 } else if (t.type === 'fixed') tax = amt * qty;
             }
         }
 
-        let total = sub;
-        if (txid && window.ERP_TAX_DATA) {
-            const t = window.ERP_TAX_DATA[txid];
-            if (t && !t.price_include) total += tax;
+        let total = sub + tax;
+
+        // Update Fields (Input or Text)
+        const $subInput = $row.find('input[name*="subtotal"], input[name*="price_subtotal"]');
+        const $subText = $row.find('.field-subtotal p, .field-display_subtotal p, .field-price_subtotal p, .field-display_subtotal .readonly');
+
+        if ($subInput.length && !$subInput.is(':focus')) $subInput.val(sub.toFixed(2));
+        $subText.text(sub.toFixed(2) + ' ' + currencySymbol);
+
+        const $taxInput = $row.find('input[name*="price_tax"]');
+        const $taxText = $row.find('.field-price_tax p, .field-price_tax .readonly');
+        if ($taxInput.length) $taxInput.val(tax.toFixed(2));
+        $taxText.text(tax.toFixed(2) + ' ' + currencySymbol);
+
+        const $totalInput = $row.find('input[name*="price_total"]');
+        const $totalText = $row.find('.field-price_total p, .field-price_total .readonly');
+
+        if ($totalInput.length && !$totalInput.is(':focus')) $totalInput.val(total.toFixed(2));
+        $totalText.text(total.toFixed(2) + ' ' + currencySymbol);
+
+        updateGrandTotal();
+    }
+
+    function calculateReverseFromTotal($row, $changedInput) {
+        const qty = parseFloat($row.find('input[name*="-quantity"]').val()) || 1;
+        const prc = parseFloat($row.find('input[name*="-price_unit"]').val()) || 0;
+        if (qty === 0) return;
+
+        const val = parseFloat($changedInput.val()) || 0;
+        let targetSub = 0;
+
+        const isTotal = $changedInput.attr('name').includes('price_total');
+
+        if (isTotal) {
+            targetSub = val;
+            const txid = $row.find('select[name*="taxes"]').val();
+            if (txid && window.ERP_TAX_DATA) {
+                const t = window.ERP_TAX_DATA[txid];
+                if (t) {
+                    const amt = parseFloat(t.amount);
+                    if (t.type === 'percent') {
+                        targetSub = val / (1 + (amt / 100));
+                    } else if (t.type === 'fixed') {
+                        targetSub = val - (amt * qty);
+                    }
+                }
+            }
+        } else {
+            // Subtotal Change
+            targetSub = val;
         }
 
-        $row.find('.field-price_tax p, .field-price_tax .readonly').text(tax.toFixed(2) + ' ' + currencySymbol);
-        $row.find('.field-price_total p, .field-price_total .readonly').text(total.toFixed(2) + ' ' + currencySymbol);
-        updateGrandTotal();
+        // Discount = (Qty * Price) - TargetSubtotal
+        const newDisc = (qty * prc) - targetSub;
+
+        $row.find('input[name*="-discount"]').val(newDisc.toFixed(2));
+        // Trigger calc to sync tax/total
+        calculateRowTotal($row);
     }
 
     function updateGrandTotal() {
@@ -226,13 +308,15 @@ console.log("%c SALES ADMIN JS v8.4 - SYNC & ALIGNMENT ACTIVE ", "background: #1
         jq('.form-row').not('.empty-form').each(function () {
             const qty = parseFloat(jq(this).find('input[name*="-quantity"]').val()) || 0;
             const prc = parseFloat(jq(this).find('input[name*="-price_unit"]').val()) || 0;
+            const disc = parseFloat(jq(this).find('input[name*="-discount"]').val()) || 0;
             const txid = jq(this).find('select[name*="taxes"]').val();
-            let row_total = qty * prc;
+            let row_sub = (qty * prc) - disc;
+            let row_total = row_sub;
 
             if (txid && window.ERP_TAX_DATA) {
                 const t = window.ERP_TAX_DATA[txid];
                 if (t && !t.price_include) {
-                    if (t.type === 'percent') row_total += (qty * prc * t.amount / 100);
+                    if (t.type === 'percent') row_total += (row_sub * t.amount / 100);
                     else row_total += (t.amount * qty);
                 }
             }
@@ -259,7 +343,21 @@ console.log("%c SALES ADMIN JS v8.4 - SYNC & ALIGNMENT ACTIVE ", "background: #1
         if (!pid) { s.css('color', '#ccc'); h.css('color', '#ccc'); return; }
 
         fetch(`/sales/api/stock_check/${pid}/`).then(r => r.json()).then(data => {
-            s.css('color', data.net >= 10 ? '#28a745' : (data.net > 0 ? '#ffc107' : '#dc3545')).data('stock-data', data);
+            const qty = parseFloat(data.net);
+            let c = '#adb5bd'; // Net 0 = Grey
+
+            if (qty > 0) {
+                // Green: 120 hue. Saturation 60-100. Lightness 50-25 (Darker = More Intense).
+                // Cap effect at qty=50
+                const f = Math.min(qty, 50) / 50;
+                c = `hsl(120, ${60 + (40 * f)}%, ${45 - (20 * f)}%)`;
+            } else if (qty < 0) {
+                // Red: 0 hue. Saturation 70-100. Lightness 55-30.
+                // Cap at qty=20
+                const f = Math.min(Math.abs(qty), 20) / 20;
+                c = `hsl(0, ${70 + (30 * f)}%, ${55 - (25 * f)}%)`;
+            }
+            s.css('color', c).data('stock-data', data);
         });
 
         const cid = jq('#id_customer').val();
@@ -274,7 +372,7 @@ console.log("%c SALES ADMIN JS v8.4 - SYNC & ALIGNMENT ACTIVE ", "background: #1
     }
 
     function addCurrencyPrefix() {
-        jq('input[name*="price_unit"], #id_amount_total').each(function () {
+        jq('input[name*="price_unit"], input[name*="subtotal"], input[name*="price_subtotal"], input[name*="price_total"], #id_amount_total').each(function () {
             if (this.dataset.v84Processed || this.type === 'hidden') return;
             this.dataset.v84Processed = "true";
 

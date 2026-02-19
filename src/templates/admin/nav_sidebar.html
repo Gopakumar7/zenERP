@@ -1,0 +1,131 @@
+{% load i18n static %}
+<div class="mz-sidebar flex flex-col">
+
+    <!-- 1. BRANDING (Logo) -->
+    <div class="p-6 flex items-center justify-center">
+        <img src="{% static 'img/mindzen_logo.jpg' %}" alt="MindZen Logo" class="w-full h-auto rounded-lg">
+    </div>
+
+    <!-- 2. USER PROFILE CARD -->
+    {% if user.is_authenticated %}
+    <div class="px-5 mb-6">
+        <div
+            class="flex items-center p-3 bg-gray-50 rounded-2xl border border-gray-100 relative group cursor-pointer hover:bg-white hover:shadow-md transition-all duration-300">
+            <div class="w-10 h-10 rounded-full bg-gradient-to-tr from-blue-400 to-indigo-500 p-0.5 mr-3">
+                <div class="w-full h-full rounded-full bg-white flex items-center justify-center overflow-hidden">
+                    <i class="fas fa-user text-gray-400"></i>
+                </div>
+            </div>
+            <div class="flex-1 min-w-0">
+                <div class="text-sm font-bold text-gray-700 truncate group-hover:text-indigo-600 transition-colors">
+                    Admin</div>
+                <div class="text-xs text-gray-400 truncate">Verified Access</div>
+            </div>
+            <i
+                class="fas fa-chevron-right text-gray-300 text-xs ml-2 opacity-0 group-hover:opacity-100 transition-opacity"></i>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- 3. NAVIGATION (Scrollable) -->
+    <div class="flex-1 overflow-y-auto px-4 pb-4 custom-scrollbar">
+
+        <!-- DASHBOARD (Manual Link) -->
+        <div class="mz-sidebar-group mb-2">
+            <ul class="mz-sidebar-list space-y-1">
+                <li
+                    class="{% if request.path == '/admin/' or request.path == '/admin' %}active{% endif %} group hover:bg-white hover:shadow-sm rounded-xl transition-all duration-200">
+                    <a href="{% url 'admin:index' %}"
+                        class="mz-sidebar-link flex items-center w-full py-2 pl-4 rounded-xl text-gray-500 hover:text-indigo-600 transition-colors duration-200">
+                        <span
+                            class="w-1.5 h-1.5 rounded-full bg-gray-300 mr-3 status-dot group-hover:bg-indigo-400 group-hover:scale-125 transition-all"></span>
+                        <span class="font-medium text-sm">Dashboard</span>
+                    </a>
+                </li>
+            </ul>
+        </div>
+
+
+
+
+        <!-- DYNAMIC APPS LOOP -->
+        {% for app in available_apps %}
+        <div class="mz-sidebar-group mb-6">
+            <h3 class="mz-sidebar-header uppercase text-xs font-bold tracking-wider mb-2 px-4">
+                <a href="{{ app.app_url }}" class="section-title">
+                    {{ app.app_label|upper }}
+                </a>
+            </h3>
+
+            <ul class="mz-sidebar-list space-y-1">
+                {% for model in app.models %}
+                <li
+                    class="{% if model.admin_url in request.path %}active{% endif %} group hover:bg-white hover:shadow-sm rounded-xl transition-all duration-200">
+                    <div class="flex items-center justify-between w-full">
+                        <a href="{{ model.admin_url }}"
+                            class="mz-sidebar-link flex items-center flex-grow py-2 pl-4 rounded-xl text-gray-500 hover:text-indigo-600 transition-colors duration-200">
+                            <!-- Dot Indicator -->
+                            <span
+                                class="w-1.5 h-1.5 rounded-full bg-gray-300 mr-3 status-dot group-hover:bg-indigo-400 group-hover:scale-125 transition-all"></span>
+                            <span class="font-medium text-sm">{{ model.name }}</span>
+                        </a>
+
+                        <!-- Quick Actions -->
+                        <div
+                            class="flex items-center space-x-1 pr-2 opacity-0 group-hover:opacity-100 transition-all duration-200 transform translate-x-2 group-hover:translate-x-0">
+                            {% if model.add_url %}
+                            <a href="{{ model.add_url }}"
+                                class="text-gray-300 hover:text-green-500 p-1.5 hover:bg-green-50 rounded-lg transition-colors"
+                                title="{% translate 'Add' %}">
+                                <i class="fas fa-plus text-[10px]"></i>
+                            </a>
+                            {% endif %}
+                            <a href="{{ model.admin_url }}"
+                                class="text-gray-300 hover:text-blue-500 p-1.5 hover:bg-blue-50 rounded-lg transition-colors"
+                                title="{% translate 'Change' %}">
+                                <i class="fas fa-pen text-[10px]"></i>
+                            </a>
+                        </div>
+                    </div>
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- 4. UPGRADE CARD (Visual Flair) -->
+    <div class="p-5">
+        <div
+            class="bg-gradient-to-br from-gray-900 to-gray-800 rounded-2xl p-4 text-white relative overflow-hidden shadow-lg">
+            <!-- Decorative circle -->
+            <div class="absolute -top-6 -right-6 w-20 h-20 bg-white opacity-10 rounded-full blur-xl"></div>
+
+            <i class="fas fa-rocket text-2xl mb-3 text-yellow-300"></i>
+            <h4 class="font-bold text-sm mb-1">Mark 100% Complete?</h4>
+            <p class="text-xs text-gray-400 mb-3 leading-relaxed">Unlock full potential of your MindZen ERP.</p>
+            <button
+                class="w-full py-2 bg-indigo-500 hover:bg-indigo-600 text-xs font-bold rounded-lg transition-colors shadow-lg shadow-indigo-500/30">
+                Upgrade Plan
+            </button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Highlight Active Link
+    document.addEventListener("DOMContentLoaded", function () {
+        const currentPath = window.location.pathname;
+        const links = document.querySelectorAll('.mz-sidebar-link');
+
+        links.forEach(link => {
+            if (link.getAttribute('href') === currentPath) {
+                link.classList.add('mz-sidebar-link-active');
+                const dot = link.querySelector('.status-dot');
+                if (dot) {
+                    dot.style.display = 'none'; // Hide dot for active state as we have the side bar
+                }
+            }
+        });
+    });
+</script>
