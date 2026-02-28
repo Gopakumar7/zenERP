@@ -131,6 +131,6 @@ STATICFILES_DIRS = [
 
 # Auth Redirect
 LOGIN_URL = '/admin/login/'
-LOGIN_REDIRECT_URL = '/van/'
+LOGIN_REDIRECT_URL = '/'
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'

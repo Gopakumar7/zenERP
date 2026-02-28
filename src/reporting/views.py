@@ -5,12 +5,16 @@ from django.db.models.functions import TruncMonth
 from sales.models import SaleOrderLine, SaleOrder
 
 class HomeView(TemplateView):
-    template_name = "home.html"
+    def get_template_names(self):
+        if self.request.user.is_authenticated:
+            return ["portal.html"]
+        return ["splash.html"]
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context['is_nav_sidebar_enabled'] = True
-        context['available_apps'] = admin.site.get_app_list(self.request)
+        if self.request.user.is_authenticated and self.request.user.is_staff:
+            context['is_nav_sidebar_enabled'] = True
+            context['available_apps'] = admin.site.get_app_list(self.request)
         return context
 
 class ReportingHubView(TemplateView):

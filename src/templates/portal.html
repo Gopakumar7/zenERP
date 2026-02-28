@@ -1,0 +1,503 @@
+{% extends "admin/base_site.html" %}
+{% load i18n static %}
+
+{% block content %}
+<!-- Google Fonts: Cairo for Saudi/Arabic aesthetics -->
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700&display=swap" rel="stylesheet">
+
+<style>
+    /* Odoo-style App Launcher Theme */
+    .app-launcher-bg {
+        background-color: #eef2ff;
+        /* Slight purple/blue hint to contrast with white surface */
+        min-height: calc(100vh - 64px);
+        padding: 2rem;
+        /* Give space for the curved corners to show on all sides */
+    }
+
+    .surface-container {
+        background-color: #ffffff;
+        border-radius: 40px;
+        /* Curve all corners */
+        min-height: calc(100vh - 64px - 4rem);
+        padding: 2rem;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.02);
+    }
+
+    .app-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 1.5rem;
+        padding: 2rem;
+        max-width: 1000px;
+        margin: 0 auto;
+    }
+
+    @media (min-width: 768px) {
+        .app-grid {
+            grid-template-columns: repeat(6, 1fr);
+            gap: 2.5rem;
+        }
+    }
+
+    @media (min-width: 1024px) {
+        .app-grid {
+            grid-template-columns: repeat(8, 1fr);
+        }
+    }
+
+    /* App Tile Styling */
+    .app-tile {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-decoration: none !important;
+        /* Override admin */
+        transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        cursor: pointer;
+    }
+
+    .app-tile:hover {
+        transform: translateY(-4px);
+        text-decoration: none !important;
+    }
+
+    .app-icon-wrapper {
+        width: 72px;
+        height: 72px;
+        background-color: #ffffff;
+        border-radius: 16px;
+        box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
+        /* Soft, subtle shadow */
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        margin-bottom: 0.75rem;
+        border: 1px solid rgba(0, 0, 0, 0.03);
+        position: relative;
+        overflow: hidden;
+    }
+
+    .app-tile:hover .app-icon-wrapper {
+        box-shadow: 0 8px 16px rgba(0, 0, 0, 0.08);
+    }
+
+    .app-name {
+        font-size: 0.85rem;
+        color: #4b5563 !important;
+        /* Override admin link color */
+        /* Gray text */
+        text-align: center;
+        font-weight: 500;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-width: 90px;
+    }
+
+    /* Search Bar Styling */
+    .search-container {
+        max-width: 600px;
+        margin: 0 auto;
+        padding-top: 2rem;
+        padding-bottom: 1rem;
+        padding-left: 1rem;
+        padding-right: 1rem;
+    }
+
+    .launcher-search {
+        width: 100%;
+        padding: 12px 20px;
+        font-size: 1rem;
+        border: 1px solid #e5e7eb;
+        border-radius: 8px;
+        background-color: white;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.02);
+        transition: border-color 0.2s;
+    }
+
+    .launcher-search:focus {
+        outline: none;
+        border-color: #9ca3af;
+    }
+
+    /* Colorful Icons Setup */
+    .icon-primary {
+        color: #8b5cf6;
+    }
+
+    /* Purple */
+    .icon-secondary {
+        color: #3b82f6;
+    }
+
+    /* Blue */
+    .icon-success {
+        color: #10b981;
+    }
+
+    /* Green */
+    .icon-warning {
+        color: #f59e0b;
+    }
+
+    /* Orange */
+    .icon-danger {
+        color: #ef4444;
+    }
+
+    /* Red */
+    .icon-teal {
+        color: #14b8a6;
+    }
+
+    /* Teal */
+
+    .text-icon {
+        font-size: 32px;
+    }
+</style>
+
+<div class="app-launcher-bg flex flex-col pt-4">
+    <div class="surface-container">
+        <!-- Search Bar -->
+        <div class="search-container">
+            <input type="text" class="launcher-search" placeholder="Search menus...">
+        </div>
+
+        <!-- App Launcher Grid -->
+        <div class="app-grid animate-enter">
+
+            <!-- Asset (Mock) -->
+            <a href="#" class="app-tile delay-100">
+                <div class="app-icon-wrapper">
+                    <i class="fas fa-hand-holding-usd text-icon icon-teal"></i>
+                </div>
+                <span class="app-name">Asset</span>
+            </a>
+
+            <!-- Customers (Functional) -->
+            <a href="/admin/sales/customer/" class="app-tile delay-100">
+                <div class="app-icon-wrapper">
+                    <i class="fas fa-users text-icon icon-secondary"></i>
+                </div>
+                <span class="app-name">Customers</span>
+            </a>
+
+            <!-- Vendors (Functional) -->
+            <a href="/admin/purchase/vendor/" class="app-tile delay-100">
+                <div class="app-icon-wrapper">
+                    <i class="fas fa-store text-icon" style="color: #6366f1;"></i>
+                </div>
+                <span class="app-name">Vendors</span>
+            </a>
+
+            <!-- Contacts (Mock) -->
+            <a href="#" class="app-tile delay-100">
+                <div class="app-icon-wrapper">
+                    <i class="fas fa-address-book text-icon icon-success"></i>
+                </div>
+                <span class="app-name">Contacts</span>
+            </a>
+
+            <!-- Sales (Functional) -->
+            <a href="/admin/sales/" class="app-tile delay-200">
+                <div class="app-icon-wrapper">
+                    <i class="fas fa-chart-line text-icon icon-warning"></i>
+                </div>
+                <span class="app-name">Sales</span>
+            </a>
+
+            <!-- Products (Functional) -->
+            <a href="/admin/inventory/product/" class="app-tile delay-200">
+                <div class="app-icon-wrapper">
+                    <i class="fas fa-cubes text-icon icon-primary"></i>
+                </div>
+                <span class="app-name">Products</span>
+            </a>
+
+            <!-- Dashboards (Functional) -->
+            <a href="/dashboard/" class="app-tile delay-200">
+                <div class="app-icon-wrapper">
+                    <i class="fas fa-th-large text-icon icon-danger"></i>
+                </div>
+                <span class="app-name">Dashboards</span>
+            </a>
+
+            <!-- Point of Sale / Invoices (Functional) -->
+            <a href="/admin/sales/invoice/" class="app-tile delay-200">
+                <div class="app-icon-wrapper">
+                    <i class="fas fa-cash-register text-icon" style="color: #ec4899;"></i>
+                </div>
+                <span class="app-name">Point of Sale</span>
+            </a>
+
+            <!-- Accounting / Reporting (Functional) -->
+            <a href="/reporting/" class="app-tile delay-300">
+                <div class="app-icon-wrapper">
+                    <i class="fas fa-file-invoice-dollar text-icon icon-secondary"></i>
+                </div>
+                <span class="app-name">Accounting</span>
+            </a>
+
+            <!-- Purchase (Functional) -->
+            <a href="/admin/purchase/" class="app-tile delay-300">
+                <div class="app-icon-wrapper">
+                    <i class="fas fa-shopping-basket text-icon icon-teal"></i>
+                </div>
+                <span class="app-name">Purchase</span>
+            </a>
+
+            <!-- Inventory (Functional) -->
+            <a href="/admin/inventory/" class="app-tile delay-300">
+                <div class="app-icon-wrapper">
+                    <i class="fas fa-boxes text-icon icon-warning"></i>
+                </div>
+                <span class="app-name">Inventory</span>
+            </a>
+
+            <!-- Employees / Users (Functional) -->
+            <a href="/admin/auth/user/" class="app-tile delay-300">
+                <div class="app-icon-wrapper">
+                    <i class="fas fa-id-card text-icon" style="color: #8b5cf6;"></i>
+                </div>
+                <span class="app-name">Employees</span>
+            </a>
+
+            <!-- Van (Functional) -->
+            <a href="/van/" class="app-tile delay-300">
+                <div class="app-icon-wrapper">
+                    <i class="fas fa-truck text-icon icon-primary"></i>
+                </div>
+                <span class="app-name">Van</span>
+            </a>
+
+            <!-- Payroll (Mock) -->
+            <a href="#" class="app-tile delay-400">
+                <div class="app-icon-wrapper">
+                    <i class="fas fa-money-check-alt text-icon icon-success"></i>
+                </div>
+                <span class="app-name">Payroll</span>
+            </a>
+
+            <!-- Time Off (Mock) -->
+            <a href="#" class="app-tile delay-400">
+                <div class="app-icon-wrapper">
+                    <i class="fas fa-umbrella-beach text-icon icon-primary"></i>
+                </div>
+                <span class="app-name">Time Off</span>
+            </a>
+
+            <!-- Apps (Mock) -->
+            <a href="#" class="app-tile delay-400">
+                <div class="app-icon-wrapper">
+                    <i class="fas fa-layer-group text-icon icon-danger"></i>
+                </div>
+                <span class="app-name">Apps</span>
+            </a>
+
+            <!-- Settings (Mock) -->
+            <a href="/admin/core/companyconfiguration/" class="app-tile delay-400">
+                <div class="app-icon-wrapper">
+                    <i class="fas fa-cog text-icon" style="color: #64748b;"></i>
+                </div>
+                <span class="app-name">Settings</span>
+            </a>
+
+        </div>
+    </div>
+</div>
+
+<!-- Chatbot Widget -->
+<div id="chatbot-container" class="fixed bottom-6 right-6 z-50">
+    <!-- Chat Toggle Button -->
+    <button id="chatbot-toggle"
+        class="bg-blue-600 hover:bg-blue-700 text-white rounded-full p-4 shadow-lg transition transform hover:scale-110 focus:outline-none">
+        <i class="fas fa-comment-dots text-2xl"></i>
+    </button>
+
+    <!-- Chat Window -->
+    <div id="chatbot-window"
+        class="hidden absolute bottom-16 right-0 w-96 bg-white rounded-lg shadow-xl border border-gray-200 overflow-hidden flex flex-col"
+        style="height: 500px;"> <!-- Increased height and width for tables -->
+        <!-- Header -->
+        <div class="bg-blue-600 text-white p-3 flex justify-between items-center">
+            <h3 class="font-bold">ERP Assistant</h3>
+            <button id="chatbot-close" class="text-white hover:text-gray-200 focus:outline-none">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+
+        <!-- Messages Area -->
+        <div id="chatbot-messages" class="flex-1 p-4 overflow-y-auto bg-gray-50 text-sm">
+            <div class="mb-2 text-left">
+                <div class="bg-gray-200 text-gray-800 p-2 rounded-lg inline-block chat-content">
+                    <p>Hello! How can I help you today?</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Input Area -->
+        <div class="p-3 border-t border-gray-200 bg-white">
+            <div class="flex">
+                <input type="text" id="chatbot-input" placeholder="Ask a question..."
+                    class="flex-1 border border-gray-300 rounded-l-lg px-3 py-2 focus:outline-none focus:border-blue-500 text-sm">
+                <button id="chatbot-send"
+                    class="bg-blue-600 text-white px-4 py-2 rounded-r-lg hover:bg-blue-700 focus:outline-none">
+                    <i class="fas fa-paper-plane"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        // --- App Launcher Search Logic ---
+        const searchInput = document.querySelector('.launcher-search');
+        const appTiles = document.querySelectorAll('.app-tile');
+
+        if (searchInput) {
+            searchInput.addEventListener('input', function (e) {
+                const searchTerm = e.target.value.toLowerCase().trim();
+
+                appTiles.forEach(tile => {
+                    const appNameElement = tile.querySelector('.app-name');
+                    if (appNameElement) {
+                        const appName = appNameElement.textContent.toLowerCase();
+                        if (appName.includes(searchTerm)) {
+                            tile.style.display = 'flex';
+                        } else {
+                            tile.style.display = 'none';
+                        }
+                    }
+                });
+            });
+        }
+
+        // --- Chatbot Logic ---
+        const toggleBtn = document.getElementById('chatbot-toggle');
+        const closeBtn = document.getElementById('chatbot-close');
+        const chatWindow = document.getElementById('chatbot-window');
+        const inputField = document.getElementById('chatbot-input');
+        const sendBtn = document.getElementById('chatbot-send');
+        const messagesContainer = document.getElementById('chatbot-messages');
+
+        // Toggle Chat Window
+        toggleBtn.addEventListener('click', () => {
+            chatWindow.classList.toggle('hidden');
+            if (!chatWindow.classList.contains('hidden')) {
+                inputField.focus();
+            }
+        });
+
+        closeBtn.addEventListener('click', () => {
+            chatWindow.classList.add('hidden');
+        });
+
+        // Send Message Logic
+        function sendMessage() {
+            const query = inputField.value.trim();
+            if (!query) return;
+
+            // Add User Message
+            addMessage(query, 'user');
+            inputField.value = '';
+
+            // Show Loading
+            const loadingId = addMessage(null, 'bot', true);
+
+            // Fetch Response
+            fetch('/chatbot/api/', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': getCookie('csrftoken')
+                },
+                body: JSON.stringify({ query: query })
+            })
+                .then(async response => {
+                    const contentType = response.headers.get("content-type");
+                    if (!response.ok) {
+                        const text = await response.text();
+                        throw new Error(`Server returned ${response.status}: ${text.substring(0, 100)}...`);
+                    }
+                    if (contentType && contentType.indexOf("application/json") !== -1) {
+                        return response.json();
+                    } else {
+                        const text = await response.text();
+                        throw new Error("Received non-JSON response: " + text.substring(0, 50) + "...");
+                    }
+                })
+                .then(data => {
+                    removeMessage(loadingId);
+                    if (data.content) {
+                        addMessage(data.content, 'bot');
+                    } else if (data.error) {
+                        addMessage('Error: ' + data.error, 'bot');
+                    }
+                })
+                .catch(error => {
+                    removeMessage(loadingId);
+                    addMessage('Error: ' + error.message, 'bot');
+                    console.error('Chatbot Error:', error);
+                });
+        }
+
+        sendBtn.addEventListener('click', sendMessage);
+        inputField.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') sendMessage();
+        });
+
+        function addMessage(text, sender, isLoading = false) {
+            const div = document.createElement('div');
+            div.className = `mb-2 text-${sender === 'user' ? 'right' : 'left'}`;
+
+            const contentDiv = document.createElement('div');
+            contentDiv.className = sender === 'user'
+                ? 'bg-blue-600 text-white p-2 rounded-lg inline-block text-left chat-content'
+                : 'bg-gray-200 text-gray-800 p-2 rounded-lg inline-block chat-content';
+
+            if (isLoading) {
+                div.id = 'loading-msg';
+                contentDiv.innerHTML = '<div class="typing-indicator"><span></span><span></span><span></span></div>';
+            } else {
+                if (sender === 'bot') {
+                    // Parse markdown for bot messages
+                    contentDiv.innerHTML = marked.parse(text);
+                } else {
+                    contentDiv.textContent = text;
+                }
+            }
+
+            div.appendChild(contentDiv);
+            messagesContainer.appendChild(div);
+            messagesContainer.scrollTop = messagesContainer.scrollHeight;
+            return div.id;
+        }
+
+        function removeMessage(id) {
+            if (id) {
+                const el = document.getElementById(id);
+                if (el) el.remove();
+            }
+        }
+
+        // Helper to get CSRF token
+        function getCookie(name) {
+            let cookieValue = null;
+            if (document.cookie && document.cookie !== '') {
+                const cookies = document.cookie.split(';');
+                for (let i = 0; i < cookies.length; i++) {
+                    const cookie = cookies[i].trim();
+                    if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                        break;
+                    }
+                }
+            }
+            return cookieValue;
+        }
+    });
+</script>
+{% endblock %}
