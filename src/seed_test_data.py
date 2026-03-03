@@ -139,14 +139,10 @@ def seed_everything():
     cust1, _ = Customer.objects.get_or_create(name="John Doe", defaults={
         'email': 'john@example.com',
         'customer_type': 'individual',
-        'property_account_receivable': acc_map.get('110000'),
-        'property_account_payable': acc_map.get('210000')
     })
     cust2, _ = Customer.objects.get_or_create(name="ACME Corp", defaults={
         'customer_type': 'company',
         'tax_number': 'TAX123456',
-        'property_account_receivable': acc_map.get('110000'),
-        'property_account_payable': acc_map.get('210000')
     })
     
     vend1, _ = Vendor.objects.get_or_create(name="Global Supplies LLC", defaults={

@@ -53,7 +53,7 @@ def setup_data():
     prod.save()
     
     # Partners
-    cust, _ = Customer.objects.get_or_create(name="E2E Customer", defaults={'property_account_receivable': acc_recv, 'property_account_payable': acc_pay})
+    cust, _ = Customer.objects.get_or_create(name="E2E Customer")
     vend, _ = Vendor.objects.get_or_create(name="E2E Vendor", defaults={'property_account_payable': acc_pay, 'property_account_receivable': acc_recv})
     
     return {'prod': prod, 'cust': cust, 'vend': vend}

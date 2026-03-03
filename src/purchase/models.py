@@ -82,12 +82,16 @@ class PurchaseOrderLine(models.Model):
     order = models.ForeignKey(PurchaseOrder, on_delete=models.CASCADE, related_name='lines')
     product = models.ForeignKey(Product, on_delete=models.CASCADE)
     description = models.CharField(max_length=255, blank=True)
-    quantity = models.DecimalField(max_digits=10, decimal_places=2, default=Decimal('1.0'))
+    quantity = models.PositiveIntegerField(default=1)
     uom = models.ForeignKey(Uom, on_delete=models.SET_NULL, null=True, blank=True)
     price_unit = models.DecimalField(max_digits=10, decimal_places=2, default=Decimal('0.0'))
     subtotal = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal('0.0'))
 
     def save(self, *args, **kwargs):
+        if not self.uom:
+            from inventory.models import Uom
+            self.uom, _ = Uom.objects.get_or_create(name='Unit')
+            
         # Auto-fill Price from Product Cost if 0
         if self.price_unit == 0 and self.product:
             self.price_unit = self.product.standard_price
@@ -153,6 +157,21 @@ class GoodsReceipt(models.Model):
         moves = StockMove.objects.filter(name=f"GRN {self.name}", state='draft')
         for move in moves:
             move.process()
+            
+        # --- Update Product Purchase Price & Supplier Info (v9.0 Requested Feature) ---
+        from inventory.models import ProductSupplierInfo
+        for line in self.purchase_order.lines.all():
+            if line.product.standard_price != line.price_unit:
+                line.product.standard_price = line.price_unit
+                line.product.save(update_fields=['standard_price'])
+                
+            # Update precise Vendor + UoM pricing
+            ProductSupplierInfo.objects.update_or_create(
+                product=line.product,
+                vendor=self.purchase_order.vendor,
+                uom=line.uom,
+                defaults={'price': line.price_unit}
+            )
 
         # --- Accounting Post (Stock Valuation) ---
         from accounts.models import Journal, JournalEntry, JournalItem
@@ -398,7 +417,7 @@ class VendorBillLine(models.Model):
     bill = models.ForeignKey(VendorBill, on_delete=models.CASCADE, related_name='lines')
     product = models.ForeignKey(Product, on_delete=models.CASCADE)
     description = models.CharField(max_length=255, blank=True)
-    quantity = models.DecimalField(max_digits=10, decimal_places=2, default=Decimal('1.0'))
+    quantity = models.PositiveIntegerField(default=1)
     uom = models.ForeignKey(Uom, on_delete=models.SET_NULL, null=True, blank=True)
     price_unit = models.DecimalField(max_digits=10, decimal_places=2, default=Decimal('0.0'))
     
@@ -427,6 +446,10 @@ class VendorBillLine(models.Model):
         self.save()
         
     def save(self, *args, **kwargs):
+        if not self.uom:
+            from inventory.models import Uom
+            self.uom, _ = Uom.objects.get_or_create(name='Unit')
+            
         if not self.price_subtotal:
              self.price_subtotal = self.quantity * self.price_unit
         super().save(*args, **kwargs)
@@ -557,6 +580,20 @@ class PurchaseRequest(models.Model):
                     state='draft'
                 )
                 move.process()
+                
+            # --- Update Product Purchase Price & Supplier Info (v9.0 Requested Feature) ---
+            if line.product.standard_price != line.price_unit:
+                line.product.standard_price = line.price_unit
+                line.product.save(update_fields=['standard_price'])
+                
+            # Update precise Vendor + UoM pricing
+            from inventory.models import ProductSupplierInfo
+            ProductSupplierInfo.objects.update_or_create(
+                product=line.product,
+                vendor=self.vendor,
+                uom=line.uom,
+                defaults={'price': line.price_unit}
+            )
         
         self.state = 'posted'
         self.save()
@@ -587,7 +624,7 @@ class PurchaseRequestLine(models.Model):
     request = models.ForeignKey(PurchaseRequest, on_delete=models.CASCADE, related_name='lines')
     product = models.ForeignKey(Product, on_delete=models.CASCADE)
     description = models.CharField(max_length=255, blank=True)
-    quantity = models.DecimalField(max_digits=10, decimal_places=2, default=Decimal('1.0'))
+    quantity = models.PositiveIntegerField(default=1)
     uom = models.ForeignKey(Uom, on_delete=models.SET_NULL, null=True, blank=True)
     price_unit = models.DecimalField(max_digits=10, decimal_places=2, default=Decimal('0.0'))
     
@@ -597,6 +634,10 @@ class PurchaseRequestLine(models.Model):
         self.price_total = self.quantity * self.price_unit
 
     def save(self, *args, **kwargs):
+        if not self.uom:
+            from inventory.models import Uom
+            self.uom, _ = Uom.objects.get_or_create(name='Unit')
+            
         self.calculate_total()
         super().save(*args, **kwargs)
 

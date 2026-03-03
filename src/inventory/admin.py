@@ -1,15 +1,25 @@
 from django.contrib import admin
-from .models import Product, StockLocation, StockMove, StockQuant, Uom
+from .models import Product, StockLocation, StockMove, StockQuant, Uom, ProductSupplierInfo
 
 @admin.register(Uom)
 class UomAdmin(admin.ModelAdmin):
     list_display = ('name', 'category', 'ratio')
+    search_fields = ('name',)
+
+class ProductSupplierInfoInline(admin.TabularInline):
+    model = ProductSupplierInfo
+    template = 'admin/edit_inline/erp_tabular.html'
+    extra = 0
+    fields = ('vendor', 'uom', 'price', 'last_updated')
+    readonly_fields = ('last_updated',)
+    autocomplete_fields = ('vendor', 'uom')
 
 @admin.register(Product)
 class ProductAdmin(admin.ModelAdmin):
     list_display = ('name', 'list_price', 'standard_price', 'minimum_cost', 'uom', 'type')
     search_fields = ('name', 'category')
     list_filter = ('type', 'category')
+    inlines = [ProductSupplierInfoInline]
 
 @admin.register(StockLocation)
 class LocationAdmin(admin.ModelAdmin):

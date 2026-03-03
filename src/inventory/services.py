@@ -14,21 +14,16 @@ def process_stock_move(move):
     qty_base = move.quantity * ratio
     
     with transaction.atomic():
-        # Update Source (decrease)
+        # Update Source (decrease) - no negative stock restriction
         if move.location.usage == 'internal':
             quant, _ = StockQuant.objects.get_or_create(product=move.product, location=move.location)
-            
-            # Validation: Warn but Allow Negative Stock (as per user request)
-            # if quant.quantity < qty_base:
-            #     raise ValueError(f"Insufficient Stock for {move.product.name} at {move.location.name}. Required: {qty_base}, Available: {quant.quantity}")
-            
-            quant.quantity -= qty_base
+            quant.quantity -= int(qty_base)
             quant.save()
             
         # Update Dest (increase)
         if move.location_dest.usage == 'internal':
             quant_dest, _ = StockQuant.objects.get_or_create(product=move.product, location=move.location_dest)
-            quant_dest.quantity += qty_base
+            quant_dest.quantity += int(qty_base)
             quant_dest.save()
             
         move.state = 'done'

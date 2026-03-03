@@ -50,10 +50,11 @@
                 <thead>
                     <tr class="bg-gray-100 text-left text-sm uppercase text-gray-600">
                         <th class="p-3 w-1/12 text-center">Stock</th> <!-- Stock Indicator -->
-                        <th class="p-3 w-4/12">Product</th>
+                        <th class="p-3 w-3/12">Product</th>
+                        <th class="p-3 w-2/12">UoM</th>
                         <th class="p-3 w-2/12 text-right">Quantity</th>
                         <th class="p-3 w-2/12 text-right">Unit Price</th>
-                        <th class="p-3 w-2/12 text-right">Subtotal</th>
+                        <th class="p-3 w-1/12 text-right">Subtotal</th>
                         <th class="p-3 w-1/12"></th>
                     </tr>
                 </thead>
@@ -161,6 +162,11 @@
                     </select>
                 </td>
                 <td class="p-3">
+                    <select name="uom[]" class="uom-select w-full border-gray-300 rounded p-1 border focus:ring-blue-200 focus:border-blue-300">
+                        <option value="">-</option>
+                    </select>
+                </td>
+                <td class="p-3">
                     <input type="number" name="quantity[]" value="1" min="0.1" step="any" class="qty-input w-full text-right border-gray-300 rounded p-1 border">
                 </td>
                 <td class="p-3">
@@ -176,6 +182,7 @@
 
             // Event Listeners for this new row
             const productSelect = tr.querySelector('.product-select');
+            const uomSelect = tr.querySelector('.uom-select');
             const qtyInput = tr.querySelector('.qty-input');
             const priceInput = tr.querySelector('.price-input');
             const subtotalEl = tr.querySelector('.subtotal-display');
@@ -189,18 +196,40 @@
                 updateGrandTotal();
             });
 
+            // Helper to fetch details
+            function fetchDetails(pid, uom_id) {
+                let url = `/sales/product_details/${pid}/`;
+                if (uom_id) url += `?uom_id=${uom_id}`;
+
+                fetch(url)
+                    .then(res => res.json())
+                    .then(data => {
+                        priceInput.value = data.price.toFixed(2);
+
+                        // If no uom_id passed, this is a product change, so populate the UoM dropdown
+                        if (!uom_id) {
+                            uomSelect.innerHTML = `<option value="">---------</option>`;
+                            if (data.valid_uoms) {
+                                data.valid_uoms.forEach(u => {
+                                    const opt = document.createElement('option');
+                                    opt.value = u.id;
+                                    opt.textContent = u.name;
+                                    uomSelect.appendChild(opt);
+                                });
+                            }
+                            if (data.uom_id) uomSelect.value = data.uom_id;
+                        }
+
+                        recalcRow();
+                    });
+            }
+
             // 2. Product Change
             productSelect.addEventListener('change', function () {
                 const pid = this.value;
                 if (!pid) return;
 
-                // Set Base Price
-                const option = this.options[this.selectedIndex];
-                const basePrice = parseFloat(option.dataset.basePrice);
-                priceInput.value = basePrice.toFixed(2);
-
-                // Recalc
-                recalcRow();
+                fetchDetails(pid, null);
 
                 // Fetch Stock (Async)
                 fetch(`/sales/api/stock_check/${pid}/`)
@@ -214,6 +243,13 @@
                         stockIndicator.innerHTML = `<span class="text-2xl ${colorClass}">${symbol}</span>`;
                         stockTooltip.textContent = `Stock: ${netQty} (Internal)`;
                     });
+            });
+
+            // Fetch price on UoM Change
+            uomSelect.addEventListener('change', function () {
+                const pid = productSelect.value;
+                if (!pid) return;
+                fetchDetails(pid, this.value);
             });
 
             // 3. Calc Logic

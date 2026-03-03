@@ -77,7 +77,7 @@ class Product(models.Model):
     category = models.CharField(max_length=100, default='All')
     
     list_price = models.DecimalField(max_digits=10, decimal_places=2, default=Decimal('0.00'))
-    standard_price = models.DecimalField(max_digits=10, decimal_places=2, default=Decimal('0.00'))
+    standard_price = models.DecimalField(max_digits=10, decimal_places=2, default=Decimal('0.00'), verbose_name="Purchase Price")
     minimum_cost = models.DecimalField(max_digits=10, decimal_places=2, default=Decimal('0.00'), verbose_name="Minimum Cost (Inc. Tax)")
     
     # Linked UoM
@@ -103,8 +103,34 @@ class Product(models.Model):
     class Meta:
         ordering = ['name']
 
+    def save(self, *args, **kwargs):
+        if not self.uom:
+            self.uom, _ = Uom.objects.get_or_create(name='Unit')
+        super().save(*args, **kwargs)
+
     def __str__(self):
         return self.name
+
+class ProductSupplierInfo(models.Model):
+    product = models.ForeignKey(Product, on_delete=models.CASCADE, related_name='supplier_info_set')
+    # Use string reference to avoid circular import since Vendor is in purchase app
+    vendor = models.ForeignKey('purchase.Vendor', on_delete=models.CASCADE)
+    uom = models.ForeignKey(Uom, on_delete=models.SET_NULL, null=True, blank=True, verbose_name="Unit of Measure")
+    price = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal('0.00'), verbose_name="Purchase Price")
+    last_updated = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "Vendor Pricing"
+        verbose_name_plural = "Vendor Pricing"
+        unique_together = ('product', 'vendor', 'uom')
+
+    def save(self, *args, **kwargs):
+        if not self.uom:
+            self.uom, _ = Uom.objects.get_or_create(name='Unit')
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return f"{self.vendor.name} - {self.product.name} ({self.uom.name}) = {self.price}"
 
 class StockLocation(models.Model):
     name = models.CharField(max_length=100)
@@ -127,7 +153,7 @@ class StockMove(models.Model):
     
     product = models.ForeignKey(Product, on_delete=models.CASCADE)
     uom = models.ForeignKey('Uom', on_delete=models.SET_NULL, null=True, blank=True)
-    quantity = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal('0.0'))
+    quantity = models.PositiveIntegerField(default=0)
     
     location = models.ForeignKey(StockLocation, on_delete=models.CASCADE, related_name='moves_from')
     location_dest = models.ForeignKey(StockLocation, on_delete=models.CASCADE, related_name='moves_to')
@@ -153,7 +179,7 @@ class StockQuant(models.Model):
     product = models.ForeignKey(Product, on_delete=models.CASCADE)
     location = models.ForeignKey(StockLocation, on_delete=models.CASCADE)
     uom = models.ForeignKey('inventory.Uom', on_delete=models.SET_NULL, null=True, blank=True)
-    quantity = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal('0.0'))
+    quantity = models.IntegerField(default=0)  # Can go negative (no stock restriction)
     
     class Meta:
         unique_together = ('product', 'location')
@@ -166,8 +192,8 @@ class StockQuant(models.Model):
 class ReorderingRule(models.Model):
     product = models.ForeignKey(Product, on_delete=models.CASCADE)
     location = models.ForeignKey(StockLocation, on_delete=models.CASCADE, limit_choices_to={'usage': 'internal'})
-    min_qty = models.DecimalField(max_digits=10, decimal_places=2, help_text="Minimum Quantity to trigger order")
-    max_qty = models.DecimalField(max_digits=10, decimal_places=2, help_text="Target Quantity after order")
+    min_qty = models.PositiveIntegerField(help_text="Minimum Quantity to trigger order")
+    max_qty = models.PositiveIntegerField(help_text="Target Quantity after order")
     vendor = models.ForeignKey('purchase.Vendor', on_delete=models.SET_NULL, null=True, blank=True)
     
     active = models.BooleanField(default=True)

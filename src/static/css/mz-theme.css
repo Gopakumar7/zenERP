@@ -17,7 +17,7 @@
 
 /* GLOBAL */
 body {
-    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-family: 'Poppins', sans-serif;
     background: var(--bg-main);
     background-attachment: fixed;
     /* Ensure gradient covers full scroll */

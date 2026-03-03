@@ -1,0 +1,64 @@
+{% extends "admin/base.html" %}
+{% load i18n %}
+
+{% block title %}{{ title }} | {{ company_config.company_name }}{% endblock %}
+
+{% block extrahead %}
+{{ block.super }}
+<style>
+    /* Global Override: Remove "Today" shortcut (User Request) */
+    /* Global Override: Remove "Today" shortcut (User Request) */
+    .datetimeshortcuts li:first-child,
+    .datetimeshortcuts li:nth-child(2) {
+        display: none !important;
+    }
+
+    /* Sidebar Font Override */
+    #nav-sidebar,
+    .module caption,
+    .model-group,
+    .module th,
+    .module td,
+    .module a,
+    #content-main,
+    body {
+        font-family: 'Poppins', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif !important;
+        font-weight: 400 !important;
+    }
+
+    /* Ensure links are not bold */
+    #nav-sidebar a,
+    .module caption a,
+    .model-group a {
+        font-weight: 400 !important;
+    }
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script>
+    window.MINDZEN_CONFIG = {
+        currencySymbol: "{{ company_config.currency_symbol|default:'$' }}"
+    };
+</script>
+{% endblock %}
+
+
+{% block userlinks %}
+<!-- Home -->
+<a href="/">Home</a> /
+
+<!-- Quick Actions (Admin Index) -->
+<a href="{% url 'admin:index' %}">Quick Actions</a> /
+
+<!-- Change Password -->
+{% if user.has_usable_password %}
+<a href="{% url 'admin:password_change' %}">{% translate 'Change password' %}</a> /
+{% endif %}
+
+<!-- Logout -->
+<form id="logout-form" method="post" action="{% url 'admin:logout' %}">
+    {% csrf_token %}
+    <button type="submit">{% translate 'Log out' %}</button>
+</form>
+{% endblock %}

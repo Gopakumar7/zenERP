@@ -113,6 +113,10 @@ console.log("%c SALES ADMIN JS v8.4 - SYNC & ALIGNMENT ACTIVE ", "background: #1
         handleProductChange(jq(this).closest('.form-row'), jq(this).val());
     });
 
+    jq(document).on('change select2:select', 'select[name*="uom"]', function () {
+        fetchPrice(jq(this).closest('.form-row'));
+    });
+
     jq(document).on('input change', 'input[name*="quantity"], input[name*="price_unit"], input[name*="discount"]', function () {
         if (jq(this).is(':focus')) calculateRowTotal(jq(this).closest('.form-row'));
     });

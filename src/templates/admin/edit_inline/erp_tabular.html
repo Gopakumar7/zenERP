@@ -81,6 +81,32 @@
     </div>
 </div>
 
+<style>
+    /* Align Related Wrapper icons (Plus, Pencil, Cross) below the input fields
+       to save horizontal space while keeping them accessible. */
+    .erp-tabular .related-widget-wrapper {
+        display: flex !important;
+        flex-wrap: wrap !important;
+        gap: 4px !important;
+        align-items: center !important;
+    }
+
+    .erp-tabular .related-widget-wrapper>select,
+    .erp-tabular .related-widget-wrapper>input,
+    .erp-tabular .related-widget-wrapper>.select2-container {
+        flex: 1 1 100% !important;
+        max-width: 100% !important;
+        min-width: 100% !important;
+    }
+
+    .erp-tabular .related-widget-wrapper-link {
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        margin-top: 4px !important;
+        margin-left: 0 !important;
+    }
+</style>
 <script type="text/javascript">
     (function ($) {
         $(document).ready(function ($) {

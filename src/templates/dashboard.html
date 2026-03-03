@@ -2,11 +2,27 @@
 {% load static %}
 
 {% block content %}
-<div class="px-8 py-6">
+<style>
+    /* Override purged Tailwind classes for dynamic gradients */
+    .custom-emerald {
+        background-image: linear-gradient(to bottom right, #10b981, #0d9488);
+    }
+
+    .custom-rose {
+        background-image: linear-gradient(to bottom right, #f43f5e, #f97316);
+    }
+
+    .custom-purple {
+        background-image: linear-gradient(to bottom right, #9333ea, #c026d3);
+    }
+</style>
+<div class="px-8 py-6 bg-[#f8fafc] min-h-screen font-sans">
     <!-- 1. HEADER ROW -->
     <div class="flex justify-between items-center mb-8">
-        <h1 class="text-2xl font-bold text-gray-800 tracking-tight" style="font-family: 'Inter', sans-serif;">Sales
-            Dashboard</h1>
+        <div>
+            <h1 class="text-3xl font-extrabold text-[#0f172a] tracking-tight">Distribution Overview</h1>
+            <p class="text-sm text-gray-500 mt-1 font-medium">Real-time performance metrics and predictive insights</p>
+        </div>
 
         <!-- Search & Profile Actions -->
         <div class="flex items-center gap-4">
@@ -14,19 +30,20 @@
             <div class="relative">
                 <i class="fas fa-search absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
                 <input type="text" placeholder="Search..."
-                    class="pl-10 pr-4 py-2 w-64 bg-white/50 border border-white/60 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-300 backdrop-blur-sm shadow-sm text-sm text-gray-600 placeholder-gray-400">
+                    class="pl-10 pr-4 py-2 w-64 bg-white border border-gray-200 rounded-full focus:outline-none focus:ring-2 focus:ring-indigo-500 shadow-sm text-sm text-gray-700 placeholder-gray-400 transition-shadow">
             </div>
 
             <!-- Notification -->
             <button
-                class="relative w-10 h-10 bg-white/50 border border-white/60 rounded-full flex items-center justify-center text-gray-500 shadow-sm hover:bg-white hover:text-indigo-600 transition-all">
+                class="relative w-10 h-10 bg-white border border-gray-200 rounded-full flex items-center justify-center text-gray-500 shadow-sm hover:text-indigo-600 transition-colors">
                 <i class="fas fa-bell"></i>
                 <span
-                    class="absolute top-0 right-0 w-3 h-3 bg-red-500 border-2 border-white rounded-full flex items-center justify-center text-[8px] text-white font-bold">3</span>
+                    class="absolute -top-1 -right-1 w-5 h-5 bg-red-500 border-2 border-white rounded-full flex items-center justify-center text-[10px] leading-none text-white font-bold">3</span>
             </button>
 
             <!-- Profile Avatar (Small) -->
-            <div class="w-10 h-10 rounded-full bg-gradient-to-tr from-blue-400 to-indigo-500 p-0.5 cursor-pointer">
+            <div
+                class="w-10 h-10 rounded-full bg-gradient-to-tr from-indigo-500 to-purple-500 p-[2px] cursor-pointer shadow-md">
                 <div class="w-full h-full rounded-full bg-white flex items-center justify-center overflow-hidden">
                     <img src="https://i.pravatar.cc/150?img=11" alt="Profile" class="h-full w-full object-cover">
                 </div>
@@ -35,219 +52,595 @@
     </div>
 
     <!-- 2. FILTER BAR -->
-    <div class="flex items-center justify-between mb-8">
-        <div class="flex items-center gap-4">
-            <!-- Date Filter -->
+    <div class="flex items-center justify-between mb-8 bg-white p-3 rounded-2xl shadow-sm border border-gray-100">
+        <div class="flex flex-wrap items-center gap-3">
+            <form method="GET" action="" class="flex items-center gap-3 m-0" id="timeframeForm">
+                <div class="relative">
+                    <select name="timeframe" onchange="document.getElementById('timeframeForm').submit()"
+                        class="appearance-none pl-4 pr-10 py-2.5 bg-indigo-50 text-indigo-700 rounded-xl text-sm font-semibold hover:bg-indigo-100 transition-colors cursor-pointer outline-none focus:ring-2 focus:ring-indigo-300">
+                        <option value="yesterday">Yesterday</option>
+                        <option value="last_week">Last Week</option>
+                        <option value="last_month">Last Month</option>
+                        <option value="last_year">Last Year</option>
+                        <option value="ytd">Year to Date</option>
+                        <option value="custom">Custom Range...</option>
+                    </select>
+                    <i
+                        class="fas fa-chevron-down absolute right-4 top-1/2 transform -translate-y-1/2 text-indigo-700 text-xs pointer-events-none"></i>
+
+                    <script>
+                        document.addEventListener("DOMContentLoaded", function () {
+                            const tfSelect = document.querySelector('select[name="timeframe"]');
+                            if (tfSelect) {
+                                tfSelect.value = "{{ timeframe }}";
+                            }
+                        });
+                    </script>
+                </div>
+
+                {% if timeframe == 'custom' %}
+                <div class="flex items-center gap-2 bg-gray-50 px-3 py-1.5 rounded-xl border border-gray-200">
+                    <input type="date" name="date_start" value="{{ date_start|date:'Y-m-d' }}"
+                        onchange="document.getElementById('timeframeForm').submit()"
+                        class="bg-transparent border-none text-sm text-gray-700 focus:ring-0 cursor-pointer">
+                    <span class="text-gray-400 font-bold">→</span>
+                    <input type="date" name="date_end" value="{{ date_end|date:'Y-m-d' }}"
+                        onchange="document.getElementById('timeframeForm').submit()"
+                        class="bg-transparent border-none text-sm text-gray-700 focus:ring-0 cursor-pointer">
+                </div>
+                {% endif %}
+            </form>
+
             <button
-                class="flex items-center gap-2 px-4 py-2 bg-white/40 border border-white/60 rounded-xl text-gray-600 text-sm font-medium shadow-sm hover:bg-white transition-all">
-                Last 30 days <i class="fas fa-chevron-down text-xs ml-1 opacity-60"></i>
+                class="flex items-center gap-2 px-5 py-2.5 bg-gray-50 text-gray-600 rounded-xl text-sm font-medium hover:bg-gray-100 transition-colors">
+                All Territories
             </button>
-            <!-- Channels Filter -->
             <button
-                class="flex items-center gap-2 px-4 py-2 bg-white/40 border border-white/60 rounded-xl text-gray-600 text-sm font-medium shadow-sm hover:bg-white transition-all">
-                All Channels
-            </button>
-            <!-- Status Filter -->
-            <button
-                class="flex items-center gap-2 px-4 py-2 bg-white/40 border border-white/60 rounded-xl text-gray-600 text-sm font-medium shadow-sm hover:bg-white transition-all">
-                All Statuses <i class="fas fa-chevron-down text-xs ml-1 opacity-60"></i>
+                class="flex items-center gap-2 px-5 py-2.5 bg-gray-50 text-gray-600 rounded-xl text-sm font-medium hover:bg-gray-100 transition-colors">
+                All Product Lines
             </button>
         </div>
 
-        <!-- Add Order Button -->
         <a href="{% url 'admin:sales_saleorder_add' %}"
-            class="flex items-center gap-2 px-6 py-2.5 bg-[#4f86ff] hover:bg-[#3d6fdb] text-white text-sm font-bold rounded-xl shadow-lg shadow-blue-500/30 transition-all transform hover:scale-105">
-            <i class="fas fa-plus"></i> Add Order
+            class="flex items-center gap-2 px-6 py-2.5 bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-700 hover:to-blue-700 text-white text-sm font-semibold rounded-xl shadow-[0_4px_14px_0_rgba(79,70,229,0.39)] transition-all transform hover:-translate-y-0.5">
+            <i class="fas fa-plus"></i> New Order
         </a>
     </div>
 
-    <!-- 3. KPI CARDS -->
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-        <!-- Revenue Card -->
-        <div
-            class="bg-white/40 backdrop-blur-md border border-white/50 rounded-3xl p-6 shadow-[0_8px_30px_rgb(0,0,0,0.04)] hover:bg-white/60 transition-all group">
-            <h3 class="text-gray-500 text-sm font-medium mb-1">Total Revenue</h3>
-            <div class="flex items-baseline gap-2 mb-2">
-                <span class="text-3xl font-bold text-gray-800 tracking-tight">{{ company_config.currency_symbol }} {{ kpi_revenue|floatformat:0 }}</span>
-            </div>
-            <div class="flex items-center gap-2 text-xs">
-                <span class="text-green-600 font-bold bg-green-100 px-1.5 py-0.5 rounded">+10%</span>
-                <span class="text-gray-400">this month</span>
-            </div>
-        </div>
+    <!-- 3. PREMIUM KPI CARDS -->
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
 
-        <!-- Orders Card -->
+        <!-- Revenue Card (Blue/Indigo Gradient) -->
         <div
-            class="bg-white/40 backdrop-blur-md border border-white/50 rounded-3xl p-6 shadow-[0_8px_30px_rgb(0,0,0,0.04)] hover:bg-white/60 transition-all group">
-            <h3 class="text-gray-500 text-sm font-medium mb-1">Total Orders</h3>
-            <div class="flex items-baseline gap-2 mb-2">
-                <span class="text-3xl font-bold text-gray-800 tracking-tight">{{ kpi_orders }}</span>
-            </div>
-            <div class="flex items-center gap-2 text-xs">
-                <span class="text-green-600 font-bold bg-green-100 px-1.5 py-0.5 rounded">+6.5%</span>
-                <span class="text-gray-400">this week</span>
-            </div>
-        </div>
-
-        <!-- Channel Revenue Card -->
-        <div
-            class="bg-gradient-to-br from-[#e0e7ff] to-[#f0f9ff] border border-white/50 rounded-3xl p-6 shadow-[0_8px_30px_rgb(0,0,0,0.04)] relative overflow-hidden">
-            <!-- Decorative Blob -->
+            class="relative overflow-hidden bg-gradient-to-br from-blue-600 to-indigo-700 rounded-3xl p-6 shadow-lg shadow-indigo-200 group hover:-translate-y-1 transition-all duration-300">
+            <!-- Background Decoration -->
+            <i
+                class="fas fa-chart-line absolute -right-4 -bottom-4 text-8xl text-indigo-400 opacity-20 transform group-hover:scale-110 transition-transform duration-500"></i>
             <div
-                class="absolute -right-6 -top-6 w-24 h-24 bg-blue-300 rounded-full mix-blend-multiply filter blur-xl opacity-70 animate-blob">
+                class="absolute top-0 right-0 w-32 h-32 bg-white opacity-5 rounded-full blur-2xl transform translate-x-10 -translate-y-10">
             </div>
 
-            <h3 class="text-gray-500 text-sm font-medium mb-1 relative z-10">Revenue by Channel</h3>
-            <div class="flex items-baseline gap-2 mb-2 relative z-10">
-                <span class="text-3xl font-bold text-gray-800 tracking-tight">{{ company_config.currency_symbol }} {{ kpi_revenue|floatformat:0 }}</span>
+            <div class="relative z-10">
+                <div class="flex justify-between items-start mb-4">
+                    <div
+                        class="w-12 h-12 rounded-xl bg-white/20 backdrop-blur-md text-white flex items-center justify-center shadow-inner border border-white/20">
+                        <i class="fas fa-coins text-xl"></i>
+                    </div>
+                </div>
+                <h3 class="text-blue-100 text-sm font-bold mb-1 uppercase tracking-wider">Total Revenue</h3>
+                <div class="flex items-baseline gap-2 mb-2">
+                    <span
+                        class="text-4xl font-extrabold text-white tracking-tight">{{company_config.currency_symbol}}{{kpi_revenue|floatformat:0}}</span>
+                </div>
+                <div class="flex items-center gap-2 text-xs font-bold mt-4">
+                    {% if kpi_revenue_growth > 0 %}
+                    <span
+                        class="text-white bg-emerald-500/80 backdrop-blur-sm px-2.5 py-1 rounded-lg flex items-center gap-1 shadow-sm"><i
+                            class="fas fa-arrow-up"></i> {{kpi_revenue_growth}}%</span>
+                    {% elif kpi_revenue_growth < 0 %} <span
+                        class="text-white bg-rose-500/80 backdrop-blur-sm px-2.5 py-1 rounded-lg flex items-center gap-1 shadow-sm">
+                        <i class="fas fa-arrow-down"></i> {{kpi_revenue_growth|stringformat:"s"|cut:"-"}}%</span>
+                        {% else %}
+                        <span
+                            class="text-white bg-white/20 backdrop-blur-sm px-2.5 py-1 rounded-lg flex items-center gap-1 shadow-sm"><i
+                                class="fas fa-minus"></i> 0%</span>
+                        {% endif %}
+                        <span class="text-blue-200 capitalize font-medium"
+                            title="{{ prior_start|date:'M j, Y' }} - {{ prior_end|date:'M j, Y' }}">vs prior
+                            period</span>
+                </div>
             </div>
-            <p class="text-gray-400 text-xs relative z-10">$1228 this week</p>
+        </div>
+
+        <!-- Gross Profit Card (Emerald/Teal Gradient) -->
+        <div
+            class="relative overflow-hidden custom-emerald rounded-3xl p-6 shadow-lg shadow-emerald-200 group hover:-translate-y-1 transition-all duration-300">
+            <i class="fas fa-wallet absolute -right-4 -bottom-4 text-8xl opacity-20 transform group-hover:scale-110 transition-transform duration-500"
+                style="color: #2dd4bf;"></i>
+            <div
+                class="absolute top-0 right-0 w-32 h-32 bg-white opacity-5 rounded-full blur-2xl transform translate-x-10 -translate-y-10">
+            </div>
+
+            <div class="relative z-10">
+                <div class="flex justify-between items-start mb-4">
+                    <div
+                        class="w-12 h-12 rounded-xl bg-white/20 backdrop-blur-md text-white flex items-center justify-center shadow-inner border border-white/20">
+                        <i class="fas fa-chart-pie text-xl"></i>
+                    </div>
+                </div>
+                <h3 class="text-sm font-bold mb-1 uppercase tracking-wider" style="color: #d1fae5;">Gross Profit</h3>
+                <div class="flex items-baseline gap-2 mb-2">
+                    <span
+                        class="text-4xl font-extrabold text-white tracking-tight">{{company_config.currency_symbol}}{{kpi_gross_profit|floatformat:0}}</span>
+                    <span class="text-sm font-black bg-black/10 px-2 py-0.5 rounded-md"
+                        style="color: #ccfbf1;">({{kpi_gross_margin_pct}}%)</span>
+                </div>
+                <div class="flex items-center gap-2 text-xs font-bold mt-4">
+                    {% if kpi_profit_growth > 0 %}
+                    <span
+                        class="text-white bg-emerald-700/60 backdrop-blur-sm px-2.5 py-1 rounded-lg flex items-center gap-1 shadow-sm"><i
+                            class="fas fa-arrow-up"></i> {{kpi_profit_growth}}%</span>
+                    {% elif kpi_profit_growth < 0 %} <span
+                        class="text-white bg-rose-500/80 backdrop-blur-sm px-2.5 py-1 rounded-lg flex items-center gap-1 shadow-sm">
+                        <i class="fas fa-arrow-down"></i> {{kpi_profit_growth|stringformat:"s"|cut:"-"}}%</span>
+                        {% else %}
+                        <span
+                            class="text-white bg-white/20 backdrop-blur-sm px-2.5 py-1 rounded-lg flex items-center gap-1 shadow-sm"><i
+                                class="fas fa-minus"></i> 0%</span>
+                        {% endif %}
+                        <span class="text-emerald-100 capitalize font-medium"
+                            title="{{ prior_start|date:'M j, Y' }} - {{ prior_end|date:'M j, Y' }}">vs prior
+                            period</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Orders Volume (Purple/Fuchsia) -->
+        <div
+            class="relative overflow-hidden custom-purple rounded-3xl p-6 shadow-lg shadow-purple-200 group hover:-translate-y-1 transition-all duration-300">
+            <i class="fas fa-shopping-cart absolute -right-2 -bottom-2 text-8xl opacity-20 transform group-hover:scale-110 transition-transform duration-500 -rotate-12"
+                style="color: #e879f9;"></i>
+            <div
+                class="absolute top-0 right-0 w-32 h-32 bg-white opacity-5 rounded-full blur-2xl transform translate-x-10 -translate-y-10">
+            </div>
+
+            <div class="relative z-10">
+                <div class="flex justify-between items-start mb-4">
+                    <div
+                        class="w-12 h-12 rounded-xl bg-white/20 backdrop-blur-md text-white flex items-center justify-center shadow-inner border border-white/20">
+                        <i class="fas fa-box-open text-xl"></i>
+                    </div>
+                </div>
+                <h3 class="text-sm font-bold mb-1 uppercase tracking-wider" style="color: #f3e8ff;">Order Volume</h3>
+                <div class="flex items-baseline gap-2 mb-2">
+                    <span class="text-4xl font-extrabold text-white tracking-tight">{{kpi_orders}}</span>
+                </div>
+                <div class="flex items-center gap-2 text-xs font-bold mt-4">
+                    {% if kpi_orders_growth > 0 %}
+                    <span
+                        class="text-white bg-emerald-500/80 backdrop-blur-sm px-2.5 py-1 rounded-lg flex items-center gap-1 shadow-sm"><i
+                            class="fas fa-arrow-up"></i> {{kpi_orders_growth}}%</span>
+                    {% elif kpi_orders_growth < 0 %} <span
+                        class="text-white bg-rose-500/80 backdrop-blur-sm px-2.5 py-1 rounded-lg flex items-center gap-1 shadow-sm">
+                        <i class="fas fa-arrow-down"></i> {{kpi_orders_growth|stringformat:"s"|cut:"-"}}%</span>
+                        {% else %}
+                        <span
+                            class="text-white bg-white/20 backdrop-blur-sm px-2.5 py-1 rounded-lg flex items-center gap-1 shadow-sm"><i
+                                class="fas fa-minus"></i> 0%</span>
+                        {% endif %}
+                        <span class="text-purple-200 capitalize font-medium"
+                            title="{{ prior_start|date:'M j, Y' }} - {{ prior_end|date:'M j, Y' }}">vs prior
+                            period</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Receivables Risk (Sunset Gradient) -->
+        <div
+            class="relative overflow-hidden custom-rose rounded-3xl p-6 shadow-lg shadow-rose-200 group hover:-translate-y-1 transition-all duration-300">
+            <i class="fas fa-exclamation-triangle absolute -right-4 -bottom-4 text-8xl opacity-20 transform group-hover:scale-110 transition-transform duration-500"
+                style="color: #fb923c;"></i>
+            <div
+                class="absolute top-0 right-0 w-32 h-32 bg-white opacity-5 rounded-full blur-2xl transform translate-x-10 -translate-y-10">
+            </div>
+
+            <div class="relative z-10">
+                <div class="flex justify-between items-start mb-4">
+                    <div
+                        class="w-12 h-12 rounded-xl bg-white/20 backdrop-blur-md text-white flex items-center justify-center shadow-inner border border-white/20">
+                        <i class="fas fa-hand-holding-usd text-xl"></i>
+                    </div>
+                </div>
+                <h3 class="text-sm font-bold mb-1 uppercase tracking-wider" style="color: #ffe4e6;">Open Receivables
+                </h3>
+                <div class="flex items-baseline gap-2 mb-2">
+                    <span
+                        class="text-4xl font-extrabold text-white tracking-tight">{{company_config.currency_symbol}}{{kpi_receivables|floatformat:0}}</span>
+                </div>
+                <div class="flex items-center gap-2 text-xs font-bold mt-4">
+                    <span
+                        class="text-white bg-black/20 backdrop-blur-sm px-2.5 py-1 rounded-lg flex items-center gap-1 shadow-sm"><i
+                            class="fas fa-exclamation-circle"></i> Immediate Action</span>
+                </div>
+            </div>
         </div>
     </div>
 
-    <!-- 4. MAIN CHART (Sales Report) -->
-    <div
-        class="bg-white/40 backdrop-blur-md border border-white/50 rounded-3xl p-6 shadow-[0_8px_30px_rgb(0,0,0,0.04)] mb-8">
-        <div class="flex justify-between items-center mb-6">
-            <h3 class="text-lg font-bold text-gray-800">Sales Report</h3>
+    <!-- 4. MAIN CHARTS GRID -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
 
-            <!-- Chart Actions -->
-            <div class="flex bg-white/50 rounded-lg p-1">
-                <button
-                    class="px-3 py-1 rounded-md text-gray-500 hover:bg-white hover:shadow-sm text-xs transition-all"><i
-                        class="fas fa-chart-line"></i></button>
-                <button
-                    class="px-3 py-1 rounded-md bg-white shadow-sm text-indigo-600 text-xs font-bold transition-all"><i
-                        class="fas fa-chart-bar"></i></button>
+        <!-- Revenue & Margin Analyzer (2/3) -->
+        <div class="lg:col-span-2 bg-white border border-gray-100 rounded-3xl p-6 shadow-sm">
+            <div class="flex justify-between items-center mb-6">
+                <div>
+                    <h3 class="text-lg font-bold text-gray-900">Revenue & Margin Analytics</h3>
+                    <p class="text-xs text-gray-500 font-medium">Monthly correlation of sales vs net margins</p>
+                </div>
+                <div class="flex bg-gray-50 rounded-lg p-1 border border-gray-100">
+                    <button
+                        class="px-4 py-1.5 rounded-md bg-white shadow-sm text-indigo-600 text-xs font-bold transition-all">Overview</button>
+                    <button
+                        class="px-4 py-1.5 rounded-md text-gray-500 hover:text-gray-800 text-xs font-medium transition-all">Trends</button>
+                </div>
+            </div>
+            <div class="h-72 w-full">
+                <canvas id="mainSalesChart"></canvas>
             </div>
         </div>
 
-        <div class="h-64 w-full">
-            <canvas id="mainSalesChart"></canvas>
-        </div>
-
-        <!-- Legend (Custom) -->
-        <div class="flex items-center justify-center gap-6 mt-4">
-            <div class="flex items-center gap-2">
-                <span class="w-8 h-3 bg-[#93c5fd] rounded-full"></span>
-                <span class="text-xs text-gray-500">Income</span>
+        <!-- Receivables Aging Doughnut (1/3) -->
+        <div class="bg-white border border-gray-100 rounded-3xl p-6 shadow-sm flex flex-col">
+            <div class="mb-2">
+                <h3 class="text-lg font-bold text-gray-900">Receivables Aging</h3>
+                <p class="text-xs text-gray-500 font-medium">Cash flow risk distribution</p>
             </div>
-            <div class="flex items-center gap-2">
-                <span class="w-8 h-3 bg-[#8b5cf6] rounded-full"></span>
-                <span class="text-xs text-gray-500">Expenses</span>
+            <div class="flex-grow flex items-center justify-center relative min-h-[220px]">
+                <canvas id="arDoughnutChart"></canvas>
+                <!-- Center Text -->
+                <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none mt-4">
+                    <span class="text-xs text-gray-400 font-bold uppercase tracking-widest">Total Risk</span>
+                    <span
+                        class="text-xl font-black text-gray-800">{{company_config.currency_symbol}}{{kpi_receivables|floatformat:0}}</span>
+                </div>
+            </div>
+
+            <!-- Custom Legend -->
+            <div class="grid grid-cols-2 gap-3 mt-4 pt-4 border-t border-gray-100">
+                <div class="flex items-center gap-2">
+                    <div class="w-3 h-3 rounded-full bg-emerald-400"></div>
+                    <span class="text-xs font-medium text-gray-600">0-30 Days</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <div class="w-3 h-3 rounded-full bg-blue-400"></div>
+                    <span class="text-xs font-medium text-gray-600">31-60 Days</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <div class="w-3 h-3 rounded-full bg-amber-400"></div>
+                    <span class="text-xs font-medium text-gray-600">61-90 Days</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <div class="w-3 h-3 rounded-full bg-rose-500"></div>
+                    <span class="text-xs font-bold text-rose-700">90+ Days</span>
+                </div>
             </div>
         </div>
     </div>
 
-    <!-- 5. TOP PRODUCTS LIST -->
-    <div
-        class="bg-white/40 backdrop-blur-md border border-white/50 rounded-3xl p-6 shadow-[0_8px_30px_rgb(0,0,0,0.04)]">
-        <div class="flex justify-between items-center mb-6">
-            <h3 class="text-lg font-bold text-gray-800">Top Selling Products</h3>
-            <button class="text-gray-400 hover:text-indigo-600"><i class="fas fa-ellipsis-h"></i></button>
+    <!-- 5. BOTTOM GRID (Top Performers) -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+        <!-- Top Customers (Horizontal Bar) -->
+        <div class="bg-white border border-gray-100 rounded-3xl p-6 shadow-sm">
+            <div class="flex justify-between items-center mb-6">
+                <div>
+                    <h3 class="text-lg font-bold text-gray-900">Top Corporate Clients</h3>
+                    <p class="text-xs text-gray-500 font-medium">Highest volume partners</p>
+                </div>
+                <button class="text-indigo-600 hover:text-indigo-800 text-sm font-semibold text-sm">View Report <i
+                        class="fas fa-arrow-right ml-1 text-xs"></i></button>
+            </div>
+            <div class="h-64 w-full">
+                <canvas id="topCustomersChart"></canvas>
+            </div>
         </div>
 
-        <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse">
-                <tbody>
-                    {% for product in top_products %}
-                    <tr class="border-b border-gray-100 last:border-0 hover:bg-white/40 transition-colors">
-                        <td class="py-3 pl-2">
-                            <div class="flex items-center gap-3">
-                                <div
-                                    class="w-10 h-10 rounded-lg bg-indigo-50 flex items-center justify-center text-indigo-500">
-                                    <i class="fas fa-box"></i>
+        <!-- Top Products List -->
+        <div class="bg-white border border-gray-100 rounded-3xl p-6 shadow-sm overflow-hidden flex flex-col">
+            <div class="flex justify-between items-center mb-6">
+                <div>
+                    <h3 class="text-lg font-bold text-gray-900">Inventory Movers</h3>
+                    <p class="text-xs text-gray-500 font-medium">Top selling products by volume</p>
+                </div>
+                <button
+                    class="w-8 h-8 rounded-full bg-gray-50 flex items-center justify-center text-gray-400 hover:text-gray-800 transition-colors"><i
+                        class="fas fa-ellipsis-h"></i></button>
+            </div>
+
+            <div class="overflow-y-auto flex-grow pr-2 h-64">
+                <table class="w-full text-left border-collapse">
+                    <tbody>
+                        {% for product in top_products %}
+                        <tr class="border-b border-gray-50 last:border-0 hover:bg-gray-50/80 transition-colors group product-row"
+                            data-qty="{{product.total_qty}}">
+                            <td class="py-3 pl-2">
+                                <div class="flex items-center gap-4">
+                                    <div
+                                        class="w-12 h-12 rounded-xl bg-gradient-to-br from-indigo-100 to-purple-50 border border-indigo-50 flex items-center justify-center text-indigo-500 shadow-sm relative overflow-hidden group-hover:scale-105 transition-transform">
+                                        <!-- Letter Avatar Watermark -->
+                                        <span
+                                            class="font-black text-4xl text-indigo-500 opacity-10 absolute right-0 -bottom-2">{{product.product__name|slice:":1"}}</span>
+                                        <i class="fas fa-cube text-lg relative z-10"></i>
+                                    </div>
+                                    <div>
+                                        <p
+                                            class="font-bold text-sm text-gray-900 group-hover:text-indigo-600 transition-colors">
+                                            {{product.product__name}}</p>
+                                        <p
+                                            class="text-[10px] text-gray-400 font-black uppercase tracking-widest mt-0.5">
+                                            <i
+                                                class="fas fa-barcode mr-1 opacity-50"></i>{{product.product__default_code|default:"NO-SKU"}}
+                                        </p>
+                                    </div>
                                 </div>
-                                <div>
-                                    <p class="font-bold text-sm text-gray-800">{{ product.product__name }}</p>
-                                    <p class="text-xs text-gray-400">{{ product.product__default_code|default:"No SKU" }}</p>
+                            </td>
+                            <td class="py-3 pr-6 text-right w-[200px]">
+                                <div class="flex items-center justify-end gap-3 h-full">
+                                    <!-- Flex Progress Bar (Fills right-to-left) -->
+                                    <div
+                                        class="flex-grow max-w-[80px] h-1.5 bg-gray-100 rounded-full overflow-hidden flex justify-end">
+                                        <div class="volume-bar h-full bg-indigo-500 rounded-full transition-all duration-1000 ease-out"
+                                            style="width: 0%;"></div>
+                                    </div>
+
+                                    <!-- Static Text Pill -->
+                                    <span
+                                        class="bg-white border border-gray-200 text-gray-700 px-2 py-1 rounded text-xs font-bold shadow-sm whitespace-nowrap min-w-[70px] text-center">{{product.total_qty}}
+                                        Units</span>
                                 </div>
-                            </div>
-                        </td>
-                        <td class="py-3 text-sm text-gray-600 font-medium">{{ product.total_qty }} Sold</td>
-                        <td class="py-3 pr-2 text-right font-bold text-gray-800">{{ company_config.currency_symbol }} {{ product.total_val|floatformat:2 }}</td>
-                    </tr>
-                    {% empty %}
-                    <tr>
-                        <td colspan="3" class="py-4 text-center text-gray-400 text-sm">No sales data available for this
-                            year.</td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
+                            </td>
+                            <td class="py-3 pr-4 text-right font-black text-gray-900 whitespace-nowrap text-lg">
+                                {{company_config.currency_symbol}}{{product.total_val|floatformat:0}}
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="3" class="py-10 text-center text-gray-400 text-sm font-medium">
+                                <i class="fas fa-inbox text-3xl mb-3 opacity-20 block"></i>
+                                No sales data available for this year.
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
         </div>
+
     </div>
 </div>
 
-<!-- Chart.js -->
+<!-- Chart.js Engine -->
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<!-- Safely Inject Chart Data for format-proof DOM access -->
+{{ chart_finance_labels|json_script:"financeLabels" }}
+{{ chart_finance_income|json_script:"financeIncome" }}
+{{ chart_finance_expense|json_script:"financeExpense" }}
+{{ chart_ar_aging_labels|json_script:"arAgingLabels" }}
+{{ chart_ar_aging_data|json_script:"arAgingData" }}
+{{ chart_customer_labels|json_script:"customerLabels" }}
+{{ chart_customer_data|json_script:"customerData" }}
+
+<!-- Chart Configurations -->
 <script>
-    // Main Sales Chart (Matches "Sales Report" logic but styled nicely)
-    const ctx = document.getElementById('mainSalesChart').getContext('2d');
+    // System Font Stack configuration globally for ChartJS
+    Chart.defaults.font.family = "'Inter', system-ui, -apple-system, sans-serif";
+    Chart.defaults.color = '#64748b'; // Tailwind slate-500
 
-    // Create gradient
-    let gradientIncome = ctx.createLinearGradient(0, 0, 0, 400);
-    gradientIncome.addColorStop(0, 'rgba(147, 197, 253, 0.5)'); // Blue 300
-    gradientIncome.addColorStop(1, 'rgba(147, 197, 253, 0.0)');
+    // Parse JSON safely from DOM
+    const rawFinanceLabels = JSON.parse(document.getElementById('financeLabels').textContent);
+    const rawFinanceIncome = JSON.parse(document.getElementById('financeIncome').textContent);
+    const rawFinanceExpense = JSON.parse(document.getElementById('financeExpense').textContent);
+    const rawArAgingLabels = JSON.parse(document.getElementById('arAgingLabels').textContent);
+    const rawArAgingData = JSON.parse(document.getElementById('arAgingData').textContent);
+    const rawCustomerLabels = JSON.parse(document.getElementById('customerLabels').textContent);
+    const rawCustomerData = JSON.parse(document.getElementById('customerData').textContent);
 
-    let gradientExpense = ctx.createLinearGradient(0, 0, 0, 400);
-    gradientExpense.addColorStop(0, 'rgba(139, 92, 246, 0.5)'); // Violet 500
-    gradientExpense.addColorStop(1, 'rgba(139, 92, 246, 0.0)');
+    // 1. MAIN SALES & MARGIN CHART (Mixed Bar + Line)
+    const ctxSales = document.getElementById('mainSalesChart').getContext('2d');
 
-    new Chart(ctx, {
-        type: 'bar', // Mixed Type
+    let gradRev = ctxSales.createLinearGradient(0, 0, 0, 400);
+    gradRev.addColorStop(0, 'rgba(79, 70, 229, 0.8)'); // Indigo 600
+    gradRev.addColorStop(1, 'rgba(79, 70, 229, 0.1)');
+
+    new Chart(ctxSales, {
+        type: 'bar',
         data: {
-            labels: {{ chart_finance_labels| safe }},
-        datasets: [
-        {
-            label: 'Income',
-            data: {{ chart_finance_income| safe }},
-        backgroundColor: '#93c5fd', // solid blue bar
-        borderRadius: 6,
-        barThickness: 12,
-        order: 2
+            labels: rawFinanceLabels,
+            datasets: [
+                {
+                    type: 'line',
+                    label: 'Gross Margin',
+                    data: rawFinanceIncome.map((val, idx) => {
+                        const margins = rawFinanceExpense;
+                        return val - margins[idx];
+                    }),
+                    borderColor: '#10b981', // Emerald 500
+                    backgroundColor: '#10b981',
+                    borderWidth: 3,
+                    tension: 0.4,
+                    pointBackgroundColor: '#fff',
+                    pointBorderColor: '#10b981',
+                    pointBorderWidth: 2,
+                    pointRadius: 4,
+                    pointHoverRadius: 6,
+                    yAxisID: 'y',
+                    order: 1
                 },
-        {
-            label: 'Trend',
-            data: {{ chart_finance_income| safe }}, // Just using income for trend line demo
-        borderColor: '#4f46e5', // Indigo 600
-        borderWidth: 2,
-        type: 'line',
-        tension: 0.4,
-        pointRadius: 0,
-        order: 1
+                {
+                    type: 'bar',
+                    label: 'Revenue',
+                    data: rawFinanceIncome,
+                    backgroundColor: gradRev,
+                    borderRadius: 6,
+                    barThickness: 24,
+                    borderWidth: 0,
+                    yAxisID: 'y',
+                    order: 2
                 }
-    ]
+            ]
         },
         options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        plugins: {
-            legend: { display: false }, // Custom legend used
-            tooltip: {
-                backgroundColor: 'rgba(255, 255, 255, 0.9)',
-                titleColor: '#1f2937',
-                bodyColor: '#4b5563',
-                borderColor: '#e5e7eb',
-                borderWidth: 1,
-                padding: 10,
-                cornerRadius: 8,
-                displayColors: false
-            }
-        },
-        scales: {
-            y: {
-                grid: { color: 'rgba(243, 244, 246, 1)', drawBorder: false },
-                ticks: { color: '#9ca3af', font: { size: 10 } },
-                border: { display: false }
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: 'index', intersect: false },
+            plugins: {
+                legend: {
+                    position: 'top',
+                    align: 'end',
+                    labels: { usePointStyle: true, boxWidth: 6, font: { weight: 'bold', size: 11 } }
+                },
+                tooltip: {
+                    backgroundColor: 'rgba(15, 23, 42, 0.95)',
+                    titleColor: '#fff',
+                    bodyColor: '#e2e8f0',
+                    padding: 12,
+                    cornerRadius: 8,
+                    usePointStyle: true,
+                    titleFont: { size: 13, weight: 'bold' }
+                }
             },
-            x: {
-                grid: { display: false },
-                ticks: { color: '#9ca3af', font: { size: 10 } },
-                border: { display: false }
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    grid: { color: '#f8fafc', drawBorder: false, borderDash: [5, 5] },
+                    ticks: { maxTicksLimit: 6, font: { size: 11, weight: '500' } },
+                    border: { display: false }
+                },
+                x: {
+                    grid: { display: false },
+                    ticks: { font: { size: 11, weight: '600' } },
+                    border: { display: false }
+                }
             }
         }
-    }
+    });
+
+    // 2. RECEIVABLES AGING DOUGHNUT (Converted to Gauge)
+    const ctxAR = document.getElementById('arDoughnutChart').getContext('2d');
+    new Chart(ctxAR, {
+        type: 'doughnut',
+        data: {
+            labels: rawArAgingLabels,
+            datasets: [{
+                data: rawArAgingData,
+                backgroundColor: [
+                    '#10b981', // Emerald 500 (0-30)
+                    '#3b82f6', // Blue 500 (31-60)
+                    '#f59e0b', // Amber 500 (61-90)
+                    '#ef4444'  // Rose 500 (90+)
+                ],
+                borderWidth: 0,
+                hoverOffset: 12,
+                cutout: '75%',
+                borderRadius: 4
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            rotation: -90,      // Start from left
+            circumference: 180,  // Half circle
+            plugins: {
+                legend: { display: false }, // Hidden, using custom HTML legend above
+                tooltip: {
+                    backgroundColor: 'rgba(15, 23, 42, 0.95)',
+                    titleColor: '#fff',
+                    bodyColor: '#e2e8f0',
+                    padding: 12,
+                    cornerRadius: 8,
+                    usePointStyle: true,
+                    callbacks: {
+                        label: function (context) {
+                            let label = context.label || '';
+                            if (label) { label += ': '; }
+                            if (context.parsed !== null) {
+                                label += new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(context.parsed);
+                            }
+                            return label;
+                        }
+                    }
+                }
+            },
+            layout: { padding: { bottom: -50 } }
+        }
+    });
+
+    // 2.5 Animated Inline Volume Bars for Table
+    setTimeout(() => {
+        const rows = document.querySelectorAll('tr.product-row');
+        let maxQty = 0;
+        rows.forEach(r => {
+            const qty = parseFloat(r.dataset.qty) || 0;
+            if (qty > maxQty) maxQty = qty;
+        });
+        if (maxQty > 0) {
+            rows.forEach(r => {
+                const qty = parseFloat(r.dataset.qty) || 0;
+                const pct = (qty / maxQty) * 100;
+                const bar = r.querySelector('.volume-bar');
+                if (bar) {
+                    bar.style.width = pct + '%';
+                    bar.style.opacity = '1';
+                }
+            });
+        }
+    }, 500);
+
+    // 3. TOP CUSTOMERS HORIZONTAL BAR
+    const ctxCustomers = document.getElementById('topCustomersChart').getContext('2d');
+
+    let gradCust = ctxCustomers.createLinearGradient(0, 0, 400, 0); // Horizontal
+    gradCust.addColorStop(0, '#818cf8'); // Indigo 400
+    gradCust.addColorStop(1, '#a78bfa'); // Violet 400
+
+    new Chart(ctxCustomers, {
+        type: 'bar',
+        data: {
+            labels: rawCustomerLabels,
+            datasets: [{
+                label: 'Revenue',
+                data: rawCustomerData,
+                backgroundColor: gradCust,
+                borderRadius: 4,
+                barThickness: 16
+            }]
+        },
+        options: {
+            indexAxis: 'y', // Makes it horizontal
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { display: false },
+                tooltip: {
+                    backgroundColor: 'rgba(15, 23, 42, 0.95)',
+                    padding: 12,
+                    cornerRadius: 8
+                }
+            },
+            scales: {
+                x: {
+                    beginAtZero: true,
+                    grid: { color: '#f1f5f9', drawBorder: false },
+                    ticks: { maxTicksLimit: 5, font: { size: 10 } },
+                    border: { display: false }
+                },
+                y: {
+                    grid: { display: false },
+                    ticks: { font: { size: 11, weight: '600' }, color: '#475569' }, // Slate 600
+                    border: { display: false }
+                }
+            }
+        }
     });
 </script>
 {% endblock %}

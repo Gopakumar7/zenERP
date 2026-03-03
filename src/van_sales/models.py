@@ -52,7 +52,7 @@ class VanStockTemplateLine(models.Model):
     template = models.ForeignKey(VanStockTemplate, on_delete=models.CASCADE, related_name='lines')
     product = models.ForeignKey(Product, on_delete=models.CASCADE)
     uom = models.ForeignKey('inventory.Uom', on_delete=models.SET_NULL, null=True, blank=True)
-    quantity = models.DecimalField(max_digits=10, decimal_places=2, default=1.0)
+    quantity = models.PositiveIntegerField(default=1)
     
     class Meta:
         unique_together = ('template', 'product')

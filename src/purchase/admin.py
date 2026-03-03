@@ -265,6 +265,7 @@ class PurchaseRequestLineInline(admin.TabularInline):
     min_num = 0
     fields = ('product', 'quantity', 'uom', 'price_unit', 'price_total')
     readonly_fields = ('price_total',)
+    autocomplete_fields = ('product',)
 
     def get_extra(self, request, obj=None, **kwargs):
         # Controlled by FormSet
@@ -319,7 +320,16 @@ class PurchaseRequestAdmin(admin.ModelAdmin):
     list_display = ('name', 'vendor', 'date_request', 'amount_total', 'state')
     inlines = [PurchaseRequestLineInline]
     readonly_fields = ('name', 'state', 'amount_total')
+    autocomplete_fields = ('vendor',)
     actions = ['action_post_request', 'action_pay_request']
+
+    class Media:
+        css = {'all': ('admin/css/autocomplete.css',)}
+        js = (
+            'admin/js/vendor/select2/select2.full.js',
+            'admin/js/jquery.init.js',
+            'admin/js/autocomplete.js',
+        )
 
     def get_changeform_initial_data(self, request):
         initial = super().get_changeform_initial_data(request)

@@ -20,7 +20,7 @@ def get_product_details(request, product_id):
     product = get_object_or_404(Product, pk=product_id)
     
     # Base data
-    price = product.standard_price
+    price = product.list_price
     uom_id = request.GET.get('uom_id') # Get requested UoM from query params
     
     # If a specific UoM is requested, convert the price
@@ -36,7 +36,7 @@ def get_product_details(request, product_id):
             # Example: Soda (Unit, ratio 1, price 10). Select Carton (ratio 8).
             # New Price = 10 * (8 / 1) = 80.
             if base_ratio > 0:
-                 price = (product.standard_price * (target_ratio / base_ratio))
+                 price = (product.list_price * (target_ratio / base_ratio))
         except (Uom.DoesNotExist, ValueError, TypeError):
             pass # Keep default price if error
 
@@ -205,16 +205,20 @@ class QuotationCreateView(CreateView):
         product_ids = request.POST.getlist('product_id[]')
         quantities = request.POST.getlist('quantity[]')
         prices = request.POST.getlist('price[]')
+        uom_ids = request.POST.getlist('uom[]')
         
         total = 0
         for i, pid in enumerate(product_ids):
             if pid:
                 qty = float(quantities[i])
                 price = float(prices[i])
+                uom_id = uom_ids[i] if i < len(uom_ids) and uom_ids[i] else None
+                
                 line = SaleOrderLine.objects.create(
                     order=order,
                     product_id=pid,
                     quantity=qty,
+                    uom_id=uom_id,
                     price_unit=price,
                     subtotal=qty*price
                 )

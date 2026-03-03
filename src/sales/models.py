@@ -39,10 +39,6 @@ class Customer(models.Model):
     credit_limit = models.DecimalField(max_digits=12, decimal_places=2, default=0.00)
     credit_days = models.IntegerField(default=0, help_text="Default Credit Days for this customer")
     
-    # Accounting Properties
-    property_account_receivable = models.ForeignKey('accounts.Account', on_delete=models.SET_NULL, null=True, blank=True, related_name='customer_receivable_set', help_text="Account for Customer Debt (Receivable)")
-    property_account_payable = models.ForeignKey('accounts.Account', on_delete=models.SET_NULL, null=True, blank=True, related_name='customer_payable_set', help_text="Account for Vendor Debt (Payable)")
-
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -207,7 +203,7 @@ class SaleOrderLine(models.Model):
     order = models.ForeignKey(SaleOrder, on_delete=models.CASCADE, related_name='lines')
     product = models.ForeignKey(Product, on_delete=models.CASCADE)
     description = models.CharField(max_length=255, blank=True)
-    quantity = models.DecimalField(max_digits=10, decimal_places=2, default=Decimal('1.0'))
+    quantity = models.PositiveIntegerField(default=1)
     uom = models.ForeignKey('inventory.Uom', on_delete=models.SET_NULL, null=True, blank=True)
     price_unit = models.DecimalField(max_digits=10, decimal_places=2, default=Decimal('0.0'))
     discount = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal('0.0'), verbose_name="Discount")
@@ -218,7 +214,7 @@ class SaleOrderLine(models.Model):
 
     def clean(self):
         from django.core.exceptions import ValidationError
-        if self.product:
+        if getattr(self, 'product_id', None):
             min_threshold = self.product.minimum_cost
             limit_msg = f"Minimum Cost ({min_threshold})"
             
@@ -257,6 +253,10 @@ class SaleOrderLine(models.Model):
                     raise ValidationError({'price_unit': f"Net Price (Inc. Tax: {price_inc_tax:.2f}) is below {limit_msg}"})
 
     def save(self, *args, **kwargs):
+        if not self.uom:
+            from inventory.models import Uom
+            self.uom, _ = Uom.objects.get_or_create(name='Unit')
+            
         self.subtotal = (self.quantity * self.price_unit) - self.discount
         # Compute Tax and Total
         tax_amount = Decimal('0.0')
@@ -279,7 +279,9 @@ class SaleOrderLine(models.Model):
         super().save(*args, **kwargs)
 
     def __str__(self):
-        return f"{self.product.name} ({self.quantity})"
+        if getattr(self, 'product_id', None):
+            return f"{self.product.name} ({self.quantity})"
+        return f"New Sale Order Line ({self.quantity})"
 
 class Invoice(models.Model):
     name = models.CharField(max_length=100, unique=True, default="New", editable=False, verbose_name="Invoice Number")
@@ -399,16 +401,13 @@ class Invoice(models.Model):
 
         # 1. Identification of Accounts
         receivable_acct = None
-        if self.customer:
-             receivable_acct = self.customer.property_account_receivable
         
-        if not receivable_acct:
-             # Fallback Lookup: Any Receivable Account (Standard Behavior for One-time customers)
-             from accounts.models import Account
-             receivable_acct = Account.objects.filter(account_type__type='receivable').first()
+        # Look up standard Receivable Account
+        from accounts.models import Account
+        receivable_acct = Account.objects.filter(account_type__type='receivable').first()
              
         if not receivable_acct:
-            raise ValueError(f"No Receivable Account found. Please configure a Customer Receivable Account or ensure a global Receivable account exists.")
+            raise ValueError(f"No Receivable Account found. Please ensure a global Receivable account exists.")
             
         # 2. Find Sales Journal
         # Credit Note might use a separate Refund Journal? Standard Odoo uses same Sales Journal (SCNJ).
@@ -572,7 +571,7 @@ class InvoiceLine(models.Model):
     invoice = models.ForeignKey(Invoice, on_delete=models.CASCADE, related_name='lines')
     product = models.ForeignKey(Product, on_delete=models.CASCADE)
     description = models.CharField(max_length=255, blank=True)
-    quantity = models.DecimalField(max_digits=10, decimal_places=2, default=Decimal('1.0'))
+    quantity = models.PositiveIntegerField(default=1)
     uom = models.ForeignKey('inventory.Uom', on_delete=models.SET_NULL, null=True, blank=True)
     price_unit = models.DecimalField(max_digits=10, decimal_places=2, default=Decimal('0.0'))
     discount = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal('0.0'), verbose_name="Discount")
@@ -614,7 +613,7 @@ class InvoiceLine(models.Model):
 
     def clean(self):
         from django.core.exceptions import ValidationError
-        if self.product:
+        if getattr(self, 'product_id', None):
             min_threshold = self.product.minimum_cost
             limit_msg = f"Minimum Cost ({min_threshold})"
             
@@ -647,10 +646,17 @@ class InvoiceLine(models.Model):
                     raise ValidationError({'price_unit': f"Price is less than minimum cost ({min_threshold:.2f})"})
 
     def save(self, *args, **kwargs):
+        if not self.uom:
+            from inventory.models import Uom
+            self.uom, _ = Uom.objects.get_or_create(name='Unit')
+            
         if not self.price_subtotal:
              self.price_subtotal = (self.quantity * self.price_unit) - self.discount
         self.subtotal = self.price_subtotal
         super().save(*args, **kwargs)
 
     def __str__(self):
-        return f"{self.product.name} ({self.quantity})"
+        if getattr(self, 'product_id', None):
+            return f"{self.product.name} ({self.quantity})"
+        return f"New Invoice Line ({self.quantity})"
+

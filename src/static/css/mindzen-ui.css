@@ -26,7 +26,7 @@
     --color-bg-header: rgba(255, 255, 255, 0.9);
 
     /* --- TYPOGRAPHY --- */
-    --font-stack: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+    --font-stack: 'Poppins', 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
     --font-size-h1: 22px;
     --font-size-h2: 18px;
     --font-size-body: 15px;
@@ -48,7 +48,7 @@ body {
     height: 100%;
     margin: 0;
     padding: 0;
-    font-family: var(--font-stack);
+    font-family: var(--font-stack) !important;
     font-size: var(--font-size-body);
     color: var(--color-text-main);
     background-color: var(--color-bg-page);
@@ -298,8 +298,8 @@ div.breadcrumbs {
     /* Space between columns */
     gap: 30px;
     /* Space between columns */
-    align-items: start;
-    /* Align to top so labels match even if one col has help text */
+    align-items: center;
+    /* Align vertically */
     padding: 12px 0 !important;
     border-bottom: 1px solid var(--color-bg-page) !important;
     width: 100%;
@@ -314,7 +314,7 @@ div.breadcrumbs {
     align-items: center;
     /* Vertically center label and input */
     align-content: start;
-    width: auto !important;
+    width: 100% !important;
     min-width: 0;
     margin-right: 0 !important;
     column-gap: 30px;
@@ -327,10 +327,10 @@ div.breadcrumbs {
     grid-column: 1 / -1;
 }
 
-/* Readonly / Non-Input Field Wrappers */
+/* Readonly / Non-Input Field Wrappers (Exclude Datetime to prevent mangling) */
 .form-row>div:not(.field-box),
 .form-row .readonly,
-.form-row p {
+.form-row p:not(.datetime) {
     display: flex;
     align-items: center;
     width: 100%;
@@ -345,6 +345,94 @@ div.breadcrumbs {
     white-space: nowrap;
     /* Prevent wrapping (e.g. Dates) */
 }
+
+/* Specific Fix for AdminSplitDateTime Widget (One-line, icons only) */
+.form-row p.datetime {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    flex-wrap: nowrap !important;
+    gap: 8px !important;
+    /* Tighter gap */
+    grid-column: 2;
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    visibility: hidden !important;
+    /* Hides bare text "Date:", "Time:", "|" */
+    white-space: nowrap !important;
+}
+
+/* Ensure inputs and shortcuts are visible and properly styled */
+.form-row p.datetime input,
+.form-row p.datetime .datetimeshortcuts {
+    visibility: visible !important;
+}
+
+.form-row p.datetime input {
+    width: 155px !important;
+    /* Slightly smaller to fit better */
+    display: inline-block !important;
+    height: 40px !important;
+    padding: 8px 12px !important;
+    font-size: 15px !important;
+    color: var(--color-text-main) !important;
+    border: 1px solid var(--color-border) !important;
+    border-radius: 10px !important;
+    /* Slightly tighter radius */
+    margin: 0 !important;
+    flex-shrink: 0;
+}
+
+.form-row p.datetime br {
+    display: none !important;
+}
+
+/* Shortcuts Container */
+.form-row p.datetime .datetimeshortcuts {
+    display: inline-flex !important;
+    align-items: center;
+    gap: 0;
+    margin-right: 12px;
+    margin-left: -4px;
+    /* Move icons closer to their respective inputs */
+}
+
+/* Hide specifically the "Today" and "Now" text links */
+.form-row p.datetime .datetimeshortcuts a:not([id*="calendarlink"]):not([id*="clocklink"]) {
+    display: none !important;
+}
+
+/* Style the remaining Icon Links (Calendar/Clock) */
+.form-row p.datetime .datetimeshortcuts a[id*="calendarlink"],
+.form-row p.datetime .datetimeshortcuts a[id*="clocklink"] {
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    background: #f8f9fa;
+    border: 1px solid #e9ecef;
+    transition: all 0.2s ease;
+}
+
+.form-row p.datetime .datetimeshortcuts a:hover {
+    background: #fff;
+    border-color: var(--color-primary);
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+    transform: translateY(-1px);
+}
+
+/* Ensure icons are visible and sized */
+.form-row p.datetime .datetimeshortcuts a[id*="calendarlink"] img,
+.form-row p.datetime .datetimeshortcuts a[id*="clocklink"] img {
+    display: inline-block !important;
+    width: 18px !important;
+    height: 18px !important;
+    filter: sepia(100%) hue-rotate(190deg) saturate(500%) brightness(0.8);
+}
+
 
 /* Labels - Grid Item 1 */
 .form-row label {
@@ -377,17 +465,17 @@ div.breadcrumbs {
 /* Related Widget Wrapper (Select + Icons) - Wrap icons to next line */
 .related-widget-wrapper {
     display: flex !important;
-    flex-wrap: wrap !important;
+    flex-wrap: nowrap !important;
     align-items: center;
-    width: 100% !important;
+    width: auto !important;
     grid-column: 2;
 }
 
 .related-widget-wrapper .select2-container,
 .related-widget-wrapper select {
-    flex: 0 0 100% !important;
-    /* Force full width line */
-    width: 100% !important;
+    flex: 1 !important;
+    /* Fill remaining space next to label */
+    width: auto !important;
     max-width: 600px;
     margin-bottom: 5px;
     /* Space before icons */

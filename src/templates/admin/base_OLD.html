@@ -1,0 +1,149 @@
+{% load i18n static %}
+<!DOCTYPE html>
+{% get_current_language as LANGUAGE_CODE %}{% get_current_language_bidi as LANGUAGE_BIDI %}
+<html lang="{{ LANGUAGE_CODE|default:" en-us" }}" dir="{{ LANGUAGE_BIDI|yesno:" rtl,ltr" }}">
+
+<head>
+    <title>{% block title %}{% endblock %}</title>
+    <link rel="stylesheet" href="{% block stylesheet %}{% static " admin/css/base.css" %}?v=DEBUG{% endblock %}">
+    {% block dark_mode_vars %}
+    <link rel="stylesheet" href="{% static " admin/css/dark_mode.css" %}?v=DEBUG">
+    {% endblock %}
+    {% if not is_popup and is_nav_sidebar_enabled %}
+    <link rel="stylesheet" href="{% static " admin/css/nav_sidebar.css" %}?v=DEBUG">
+    <script src="{% static " admin/js/nav_sidebar.js" %}" defer></script>
+    {% endif %}
+    {% block extrastyle %}{% endblock %}
+    {% if LANGUAGE_BIDI %}
+    <link rel="stylesheet" href="{% block stylesheet_rtl %}{% static " admin/css/rtl.css" %}{% endblock %}">
+    {% endif %}
+    {% block extrahead %}
+    <script src="{% static 'admin/js/vendor/jquery/jquery.min.js' %}"></script>
+    <script src="{% static 'admin/js/jquery.init.js' %}"></script>
+    <script src="{% url 'admin:jsi18n' %}"></script>
+    <script src="{% static 'admin/js/core.js' %}"></script>
+    <!-- Tailwind CSS for custom navbar -->
+    <link href="/static/css/tailwind.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" />
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <!-- MindZen UI Framework -->
+    <link href="{% static 'css/mz-theme.css' %}?v=1.4" rel="stylesheet">
+    <link href="{% static 'css/mindzen-ui.css' %}?v=1.4" rel="stylesheet">
+    <link href="{% static 'css/admin_sidebar_fix.css' %}" rel="stylesheet">
+    <style>
+        /* CRITICAL OVERRIDES - INLINED FOR DEBUGGING */
+        .mz-sidebar {
+            /* Right to Left Blue Gradient: Stronger Blue (Right) -> White (Left) */
+            background: linear-gradient(to left, rgba(180, 215, 255, 0.95), rgba(255, 255, 255, 0.9)) !important;
+            backdrop-filter: blur(30px) !important;
+            border: 1px solid rgba(255, 255, 255, 0.8) !important;
+            border-radius: 30px !important;
+            margin: 20px !important;
+            box-shadow: 0 10px 40px -10px rgba(31, 38, 135, 0.25) !important;
+        }
+
+        .mz-sidebar-link-active {
+            background: linear-gradient(to left, #5c6cff, #8ea6ff) !important;
+            /* Right-to-left match */
+            color: white !important;
+            font-weight: 700 !important;
+            box-shadow: 0 4px 15px rgba(92, 108, 255, 0.4) !important;
+            border-radius: 16px !important;
+            margin: 0 10px !important;
+        }
+
+        body {
+            /* font-family: 'Plus Jakarta Sans', sans-serif !important; REMOVED to allow overrides */
+        }
+    </style>
+    {% endblock %}
+    {% block responsive %}
+    <meta name="viewport" content="user-scalable=no, width=device-width, initial-scale=1.0, maximum-scale=1.0">
+    <link rel="stylesheet" href="{% static " admin/css/responsive.css" %}">
+    {% if LANGUAGE_BIDI %}
+    <link rel="stylesheet" href="{% static " admin/css/responsive_rtl.css" %}">
+    {% endif %}
+    {% endblock %}
+    {% block blockbots %}
+    {% if not is_popup and is_nav_sidebar_enabled and user.is_authenticated %}
+    <aside class="w-[320px] flex-shrink-0 z-20 h-full relative transition-all duration-300">
+        {% block nav-sidebar %}
+        {% include 'admin/nav_sidebar.html' %}
+        {% endblock %}
+    </aside>
+    {% endif %}
+
+    <!-- 2. MAIN CONTENT WRAPPER (Right Side) -->
+    <div class="flex-1 flex flex-col min-w-0 overflow-hidden relative">
+
+        <!-- HEADER (Top Bar) - Only for Authenticated Users -->
+        {% if not is_popup and user.is_authenticated %}
+        <header class="flex-shrink-0">
+            {% block header %}
+            {% include "includes/navbar.html" %}
+            {% endblock %}
+        </header>
+        {% endif %}
+
+        <!-- SCROLLABLE CONTENT AREA -->
+        <main
+            class="flex-1 overflow-y-auto focus:outline-none px-6 py-2 md:px-8 md:py-4 {% if not user.is_authenticated %}flex items-center justify-center bg-gray-100{% endif %}"
+            id="main">
+
+            <!-- Breadcrumbs & Messages -->
+            <div class="max-w-7xl mx-auto">
+                {% if not is_popup %}
+                {% block breadcrumbs %}
+                <div class="breadcrumbs mb-1 text-sm text-gray-500">
+                    <a href="{% url 'admin:index' %}" class="hover:text-indigo-600 transition-colors">Home</a>
+                    {% if title %} <span class="mx-2">/</span> {{ title }}{% endif %}
+                </div>
+                {% endblock %}
+                {% endif %}
+
+                {% block messages %}
+                {% if messages %}
+                <ul class="messagelist space-y-2 mb-6">
+                    {% for message in messages %}
+                    <li{% if message.tags %} class="{{ message.tags }} p-4 rounded-lg" {% endif %}>
+                        {{ message|capfirst }}
+                        </li>
+                        {% endfor %}
+                </ul>
+                {% endif %}
+                {% endblock %}
+
+                <!-- Page Title -->
+                {% block pretitle %}{% endblock %}
+                {% block content_title %}
+                {% if title %}
+                <h1 class="text-3xl font-bold text-gray-800 mb-2">{{ title }}</h1>
+                {% endif %}
+                {% endblock %}
+
+                <!-- Actual Content -->
+                <div id="content" style="padding: 0 !important; width: 100%; min-height: 200px; display: block;">
+                    {% block content %}
+                    {% block object-tools %}{% endblock %}
+                    {{ content }}
+                    {% endblock %}
+                    {% block sidebar %}{% endblock %}
+                    <br class="clear">
+                </div>
+
+            </div>
+        </main>
+
+        {% block footer %}
+        <!-- Footer removed/hidden in modern layout usually, or kept minimal -->
+        <div id="footer"></div>
+        {% endblock %}
+    </div>
+
+    </div>
+    <!-- END Layout Wrapper -->
+
+    </body>
+
+</html>
