@@ -10,7 +10,10 @@ class PurchaseOrderLineInline(admin.TabularInline):
     model = PurchaseOrderLine
     template = 'admin/edit_inline/erp_tabular.html'
     extra = 0
-    min_num = 0
+    min_num = 1
+    fields = ('product', 'quantity', 'uom', 'price_unit', 'subtotal')
+    readonly_fields = ('subtotal',)
+    autocomplete_fields = ('product',)
 
     def has_add_permission(self, request, obj):
         if obj and obj.state != 'draft': return False
@@ -58,7 +61,8 @@ class PurchaseOrderAdmin(admin.ModelAdmin):
     change_form_template = 'admin/purchase/purchaseorder/change_form.html'
 
     class Media:
-        js = ('purchase/js/purchase_order_admin.js',)
+        css = {'all': ('purchase/css/purchase_admin_v2.css',)}
+        js = ('purchase/js/purchase_order_admin_v2.js',)
 
     def get_urls(self):
         from django.urls import path
@@ -262,7 +266,7 @@ class PurchaseRequestLineInline(admin.TabularInline):
     model = PurchaseRequestLine
     template = 'admin/edit_inline/erp_tabular.html'
     extra = 0
-    min_num = 0
+    min_num = 1
     fields = ('product', 'quantity', 'uom', 'price_unit', 'price_total')
     readonly_fields = ('price_total',)
     autocomplete_fields = ('product',)
@@ -324,11 +328,12 @@ class PurchaseRequestAdmin(admin.ModelAdmin):
     actions = ['action_post_request', 'action_pay_request']
 
     class Media:
-        css = {'all': ('admin/css/autocomplete.css',)}
+        css = {'all': ('admin/css/autocomplete.css', 'purchase/css/purchase_admin_v2.css')}
         js = (
             'admin/js/vendor/select2/select2.full.js',
             'admin/js/jquery.init.js',
             'admin/js/autocomplete.js',
+            'purchase/js/purchase_order_admin_v2.js'
         )
 
     def get_changeform_initial_data(self, request):

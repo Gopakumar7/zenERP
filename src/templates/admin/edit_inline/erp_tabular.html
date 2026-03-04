@@ -120,6 +120,25 @@
             $('.add-row a').click(function () {
                 setTimeout(alternatingRows, 50); // delay to allow insertion
             });
+
+            // --- Select2 Width Fix for extra=0 tables ---
+            // When the first row is added to an empty table, Select2 often calculates width as 0px.
+            // This forces it to 100% when a new row is explicitly added.
+            document.addEventListener('formset:added', function (event) {
+                var $targetRow = $(event.target);
+                setTimeout(function () {
+                    if ($targetRow.find('.admin-autocomplete').length && typeof $.fn.djangoAdminSelect2 === 'function') {
+                        $targetRow.find('.admin-autocomplete').each(function () {
+                            var $el = $(this);
+                            // Always force re-init with 100% width on dynamically added rows
+                            // because the browser hasn't calculated table cell widths yet.
+                            try { $el.select2('destroy'); } catch (e) { }
+                            $el.djangoAdminSelect2({ width: '100%' });
+                        });
+                    }
+                }, 250); // Set delay to ensure Django has initialized the container first
+            });
+            // --------------------------------------------
         });
     })(django.jQuery);
 </script>

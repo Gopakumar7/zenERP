@@ -3,7 +3,7 @@ import requests
 from pathlib import Path
 
 # Define paths
-BASE_DIR = Path(__file__).resolve().parent / "mindzen_erp"
+BASE_DIR = Path(__file__).resolve().parent
 STATIC_DIR = BASE_DIR / "static"
 JS_DIR = STATIC_DIR / "js"
 CSS_DIR = STATIC_DIR / "css"
@@ -61,10 +61,10 @@ def download_file(url, path, name):
         response.raise_for_status()
         with open(path, "wb") as f:
             f.write(response.content)
-        print(f"✅ Saved to {path}")
+        print(f"Saved to {path}")
         return True
     except Exception as e:
-        print(f"❌ Failed to download {name}: {e}")
+        print(f"Failed to download {name}: {e}")
         return False
 
 def main():
