@@ -289,36 +289,45 @@ div.breadcrumbs {
     text-transform: none !important;
 }
 
-/* Form Rows - Grid Layout for Strict Alignment */
+/* Form Rows - Grouped items side by side */
 .form-row {
-    display: grid !important;
-    grid-template-columns: repeat(2, 1fr);
-    /* Two equal columns */
-    gap: 30px;
-    /* Space between columns */
-    gap: 30px;
-    /* Space between columns */
-    align-items: center;
-    /* Align vertically */
+    display: block !important;
     padding: 12px 0 !important;
     border-bottom: 1px solid var(--color-bg-page) !important;
     width: 100%;
 }
 
-/* Field Box - The Grid Item (Inner Grid) */
-.form-row .field-box,
 .form-row>div:not(.field-box) {
+    display: flex !important;
+    flex-wrap: wrap;
+    gap: 30px;
+    width: 100%;
+}
+
+/* Unified Field Box Styling (for both single and grouped) */
+.form-row .field-box,
+.form-row .fieldBox,
+.form-row>div>div[class*="field-"] {
     display: grid !important;
-    grid-template-columns: 200px 1fr;
-    /* The alignment magic */
-    align-items: center;
-    /* Vertically center label and input */
-    align-content: start;
+    grid-template-columns: 200px 1fr !important;
+    align-items: center !important;
+    column-gap: 20px !important;
+    min-width: 400px;
+    flex: 1 1 45%;
+}
+
+/* Ensure the wrapping div of grouped fields is a flex container */
+.form-row>div {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 20px !important;
     width: 100% !important;
-    min-width: 0;
-    margin-right: 0 !important;
-    column-gap: 30px;
-    /* Move inputs right (separation from label) */
+}
+
+/* Specific fix for labels inside field boxes */
+.form-row label {
+    width: 200px !important;
+    margin: 0 !important;
 }
 
 /* Spanning for single fields (like Phone, Notes) */
@@ -984,8 +993,7 @@ p.paginator {
     height: 14px;
 }
 
-/* Hide clutter icons */
-.erp-tabular .view-related,
+/* Hide clutter icons - Selective hiding */
 .erp-tabular .history-related,
 .erp-tabular .delete-related {
     display: none !important;

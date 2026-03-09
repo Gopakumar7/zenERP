@@ -50,35 +50,39 @@ table.erp-tabular td {
     max-width: none !important;
 }
 
-/* --- v8.4 Calibrated Column Widths --- */
+/* --- v8.12 Final Calibrated Layout (1180px Target) --- */
 table.erp-tabular .column-product,
 table.erp-tabular .field-product {
-    width: 250px;
+    width: 180px;
 }
 
 table.erp-tabular .column-quantity,
 table.erp-tabular .field-quantity {
-    width: 80px;
+    width: 100px;
+    /* Increased to fix overlap */
 }
 
 table.erp-tabular .column-uom,
 table.erp-tabular .field-uom {
-    width: 100px;
+    width: 110px;
 }
 
 table.erp-tabular .column-price_unit,
 table.erp-tabular .field-price_unit {
-    width: 110px;
+    width: 150px;
 }
 
 table.erp-tabular .column-discount,
 table.erp-tabular .field-discount {
-    width: 100px;
+    width: 80px;
 }
 
+table.erp-tabular .column-tax,
+table.erp-tabular .field-tax,
 table.erp-tabular .column-taxes,
 table.erp-tabular .field-taxes {
-    width: 140px;
+    width: 150px;
+    /* Increased for readonly text visibility */
 }
 
 table.erp-tabular .column-price_tax,
@@ -93,24 +97,96 @@ table.erp-tabular .column-price_subtotal,
 table.erp-tabular .field-price_subtotal,
 table.erp-tabular .column-subtotal,
 table.erp-tabular .field-subtotal {
-    width: 140px;
+    width: 110px;
     text-align: right;
 }
 
 table.erp-tabular .column-price_total,
 table.erp-tabular .field-price_total {
-    width: 140px;
+    width: 160px;
     text-align: right;
-    padding-right: 15px;
 }
 
+/* Tightened Inter-field Spacing */
+table.erp-tabular td,
+table.erp-tabular th {
+    padding-left: 6px !important;
+    padding-right: 6px !important;
+}
+
+/* CRITICAL: Prevent elements from overlapping adjacent cells */
+table.erp-tabular td input,
+table.erp-tabular td select,
+table.erp-tabular td .select2-container,
+table.erp-tabular td .related-widget-wrapper,
+table.erp-tabular td p,
+table.erp-tabular td a:not(.v83-icon-btn):not(.inline-deletelink) {
+    width: 100% !important;
+    box-sizing: border-box !important;
+    max-width: 100% !important;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: inline-block;
+    vertical-align: middle;
+}
+
+table.erp-tabular td p {
+    margin: 0 !important;
+    padding: 4px 0 !important;
+}
+
+table.erp-tabular td .select2-container .select2-selection {
+    width: 100% !important;
+    box-sizing: border-box !important;
+}
+
+/* Readonly Vertical Alignment Fix */
+.v83-unified-wrapper {
+    min-height: 32px;
+}
+
+/* Restore permission-based icons */
+.erp-tabular .field-uom .related-widget-wrapper-link,
+.erp-tabular .field-tax .related-widget-wrapper-link,
+.erp-tabular .field-taxes .related-widget-wrapper-link {
+    display: inline-block !important;
+    /* Allow based on permission */
+}
+
+/* Professional Delete Column & Cross Icon */
 table.erp-tabular .column-delete,
 table.erp-tabular .field-delete,
 table.erp-tabular td.delete,
 table.erp-tabular th.delete {
-    width: 60px;
-    text-align: center;
+    width: 60px !important;
+    text-align: center !important;
     vertical-align: middle !important;
+    padding: 12px 2px !important;
+}
+
+td.delete a.inline-deletelink {
+    color: #dc3545 !important;
+    font-size: 1.2em !important;
+    text-decoration: none !important;
+    transition: transform 0.1s;
+    display: inline-block;
+}
+
+td.delete a.inline-deletelink:hover {
+    transform: scale(1.3);
+}
+
+table.erp-tabular th.delete {
+    background: #fff5f5 !important;
+    /* Subtle red hint for delete */
+    color: #c53030 !important;
+    font-size: 0.75em !important;
+}
+
+table.erp-tabular td.delete input[type="checkbox"] {
+    transform: scale(1.2);
+    cursor: pointer;
+    margin: 0 !important;
 }
 
 table.erp-tabular .inline-deletelink,
@@ -163,14 +239,39 @@ table.erp-tabular .errorlist li {
     display: block !important;
 }
 
+/* --- Sibling-Safe Unified Wrapper (v8.5) --- */
+.related-widget-wrapper.v83-unified-wrapper {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    gap: 12px !important;
+    width: 100% !important;
+}
+
+.related-widget-wrapper.v83-unified-wrapper>select,
+.related-widget-wrapper.v83-unified-wrapper>.select2-container {
+    width: 100% !important;
+    margin-bottom: 8px !important;
+    flex: 0 0 100% !important;
+}
+
+.related-widget-wrapper.v83-unified-wrapper>.related-widget-wrapper-link,
+.related-widget-wrapper.v83-unified-wrapper>.v83-icon-btn {
+    display: flex !important;
+    margin: 0 !important;
+}
+
 /* Line 2: The Unified Icon Bar */
 .v83-icon-bar {
     display: flex !important;
-    align-items: center;
-    gap: 12px;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    gap: 10px !important;
     min-height: 18px;
     width: 100%;
     clear: both;
+    margin-top: 4px;
 }
 
 /* Icon Buttons */

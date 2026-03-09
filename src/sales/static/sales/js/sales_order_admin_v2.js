@@ -7,17 +7,28 @@ console.log("%c SALES ADMIN JS v8.4 - SYNC & ALIGNMENT ACTIVE ", "background: #1
 
     const currencySymbol = (window.MINDZEN_CONFIG && window.MINDZEN_CONFIG.currencySymbol) || '$';
 
+    let scanTimeout;
+    function debouncedScan() {
+        clearTimeout(scanTimeout);
+        scanTimeout = setTimeout(scanAndRepair, 50);
+    }
+
     jq(document).ready(function () {
-        console.log("v8.4: Initializing Sync Guard...");
+        console.log("v8.5: Initializing Sync Guard (Loop-Safe)...");
 
-        scanAndRepair();
-        setInterval(scanAndRepair, 500);
+        debouncedScan();
 
-        const observer = new MutationObserver(scanAndRepair);
+        // Use MutationObserver for dynamic changes (add/remove rows)
+        // CRITICAL: only watch childList to avoid infinite loops from attribute changes
+        const observer = new MutationObserver((mutations) => {
+            const hasSignificantChange = mutations.some(m => m.addedNodes.length > 0 || m.removedNodes.length > 0);
+            if (hasSignificantChange) debouncedScan();
+        });
+
         const inlineWrapper = document.querySelector('.inline-group');
-        if (inlineWrapper) observer.observe(inlineWrapper, { childList: true, subtree: true, attributes: true });
+        if (inlineWrapper) observer.observe(inlineWrapper, { childList: true, subtree: true });
 
-        jq(document).on('formset:added', scanAndRepair);
+        jq(document).on('formset:added', debouncedScan);
     });
 
     function scanAndRepair() {
@@ -58,38 +69,48 @@ console.log("%c SALES ADMIN JS v8.4 - SYNC & ALIGNMENT ACTIVE ", "background: #1
             });
         }
 
-        // 2. PRECISION TWO-STORY STACK (v8.4)
-        $row.find('.field-product, .field-taxes').each(function () {
+        // 2. PRECISION STACK & PERMISSION ICONS (v8.20 - Robust Readonly Support)
+        $row.find('td').each(function () {
             const $cell = jq(this);
+            const $wrapper = $cell.find('.related-widget-wrapper');
+            const isReadonly = $cell.find('p, .readonly, a').length > 0 && !$cell.find('select, input').length;
+            const targetWrapper = $wrapper.length ? $wrapper : $cell;
 
-            // Clean legacy strip versions
-            $cell.find('.v81-icon-strip, .v82-icon-strip, .v81-icon-btn, .v82-icon-btn, .v80-icon-btn').remove();
+            // Replace "Remove" text in delete column with a cross icon
+            if ($cell.hasClass('delete')) {
+                const $removeLink = $cell.find('.inline-deletelink');
+                if ($removeLink.length && $removeLink.text().toLowerCase().includes('remove')) {
+                    $removeLink.html('<i class="fas fa-times"></i>').attr('title', 'Remove');
+                }
+            }
 
-            if ($cell.find('.v83-icon-bar').length === 0) {
-                const isProduct = $cell.hasClass('field-product');
+            // Clean legacy versions but SPARE the current valid icon bar
+            const $currentBar = targetWrapper.find('.v83-icon-bar');
+            $cell.find('.v83-icon-strip, .v81-icon-btn, .v82-icon-btn, .v80-icon-btn, .v83-icon-bar')
+                .not($currentBar).remove();
 
-                // A. Wrap everything that isn't the bar into an input box
-                if ($cell.find('.v83-input-box').length === 0) {
-                    const $children = $cell.contents().filter(function () {
-                        return this.nodeType === 1 || (this.nodeType === 3 && jq.trim(this.textContent) !== "");
-                    });
-                    $cell.prepend('<div class="v83-input-box"></div>');
-                    $cell.find('.v83-input-box').append($children);
+            if ($wrapper.length || isReadonly) {
+                if (!targetWrapper.hasClass('v83-unified-wrapper')) {
+                    targetWrapper.addClass('v83-unified-wrapper');
                 }
 
-                // B. Inject the Bar
-                $cell.append('<div class="v83-icon-bar"></div>');
-                const $bar = $cell.find('.v83-icon-bar');
+                // A. Style Native Icons (Add, Change, Delete, View)
+                const $djangoIcons = targetWrapper.find('.related-widget-wrapper-link');
+                $djangoIcons.each(function () {
+                    const $link = jq(this);
+                    if ($link.hasClass('add-related')) $link.html('<i class="fas fa-plus" style="color: #28a745; font-size: 0.9em; opacity: 0.8;"></i>');
+                    else if ($link.hasClass('change-related')) $link.html('<i class="fas fa-pencil-alt" style="color: #ffc107; font-size: 0.9em; opacity: 0.8;"></i>');
+                    else if ($link.hasClass('delete-related')) $link.html('<i class="fas fa-trash" style="color: #dc3545; font-size: 0.9em; opacity: 0.8;"></i>');
+                    else if ($link.hasClass('view-related')) $link.html('<i class="fas fa-eye" style="color: #17a2b8; font-size: 0.9em; opacity: 0.8;"></i>');
+                });
 
-                // C. Extract Django Icons
-                const $djangoIcons = $cell.find('.related-widget-wrapper-link');
-                if ($djangoIcons.length) $bar.append($djangoIcons);
-
-                // D. Injected Tools (Product Only)
-                if (isProduct) {
-                    $bar.append(`
-                        <span class="v83-icon-btn stock-icon" title="Check Stock"><i class="fas fa-boxes fa-lg"></i></span>
-                        <span class="v83-icon-btn history-icon" title="Price History"><i class="fas fa-clock-rotate-left fa-lg"></i></span>
+                // B. Inject Custom Tools (Product Only) - Reinject if missing
+                if ($cell.hasClass('field-product') && targetWrapper.find('.v83-icon-bar').length === 0) {
+                    targetWrapper.append(`
+                        <div class="v83-icon-bar">
+                            <span class="v83-icon-btn stock-icon" title="Check Stock"><i class="fas fa-boxes" style="font-size: 0.9em; opacity: 0.8;"></i></span>
+                            <span class="v83-icon-btn history-icon" title="Price History"><i class="fas fa-clock-rotate-left" style="font-size: 0.9em; opacity: 0.8;"></i></span>
+                        </div>
                     `);
                     updateIcons($row);
                 }
@@ -186,7 +207,11 @@ console.log("%c SALES ADMIN JS v8.4 - SYNC & ALIGNMENT ACTIVE ", "background: #1
                 if (data.valid_uoms) data.valid_uoms.forEach(u => uom.append(new Option(u.name, u.id)));
                 if (data.uom_id) uom.val(data.uom_id);
             }
-            fetchPrice($row);
+
+            // Set price directly and recalculate to save a second network call
+            $row.find('input[name*="price_unit"]').val(data.price);
+            calculateRowTotal($row);
+
             updateIcons($row);
         });
     }
@@ -343,37 +368,66 @@ console.log("%c SALES ADMIN JS v8.4 - SYNC & ALIGNMENT ACTIVE ", "background: #1
     }
 
     function updateIcons($row) {
-        const pid = $row.find('select[name*="product"]').val(), s = $row.find('.stock-icon'), h = $row.find('.history-icon');
-        if (!pid) { s.css('color', '#ccc'); h.css('color', '#ccc'); return; }
+        let pid = $row.find('select[name*="product"]').val();
+
+        // Readonly Product ID Extraction (e.g., from /admin/.../product/123/ change link)
+        if (!pid) {
+            const $link = $row.find('.field-product a');
+            if ($link.length) {
+                const href = $link.attr('href') || "";
+                const matches = href.match(/\/(\d+)\/change\//) || href.match(/\/(\d+)\/$/);
+                if (matches) pid = matches[1];
+            }
+        }
+
+        const s = $row.find('.stock-icon'), h = $row.find('.history-icon');
+        if (!pid) { s.css('color', '#ccc').off('click'); h.css('color', '#ccc').off('click'); return; }
 
         fetch(`/sales/api/stock_check/${pid}/`).then(r => r.json()).then(data => {
             const qty = parseFloat(data.net);
             let c = '#adb5bd'; // Net 0 = Grey
-
             if (qty > 0) {
-                // Green: 120 hue. Saturation 60-100. Lightness 50-25 (Darker = More Intense).
-                // Cap effect at qty=50
                 const f = Math.min(qty, 50) / 50;
                 c = `hsl(120, ${60 + (40 * f)}%, ${45 - (20 * f)}%)`;
             } else if (qty < 0) {
-                // Red: 0 hue. Saturation 70-100. Lightness 55-30.
-                // Cap at qty=20
                 const f = Math.min(Math.abs(qty), 20) / 20;
                 c = `hsl(0, ${70 + (30 * f)}%, ${55 - (25 * f)}%)`;
             }
-            s.css('color', c).data('stock-data', data);
+            s.css({ 'color': c, 'cursor': 'pointer', 'opacity': '1' }).data('stock-data', data).off('click').on('click', function () {
+                showModal('Stock Check: ' + data.name, `Available: ${data.available}\nNet: ${data.net}\n\nLocations:\n${data.locations.map(l => `- ${l.location__name}: ${l.quantity}`).join('\n')}`);
+            });
         });
 
-        const cid = jq('#id_customer').val();
+        let cid = jq('#id_customer').val();
+        // Readonly Customer ID Extraction
+        if (!cid) {
+            const $cLink = jq('.field-customer a');
+            if ($cLink.length) {
+                const cHref = $cLink.attr('href') || "";
+                const cMatches = cHref.match(/\/(\d+)\/change\//) || cHref.match(/\/(\d+)\/$/);
+                if (cMatches) cid = cMatches[1];
+            }
+        }
+
         if (cid) {
-            h.css('color', '#417690').off('click').on('click', () => {
+            h.css({ 'color': '#17a2b8', 'cursor': 'pointer', 'opacity': '1' }).off('click').on('click', () => {
                 fetch(`/sales/api/price_history/${cid}/${pid}/`).then(r => r.json()).then(d => {
+                    const pName = $row.find('select[name*="product"] option:selected').text() || $row.find('.field-product').text().trim();
                     const logs = d.history.map(x => `${x.date}: ${x.price} ${currencySymbol} (Qty: ${x.qty})`).join('\n');
-                    showModal('Price History', `${$row.find('select[name*="product"] option:selected').text()}\n------------------\n${logs || "No previous sales found."}`);
+                    showModal('Price History', `${pName}\n------------------\n${logs || "No previous sales found."}`);
                 });
             });
+        } else {
+            h.css({ 'color': '#adb5bd', 'cursor': 'not-allowed', 'opacity': '0.5' }).off('click');
         }
     }
+
+    // Refresh icons when customer changes
+    jq(document).on('change', '#id_customer', function () {
+        jq('.field-product').closest('tr').each(function () {
+            updateIcons(jq(this));
+        });
+    });
 
     function addCurrencyPrefix() {
         jq('input[name*="price_unit"], input[name*="subtotal"], input[name*="price_subtotal"], input[name*="price_total"], #id_amount_total').each(function () {

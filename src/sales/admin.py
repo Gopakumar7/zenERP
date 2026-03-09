@@ -273,12 +273,11 @@ class InvoiceAdmin(admin.ModelAdmin):
     fieldsets = (
         (None, {
             'fields': (
-                'name',
+                ('name', 'state'),
                 ('customer', 'customer_name'),
-                'customer_phone',
+                ('customer_phone', 'type'),
                 ('date_invoice', 'date_due'),
                 ('payment_method', 'payment_terms'),
-                ('type', 'state'),
                 'amount_total'
             )
         }),
