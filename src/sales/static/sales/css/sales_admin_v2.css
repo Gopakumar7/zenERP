@@ -114,13 +114,13 @@ table.erp-tabular th {
     padding-right: 6px !important;
 }
 
-/* CRITICAL: Prevent elements from overlapping adjacent cells */
-table.erp-tabular td input,
+/* CRITICAL: Prevent only primary inputs from overlapping; icons should be narrow */
+table.erp-tabular td input:not([type="checkbox"]),
 table.erp-tabular td select,
 table.erp-tabular td .select2-container,
-table.erp-tabular td .related-widget-wrapper,
-table.erp-tabular td p,
-table.erp-tabular td a:not(.v83-icon-btn):not(.inline-deletelink) {
+table.erp-tabular td .related-widget-wrapper>select,
+table.erp-tabular td p:not(.v83-icon-btn),
+table.erp-tabular td a:not(.v83-icon-btn):not(.inline-deletelink):not(.related-widget-wrapper-link) {
     width: 100% !important;
     box-sizing: border-box !important;
     max-width: 100% !important;
@@ -128,6 +128,14 @@ table.erp-tabular td a:not(.v83-icon-btn):not(.inline-deletelink) {
     text-overflow: ellipsis;
     display: inline-block;
     vertical-align: middle;
+}
+
+/* Icons stay narrow and inline */
+.related-widget-wrapper-link,
+.v83-icon-btn {
+    width: auto !important;
+    flex: 0 0 auto !important;
+    display: inline-flex !important;
 }
 
 table.erp-tabular td p {

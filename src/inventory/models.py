@@ -64,6 +64,31 @@ class Uom(models.Model):
             return f"{self.name} ({self.category.name})"
         return self.name
 
+def _get_default_income_account():
+    from core.models import CompanyConfiguration
+    try: return CompanyConfiguration.get_solo().default_account_income_id
+    except Exception: return None
+
+def _get_default_expense_account():
+    from core.models import CompanyConfiguration
+    try: return CompanyConfiguration.get_solo().default_account_expense_id
+    except Exception: return None
+
+def _get_default_stock_account():
+    from core.models import CompanyConfiguration
+    try: return CompanyConfiguration.get_solo().default_account_stock_id
+    except Exception: return None
+
+def _get_default_stock_in_account():
+    from core.models import CompanyConfiguration
+    try: return CompanyConfiguration.get_solo().default_account_stock_in_id
+    except Exception: return None
+
+def _get_default_stock_out_account():
+    from core.models import CompanyConfiguration
+    try: return CompanyConfiguration.get_solo().default_account_stock_out_id
+    except Exception: return None
+
 class Product(models.Model):
     name = models.CharField(max_length=255, unique=True, db_index=True)
     description = models.TextField(blank=True, null=True)
@@ -89,13 +114,13 @@ class Product(models.Model):
     hsn_code = models.CharField(max_length=20, blank=True, help_text="Harmonized System Code")
     taxes = models.ManyToManyField('accounts.Tax', blank=True, limit_choices_to={'type_tax_use': 'sale'}, verbose_name="Customer Taxes")
     
-    property_account_income = models.ForeignKey('accounts.Account', on_delete=models.SET_NULL, null=True, blank=True, related_name='product_income_set', help_text="Account for Sales Revenue")
-    property_account_expense = models.ForeignKey('accounts.Account', on_delete=models.SET_NULL, null=True, blank=True, related_name='product_expense_set', help_text="Account for Cost of Goods Sold")
+    property_account_income = models.ForeignKey('accounts.Account', on_delete=models.SET_NULL, null=True, blank=True, related_name='product_income_set', help_text="Account for Sales Revenue", default=_get_default_income_account)
+    property_account_expense = models.ForeignKey('accounts.Account', on_delete=models.SET_NULL, null=True, blank=True, related_name='product_expense_set', help_text="Account for Cost of Goods Sold", default=_get_default_expense_account)
     
     # Stock Valuation
-    property_account_stock = models.ForeignKey('accounts.Account', on_delete=models.SET_NULL, null=True, blank=True, related_name='product_stock_set', help_text="Asset Account for Current Stock Value")
-    property_account_stock_in = models.ForeignKey('accounts.Account', on_delete=models.SET_NULL, null=True, blank=True, related_name='product_stock_in_set', help_text="Interim Account for Incoming Stock")
-    property_account_stock_out = models.ForeignKey('accounts.Account', on_delete=models.SET_NULL, null=True, blank=True, related_name='product_stock_out_set', help_text="Interim Account for Outgoing Stock")
+    property_account_stock = models.ForeignKey('accounts.Account', on_delete=models.SET_NULL, null=True, blank=True, related_name='product_stock_set', help_text="Asset Account for Current Stock Value", default=_get_default_stock_account)
+    property_account_stock_in = models.ForeignKey('accounts.Account', on_delete=models.SET_NULL, null=True, blank=True, related_name='product_stock_in_set', help_text="Interim Account for Incoming Stock", default=_get_default_stock_in_account)
+    property_account_stock_out = models.ForeignKey('accounts.Account', on_delete=models.SET_NULL, null=True, blank=True, related_name='product_stock_out_set', help_text="Interim Account for Outgoing Stock", default=_get_default_stock_out_account)
 
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
