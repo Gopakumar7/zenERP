@@ -131,6 +131,14 @@ class Product(models.Model):
     def save(self, *args, **kwargs):
         if not self.uom:
             self.uom, _ = Uom.objects.get_or_create(name='Unit')
+            
+        # Robust Account Fallback (v8.27)
+        from core.models import CompanyConfiguration
+        config = CompanyConfiguration.get_solo()
+        if not self.property_account_income:
+            self.property_account_income = config.default_account_income
+        if not self.property_account_expense:
+            self.property_account_expense = config.default_account_expense
         super().save(*args, **kwargs)
 
     def __str__(self):
