@@ -195,7 +195,7 @@ async def run_visual_test():
         await page.wait_for_timeout(1000)
 
         # ── STEP 6: Click "Confirm" ────────────────────────────────
-        await show_step(page, "6/6 — Confirming Invoice → Stock & Accounts updated")
+        await show_step(page, "6/6 - Confirming Invoice -> Stock & Accounts updated")
 
         confirm_btn = page.locator('a.button:has-text("Confirm")')
         if await confirm_btn.count() > 0:

@@ -15,6 +15,7 @@ from inventory.models import Uom, StockLocation, Product
 from finance.models import PaymentMethod
 from sales.models import Customer
 from purchase.models import Vendor
+from inventory_fifo.models import Product as FifoProduct, ProductAccount as FifoProductAccount, Warehouse as FifoWarehouse
 
 def seed_everything():
     print("=== Comprehensive Master Data Seeding ===")
@@ -71,6 +72,15 @@ def seed_everything():
             obj.save()
         acc_map[code] = obj
     print("3. Chart of Accounts Created.")
+
+    # 3.1 Set Default Product Accounts
+    config.default_account_income = acc_map.get('400000')
+    config.default_account_expense = acc_map.get('600000')
+    config.default_account_stock = acc_map.get('100100')
+    config.default_account_stock_in = acc_map.get('200100')
+    config.default_account_stock_out = acc_map.get('100100')
+    config.save()
+    print("3.1 Default Product Accounts Set in Config.")
 
     # 4. Journals
     journals = [
@@ -139,10 +149,14 @@ def seed_everything():
     cust1, _ = Customer.objects.get_or_create(name="John Doe", defaults={
         'email': 'john@example.com',
         'customer_type': 'individual',
+        'property_account_receivable': acc_map.get('110000'),
+        'property_account_payable': acc_map.get('210000')
     })
     cust2, _ = Customer.objects.get_or_create(name="ACME Corp", defaults={
         'customer_type': 'company',
         'tax_number': 'TAX123456',
+        'property_account_receivable': acc_map.get('110000'),
+        'property_account_payable': acc_map.get('210000')
     })
     
     vend1, _ = Vendor.objects.get_or_create(name="Global Supplies LLC", defaults={
@@ -166,16 +180,25 @@ def seed_everything():
             'list_price': l_price,
             'standard_price': s_price,
             'uom': uom,
-            'property_account_income': acc_map.get('400000'),
-            'property_account_expense': acc_map.get('600000'),
-            'property_account_stock': acc_map.get('100100'),
-            'property_account_stock_in': acc_map.get('200100'),
-            'property_account_stock_out': acc_map.get('100100'),
         })
         if created and ptype == 'product':
             # Link a default tax
             p.taxes.add(tax_map['VAT 15% Sale'])
     print("10. Sample Products Created.")
+
+    # 11. FIFO Inventory
+    fifo_product, _ = FifoProduct.objects.get_or_create(
+        product_code='FIFO-TEST-01',
+        defaults={'product_name': 'FIFO Test Widget'}
+    )
+    if not hasattr(fifo_product, 'accounts'):
+        FifoProductAccount.objects.create(
+            product=fifo_product, sales_account_id=1, cogs_account_id=2,
+            inventory_account_id=3, purchase_account_id=4,
+            sales_return_account_id=5, inventory_adjustment_account_id=6
+        )
+    FifoWarehouse.objects.get_or_create(warehouse_name='Main Depot', location='NY')
+    print("11. FIFO Master Data Seeded.")
 
     print("\n=== All Master Data Seeded Successfully ===")
 

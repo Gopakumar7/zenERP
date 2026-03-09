@@ -37,6 +37,15 @@ def setup_data():
     j_sale, _ = Journal.objects.get_or_create(code="INV", defaults={'name': "Invoices", 'type': "sale"})
     j_bill, _ = Journal.objects.get_or_create(code="BILL", defaults={'name': "Bills", 'type': "purchase"})
 
+    # Config Defaults
+    config = CompanyConfiguration.get_solo()
+    config.default_account_income = acc_sales
+    config.default_account_expense = acc_cogs
+    config.default_account_stock = acc_stock
+    config.default_account_stock_in = acc_pay
+    config.default_account_stock_out = acc_stock
+    config.save()
+
     # Product
     uom, _ = Uom.objects.get_or_create(name="Unit")
     prod, _ = Product.objects.get_or_create(name="E2E Product", defaults={
@@ -45,12 +54,7 @@ def setup_data():
         'standard_price': 100.0,
         'uom': uom,
     })
-    # Update Accts
-    prod.property_account_income = acc_sales
-    prod.property_account_expense = acc_cogs
-    prod.property_account_stock = acc_stock
-    prod.property_account_stock_in = acc_pay # Simplified
-    prod.property_account_stock_out = acc_stock
+    # Accts should be applied from defaults automatically
     prod.standard_price = 100.0 # Force cost
     prod.save()
     
