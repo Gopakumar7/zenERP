@@ -112,15 +112,16 @@ USE_TZ = True
 # Date Format
 # Date Format
 DATE_INPUT_FORMATS = [
-    '%Y-%m-%d',       # '2026-02-06'
     '%d/%m/%Y',       # '06/02/2026'
     '%d-%m-%Y',       # '06-02-2026'
+    '%Y-%m-%d',       # '2026-02-06'
     '%m/%d/%Y',       # '02/06/2026'
     '%m-%d-%Y',       # '02-06-2026'
 ]
 DATETIME_INPUT_FORMATS = [
-    '%Y-%m-%d %H:%M:%S',
     '%d/%m/%Y %H:%M:%S',
+    '%d/%m/%Y %H:%M',
+    '%Y-%m-%d %H:%M:%S',
     '%Y-%m-%d %H:%M',
 ]
 USE_L10N = True # Enable Localization to allow Django admin to adapt to browser formats

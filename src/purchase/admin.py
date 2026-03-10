@@ -1,4 +1,6 @@
 from django.contrib import admin
+from django.db import models
+from django.forms import DateTimeInput
 from .models import Vendor, PurchaseOrder, PurchaseOrderLine, GoodsReceipt
 
 @admin.register(Vendor)
@@ -321,6 +323,9 @@ class PurchaseRequestLineInline(admin.TabularInline):
 
 @admin.register(PurchaseRequest)
 class PurchaseRequestAdmin(admin.ModelAdmin):
+    formfield_overrides = {
+        models.DateTimeField: {'widget': DateTimeInput(attrs={'type': 'datetime-local'})},
+    }
     list_display = ('name_display', 'vendor', 'date_request', 'amount_total', 'state')
     fields = ('name_display', 'vendor', 'vendor_reference', 'date_request', 'state', 'amount_total')
     inlines = [PurchaseRequestLineInline]
