@@ -321,10 +321,10 @@ class PurchaseRequestLineInline(admin.TabularInline):
 
 @admin.register(PurchaseRequest)
 class PurchaseRequestAdmin(admin.ModelAdmin):
-    list_display = ('name', 'vendor', 'date_request', 'amount_total', 'state')
-    fields = ('name', 'vendor', 'vendor_reference', 'date_request', 'state', 'amount_total')
+    list_display = ('name_display', 'vendor', 'date_request', 'amount_total', 'state')
+    fields = ('name_display', 'vendor', 'vendor_reference', 'date_request', 'state', 'amount_total')
     inlines = [PurchaseRequestLineInline]
-    readonly_fields = ('name', 'state', 'amount_total')
+    readonly_fields = ('name_display', 'state', 'amount_total')
     autocomplete_fields = ('vendor',)
     actions = ['action_post_request', 'action_pay_request']
 
@@ -336,6 +336,18 @@ class PurchaseRequestAdmin(admin.ModelAdmin):
             'admin/js/autocomplete.js',
             'purchase/js/purchase_order_admin_v2.js'
         )
+
+    def name_display(self, obj):
+        if obj and obj.pk:
+            return obj.name
+            
+        # If we are creating a new object, preview the sequence
+        from .models import PurchaseRequest
+        from django.utils import timezone
+        year = timezone.now().year
+        count = PurchaseRequest.objects.count() + 1
+        return f"PREQ/{year}/{str(count).zfill(4)}"
+    name_display.short_description = "PR Number"
 
     def get_changeform_initial_data(self, request):
         initial = super().get_changeform_initial_data(request)
