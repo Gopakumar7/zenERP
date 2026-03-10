@@ -395,12 +395,15 @@ console.log("%c SALES ADMIN JS v8.4 - SYNC & ALIGNMENT ACTIVE ", "background: #1
 
         if (!pid) {
             s.css('color', '#ccc').off('click'); h.css('color', '#ccc').off('click');
-            $change.css({ 'pointer-events': 'none' }).find('i').css({ 'color': '#b0b0b0', 'opacity': '0.5' });
-            $view.css({ 'pointer-events': 'none' }).find('i').css({ 'color': '#b0b0b0', 'opacity': '0.5' });
+            $change.css({ 'pointer-events': 'none' }).removeAttr('href').find('i').css({ 'color': '#b0b0b0', 'opacity': '0.5' });
+            $view.css({ 'pointer-events': 'none' }).removeAttr('href').find('i').css({ 'color': '#b0b0b0', 'opacity': '0.5' });
             return;
         } else {
-            $change.css({ 'pointer-events': 'auto' }).find('i').css({ 'color': '#ffc107', 'opacity': '1' });
-            $view.css({ 'pointer-events': 'auto' }).find('i').css({ 'color': '#17a2b8', 'opacity': '1' });
+            const changeUrl = `/admin/inventory/product/${pid}/change/?_popup=1`;
+            const viewUrl = `/admin/inventory/product/${pid}/view/?_popup=1`;
+
+            $change.attr('href', changeUrl).css({ 'pointer-events': 'auto' }).find('i').css({ 'color': '#ffc107', 'opacity': '1' });
+            $view.attr('href', viewUrl).css({ 'pointer-events': 'auto' }).find('i').css({ 'color': '#17a2b8', 'opacity': '1' });
         }
 
         fetch(`/sales/api/stock_check/${pid}/`).then(r => r.json()).then(data => {
