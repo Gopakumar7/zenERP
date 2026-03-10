@@ -21,12 +21,14 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
     'django.contrib.humanize',
+    'rest_framework',
     # 'purchase', # Manual add since Engine missed it
     'core', # Core is required for Engine
     'accounts',
     'access_control',
     'finance',
     'chatbot',
+    'inventory_fifo',
     'simple_history', # Audit Trails
 ]
 

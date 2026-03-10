@@ -92,6 +92,10 @@ class CustomerAdmin(admin.ModelAdmin):
             'fields': ('billing_address_line1', 'billing_city', 'billing_state', 'billing_country', 'billing_postal_code'),
             'classes': ('billing-address-section',),
         }),
+        ('Accounting', {
+            'fields': ('property_account_receivable', 'property_account_payable'),
+            'classes': ('collapse',),
+        }),
     )
 
     class Media:

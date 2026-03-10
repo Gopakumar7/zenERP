@@ -82,9 +82,16 @@
                 $cell.append('<div class="v83-icon-bar"></div>');
                 const $bar = $cell.find('.v83-icon-bar');
                 const $djangoIcons = $cell.find('.related-widget-wrapper-link');
+                $djangoIcons.each(function () {
+                    const $link = jq(this);
+                    if ($link.hasClass('add-related')) $link.html('<i class="fas fa-plus" style="color: #8bc34a; font-size: 0.9em; opacity: 0.8;"></i>');
+                    else if ($link.hasClass('change-related')) $link.html('<i class="fas fa-pencil-alt" style="color: #b0b0b0; font-size: 0.9em; opacity: 0.8;"></i>');
+                    else if ($link.hasClass('delete-related')) $link.html('<i class="fas fa-trash" style="color: #e57373; font-size: 0.9em; opacity: 0.8;"></i>');
+                    else if ($link.hasClass('view-related')) $link.html('<i class="fas fa-eye" style="color: #b0b0b0; font-size: 0.9em; opacity: 0.8;"></i>');
+                });
                 if ($djangoIcons.length) $bar.append($djangoIcons);
 
-                $bar.append(`<span class="v83-icon-btn stock-icon" title="Check Stock"><i class="fas fa-boxes fa-lg"></i></span>`);
+                $bar.append(`<span class="v83-icon-btn stock-icon" title="Check Stock"><i class="fas fa-boxes" style="font-size: 0.9em; opacity: 0.8;"></i></span>`);
                 updateIcons($row);
             }
         });
@@ -132,7 +139,11 @@
                 if (data.valid_uoms) data.valid_uoms.forEach(u => uom.append(new Option(u.name, u.id)));
                 if (data.uom_id) uom.val(data.uom_id);
             }
-            fetchPrice($row);
+
+            // Set price directly and recalculate to save a second network call
+            $row.find('input[name*="price_unit"]').val(data.cost);
+            calculateRowTotal($row);
+
             updateIcons($row);
         });
     }

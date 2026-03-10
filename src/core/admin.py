@@ -13,6 +13,9 @@ class CompanyConfigurationAdmin(admin.ModelAdmin):
         ('Financial Settings', {
             'fields': ('currency_code', 'tax_name', 'tax_percentage', 'default_sale_tax', 'default_purchase_tax')
         }),
+        ('Default Product Accounts', {
+            'fields': ('default_account_income', 'default_account_expense', 'default_account_stock', 'default_account_stock_in', 'default_account_stock_out')
+        }),
     )
-    autocomplete_fields = ['default_sale_tax', 'default_purchase_tax']
+    autocomplete_fields = ['default_sale_tax', 'default_purchase_tax', 'default_account_income', 'default_account_expense', 'default_account_stock', 'default_account_stock_in', 'default_account_stock_out']
     change_form_template = 'admin/core/companyconfiguration/change_form.html'

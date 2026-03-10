@@ -37,20 +37,19 @@
 <div id="content-main" class="erp-grid-view">
 
     <!-- 1. Header Grouping: Title + Add Button -->
-    <div class="erp-list-header">
-        <div class="erp-list-title">
-            <!-- Breadcrumbs or simple title -->
-            <h1>{{ cl.opts.verbose_name_plural|capfirst }}</h1>
+    <div class="mz-header">
+        <div>
+            <h1 class="mz-header__title">{{ cl.opts.verbose_name_plural|capfirst }}</h1>
         </div>
-        <div class="erp-header-actions">
+        <div class="mz-header__actions">
             {% block object-tools %}
             {% if has_add_permission %}
-            <ul class="object-tools">
+            <ul class="object-tools" style="margin: 0; padding: 0; list-style: none; display: flex; gap: 0.75rem;">
                 {% block object-tools-items %}
                 <li>
                     {% url cl.opts|admin_urlname:'add' as add_url %}
-                    <a href="{% add_preserved_filters add_url is_popup to_field %}" class="btn-add-primary">
-                        + Add {{ cl.opts.verbose_name }}
+                    <a href="{% add_preserved_filters add_url is_popup to_field %}" class="mz-btn mz-btn--primary">
+                        <i class="fas fa-plus mz-btn--icon"></i> Add {{ cl.opts.verbose_name }}
                     </a>
                 </li>
                 {% endblock %}

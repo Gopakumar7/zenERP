@@ -26,15 +26,7 @@
     }
 
     /* Modules (Cards) */
-    .dashboard-module {
-        background: #fff;
-        border: 1px solid #e0e0e0;
-        border-radius: 5px;
-        padding: 20px;
-        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
-    }
-
-    .dashboard-module h2 {
+    .mz-card h2 {
         margin-top: 0;
         font-size: 16px;
         color: #333;
@@ -140,61 +132,68 @@
 <div id="content-main">
 
     <!-- Welcome / Header -->
-    <div style="margin-bottom: 10px;">
-        <h1 style="font-size: 24px; font-weight: 300;">Dashboard Overview</h1>
+    <div class="mz-header">
+        <div>
+            <h1 class="mz-header__title">Dashboard Overview</h1>
+        </div>
     </div>
 
     <div class="dashboard-grid">
 
         <!-- CENTER LEFT: CHART (Major Focus) -->
-        {% get_stock_distribution 10 as stock_dist %} <!-- Increased limit to 10 for better use of space -->
-        <div class="dashboard-module" style="grid-area: chart;">
-            <h2>Stock Distribution (Top 10)</h2>
-            {% if stock_dist %}
-            <div class="chart-container">
-                <canvas id="inventoryChart"></canvas>
+        {% get_stock_distribution 10 as stock_dist %}
+        <div class="mz-card" style="grid-area: chart;">
+            <div class="mz-card__body">
+                <h2>Stock Distribution (Top 10)</h2>
+                {% if stock_dist %}
+                <div class="chart-container">
+                    <canvas id="inventoryChart"></canvas>
+                </div>
+                <!-- Data Transfer -->
+                <script id="chart-data-source" type="application/json">
+                        {
+                            "labels": {{ stock_dist.labels|safe }},
+                            "data": {{ stock_dist.data|safe }}
+                        }
+                    </script>
+                {% else %}
+                <p style="color:#888;">No stock data available to display.</p>
+                {% endif %}
             </div>
-            <!-- Data Transfer -->
-            <script id="chart-data-source" type="application/json">
-                    {
-                        "labels": {{ stock_dist.labels|safe }},
-                        "data": {{ stock_dist.data|safe }}
-                    }
-                </script>
-            {% else %}
-            <p style="color:#888;">No stock data available to display.</p>
-            {% endif %}
         </div>
 
         <!-- CENTER RIGHT: RECENT ACTIONS -->
-        <div class="dashboard-module" style="grid-area: actions;">
-            <h2>{% trans 'Recent Actions' %}</h2>
-            {% comment %}
-            {% load log %}
-            {% get_admin_log 10 as admin_log for_user user %}
-            {% if admin_log %}
-            <ul class="actionlist">
-                {% for entry in admin_log %}
-                <li
-                    class="{% if entry.is_addition %}addlink{% endif %}{% if entry.is_change %}changelink{% endif %}{% if entry.is_deletion %}deletelink{% endif %}">
-                    {% if entry.is_deletion or not entry.get_admin_url %}
-                    <strong>{{ entry.object_repr }}</strong>
-                    {% else %}
-                    <a href="{{ entry.get_admin_url }}" style="font-weight: 500;">{{ entry.object_repr }}</a>
-                    {% endif %}
-                    <br>
-                    {% if entry.content_type %}
-                    <span class="mini quiet">{% filter capfirst %}{{ entry.content_type.name }}{% endfilter %}</span>
-                    {% else %}
-                    <span class="mini quiet">{% trans 'Unknown content' %}</span>
-                    {% endif %}
-                </li>
-                {% endfor %}
-            </ul>
-            {% else %}
-            <p>{% trans 'None available' %}</p>
-            {% endif %}
-            {% endcomment %}
+        <div class="mz-card" style="grid-area: actions;">
+            <div class="mz-card__body">
+                <h2>{% trans 'Recent Actions' %}</h2>
+                {% comment %}
+                {% load log %}
+                {% get_admin_log 10 as admin_log for_user user %}
+                {% if admin_log %}
+                <ul class="actionlist">
+                    {% for entry in admin_log %}
+                    <li
+                        class="{% if entry.is_addition %}addlink{% endif %}{% if entry.is_change %}changelink{% endif %}{% if entry.is_deletion %}deletelink{% endif %}">
+                        {% if entry.is_deletion or not entry.get_admin_url %}
+                        <strong>{{ entry.object_repr }}</strong>
+                        {% else %}
+                        <a href="{{ entry.get_admin_url }}" style="font-weight: 500;">{{ entry.object_repr }}</a>
+                        {% endif %}
+                        <br>
+                        {% if entry.content_type %}
+                        <span class="mini quiet">{% filter capfirst %}{{ entry.content_type.name }}{% endfilter
+                            %}</span>
+                        {% else %}
+                        <span class="mini quiet">{% trans 'Unknown content' %}</span>
+                        {% endif %}
+                    </li>
+                    {% endfor %}
+                </ul>
+                {% else %}
+                <p>{% trans 'None available' %}</p>
+                {% endif %}
+                {% endcomment %}
+            </div>
         </div>
 
     </div>

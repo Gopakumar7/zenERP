@@ -20,6 +20,7 @@ urlpatterns = [
     path('van/', include('van_sales.urls')),
     path('reporting/', include('reporting.urls')),
     path('access-control/', include('access_control.urls')),
+    path('inventory-fifo/', include('inventory_fifo.urls')),
     path('', HomeView.as_view(), name='home'),
     path('dashboard/', DashboardView.as_view(), name='dashboard'),
 ] + static(settings.STATIC_URL, document_root=settings.STATICFILES_DIRS[0])

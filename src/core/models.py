@@ -1,6 +1,30 @@
 from django.db import models
 import pytz
 
+def _get_default_company_income_account():
+    from accounts.models import Account
+    try: return Account.objects.get(code='400000').id
+    except Exception: return None
+
+def _get_default_company_expense_account():
+    from accounts.models import Account
+    try: return Account.objects.get(code='600000').id
+    except Exception: return None
+
+def _get_default_company_stock_account():
+    from accounts.models import Account
+    try: return Account.objects.get(code='100100').id
+    except Exception: return None
+
+def _get_default_company_stock_in_account():
+    from accounts.models import Account
+    try: return Account.objects.get(code='200100').id
+    except Exception: return None
+
+def _get_default_company_stock_out_account():
+    from accounts.models import Account
+    try: return Account.objects.get(code='100100').id
+    except Exception: return None
 class CompanyConfiguration(models.Model):
     """
     Singleton model to store global company settings.
@@ -65,6 +89,13 @@ class CompanyConfiguration(models.Model):
     
     fiscal_lock_date = models.DateField(null=True, blank=True, help_text="Lock date for non-advisers")
     
+    # Default Product Accounts
+    default_account_income = models.ForeignKey('accounts.Account', on_delete=models.SET_NULL, null=True, blank=True, related_name='config_account_income', help_text="Default Income Account for new Products", default=_get_default_company_income_account)
+    default_account_expense = models.ForeignKey('accounts.Account', on_delete=models.SET_NULL, null=True, blank=True, related_name='config_account_expense', help_text="Default Expense Account for new Products", default=_get_default_company_expense_account)
+    default_account_stock = models.ForeignKey('accounts.Account', on_delete=models.SET_NULL, null=True, blank=True, related_name='config_account_stock', help_text="Default Stock Valuation Account for new Products", default=_get_default_company_stock_account)
+    default_account_stock_in = models.ForeignKey('accounts.Account', on_delete=models.SET_NULL, null=True, blank=True, related_name='config_account_stock_in', help_text="Default Stock Interim (Incoming) Account for new Products", default=_get_default_company_stock_in_account)
+    default_account_stock_out = models.ForeignKey('accounts.Account', on_delete=models.SET_NULL, null=True, blank=True, related_name='config_account_stock_out', help_text="Default Stock Interim (Outgoing) Account for new Products", default=_get_default_company_stock_out_account)
+
     class Meta:
         verbose_name = "Company Configuration"
         verbose_name_plural = "Company Configurations"
@@ -101,10 +132,22 @@ class CompanyConfiguration(models.Model):
                 elif self.tax_name == 'VAT':
                      target_tax = Tax.objects.filter(tax_scope='VAT').first()
                      
-                if target_tax:
-                    self.default_sale_tax = target_tax
-                    # usually purchase tax is same rate input
-                    self.default_purchase_tax = target_tax
+            if target_tax:
+                self.default_sale_tax = target_tax
+                # usually purchase tax is same rate input
+                self.default_purchase_tax = target_tax
+
+        from accounts.models import Account
+        if not self.default_account_income:
+            self.default_account_income = Account.objects.filter(code='400000').first()
+        if not self.default_account_expense:
+            self.default_account_expense = Account.objects.filter(code='600000').first()
+        if not self.default_account_stock:
+            self.default_account_stock = Account.objects.filter(code='100100').first()
+        if not self.default_account_stock_in:
+            self.default_account_stock_in = Account.objects.filter(code='200100').first()
+        if not self.default_account_stock_out:
+            self.default_account_stock_out = Account.objects.filter(code='100100').first()
 
         super(CompanyConfiguration, self).save(*args, **kwargs)
         

@@ -322,6 +322,7 @@ class PurchaseRequestLineInline(admin.TabularInline):
 @admin.register(PurchaseRequest)
 class PurchaseRequestAdmin(admin.ModelAdmin):
     list_display = ('name', 'vendor', 'date_request', 'amount_total', 'state')
+    fields = ('name', 'vendor', 'vendor_reference', 'date_request', 'state', 'amount_total')
     inlines = [PurchaseRequestLineInline]
     readonly_fields = ('name', 'state', 'amount_total')
     autocomplete_fields = ('vendor',)

@@ -1,0 +1,19 @@
+<!-- 
+  Reusable Component: Page Header
+  Props: 
+    - title: Main heading text
+    - subtitle: Subheading text (optional)
+  Blocks:
+    - actions: For injecting buttons/tools on the right side
+-->
+<div class="mz-header">
+    <div>
+        <h1 class="mz-header__title">{{ title }}</h1>
+        {% if subtitle %}
+        <p class="mz-header__subtitle">{{ subtitle }}</p>
+        {% endif %}
+    </div>
+    <div class="mz-header__actions">
+        {% block actions %}{% endblock %}
+    </div>
+</div>

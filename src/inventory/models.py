@@ -65,28 +65,48 @@ class Uom(models.Model):
         return self.name
 
 def _get_default_income_account():
-    from core.models import CompanyConfiguration
-    try: return CompanyConfiguration.get_solo().default_account_income_id
+    try:
+        from core.models import CompanyConfiguration
+        acc_id = CompanyConfiguration.get_solo().default_account_income_id
+        if acc_id is not None: return acc_id
+        from accounts.models import Account
+        return Account.objects.get(code='400000').id
     except Exception: return None
 
 def _get_default_expense_account():
-    from core.models import CompanyConfiguration
-    try: return CompanyConfiguration.get_solo().default_account_expense_id
+    try:
+        from core.models import CompanyConfiguration
+        acc_id = CompanyConfiguration.get_solo().default_account_expense_id
+        if acc_id is not None: return acc_id
+        from accounts.models import Account
+        return Account.objects.get(code='600000').id
     except Exception: return None
 
 def _get_default_stock_account():
-    from core.models import CompanyConfiguration
-    try: return CompanyConfiguration.get_solo().default_account_stock_id
+    try:
+        from core.models import CompanyConfiguration
+        acc_id = CompanyConfiguration.get_solo().default_account_stock_id
+        if acc_id is not None: return acc_id
+        from accounts.models import Account
+        return Account.objects.get(code='100100').id
     except Exception: return None
 
 def _get_default_stock_in_account():
-    from core.models import CompanyConfiguration
-    try: return CompanyConfiguration.get_solo().default_account_stock_in_id
+    try:
+        from core.models import CompanyConfiguration
+        acc_id = CompanyConfiguration.get_solo().default_account_stock_in_id
+        if acc_id is not None: return acc_id
+        from accounts.models import Account
+        return Account.objects.get(code='200100').id
     except Exception: return None
 
 def _get_default_stock_out_account():
-    from core.models import CompanyConfiguration
-    try: return CompanyConfiguration.get_solo().default_account_stock_out_id
+    try:
+        from core.models import CompanyConfiguration
+        acc_id = CompanyConfiguration.get_solo().default_account_stock_out_id
+        if acc_id is not None: return acc_id
+        from accounts.models import Account
+        return Account.objects.get(code='100100').id
     except Exception: return None
 
 class Product(models.Model):
@@ -134,11 +154,19 @@ class Product(models.Model):
             
         # Robust Account Fallback (v8.27)
         from core.models import CompanyConfiguration
+        from accounts.models import Account
         config = CompanyConfiguration.get_solo()
         if not self.property_account_income:
-            self.property_account_income = config.default_account_income
+            self.property_account_income = config.default_account_income or Account.objects.filter(code='400000').first()
         if not self.property_account_expense:
-            self.property_account_expense = config.default_account_expense
+            self.property_account_expense = config.default_account_expense or Account.objects.filter(code='600000').first()
+        if not self.property_account_stock:
+            self.property_account_stock = config.default_account_stock or Account.objects.filter(code='100100').first()
+        if not self.property_account_stock_in:
+            self.property_account_stock_in = config.default_account_stock_in or Account.objects.filter(code='200100').first()
+        if not self.property_account_stock_out:
+            self.property_account_stock_out = config.default_account_stock_out or Account.objects.filter(code='100100').first()
+
         super().save(*args, **kwargs)
 
     def __str__(self):

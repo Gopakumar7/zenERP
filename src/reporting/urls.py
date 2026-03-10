@@ -1,5 +1,5 @@
 from django.urls import path
-from .views import HomeView, DashboardView, TrialBalanceView, ProfitLossView, BalanceSheetView, ReportingHubView, GeneralLedgerView, AgedPartnerBalanceView, AgedReceivableView, AgedPayableView
+from .views import HomeView, DashboardView, TrialBalanceView, ProfitLossView, BalanceSheetView, ReportingHubView, GeneralLedgerView, AgedPartnerBalanceView, AgedReceivableView, AgedPayableView, TaxReportView
 
 urlpatterns = [
     path('', ReportingHubView.as_view(), name='reporting_home'),
@@ -11,4 +11,5 @@ urlpatterns = [
     path('aged-partner/', AgedPartnerBalanceView.as_view(), name='aged_partner'),
     path('aged-receivable/', AgedReceivableView.as_view(), name='aged_receivable'),
     path('aged-payable/', AgedPayableView.as_view(), name='aged_payable'),
+    path('tax-report/', TaxReportView.as_view(), name='tax_report'),
 ]

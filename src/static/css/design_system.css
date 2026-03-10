@@ -1,0 +1,370 @@
+/* 
+  MINDZEN DESIGN SYSTEM 
+  A Component-Driven, Premium Vanilla CSS Framework 
+*/
+
+:root {
+    /* =========================================================================
+     COLOR PALETTE
+     ========================================================================= */
+
+    /* Primary & Accents (Deep Teal/Green Theme) */
+    --color-primary-50: #f0fdf4;
+    --color-primary-100: #dcfce7;
+    --color-primary-200: #bbf7d0;
+    --color-primary-300: #86efac;
+    --color-primary-400: #4ade80;
+    --color-primary-500: #22c55e;
+    --color-primary-600: #16a34a;
+    /* Main Action */
+    --color-primary-700: #15803d;
+    /* Hover Action */
+    --color-primary-800: #166534;
+    --color-primary-900: #14532d;
+
+    /* Neutral/Grayscale (Slate/Gray) */
+    --color-gray-50: #f8fafc;
+    /* App Background */
+    --color-gray-100: #f1f5f9;
+    /* Subtle Hover */
+    --color-gray-200: #e2e8f0;
+    /* Borders, Dividers */
+    --color-gray-300: #cbd5e1;
+    /* Strong Border */
+    --color-gray-400: #94a3b8;
+    /* Muted Text/Icons */
+    --color-gray-500: #64748b;
+    /* Secondary Text */
+    --color-gray-600: #475569;
+    /* Body Text */
+    --color-gray-700: #334155;
+    /* Headings */
+    --color-gray-800: #1e293b;
+    /* Strong Headings */
+    --color-gray-900: #0f172a;
+    /* almost black */
+
+    /* Semantic Colors */
+    --color-success: #10b981;
+    --color-success-bg: #d1fae5;
+    --color-warning: #f59e0b;
+    --color-warning-bg: #fef3c7;
+    --color-error: #ef4444;
+    --color-error-bg: #fee2e2;
+    --color-info: #3b82f6;
+    --color-info-bg: #dbeafe;
+
+    /* Surfaces */
+    --bg-body: var(--color-gray-50);
+    --bg-surface: #ffffff;
+    /* Cards, Panels, Modals */
+
+    /* =========================================================================
+     TYPOGRAPHY
+     ========================================================================= */
+    --font-family-sans: 'Poppins', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+
+    --font-size-xs: 0.75rem;
+    /* 12px */
+    --font-size-sm: 0.875rem;
+    /* 14px */
+    --font-size-base: 1rem;
+    /* 16px */
+    --font-size-lg: 1.125rem;
+    /* 18px */
+    --font-size-xl: 1.25rem;
+    /* 20px */
+    --font-size-2xl: 1.5rem;
+    /* 24px */
+    --font-size-3xl: 1.875rem;
+    /* 30px */
+
+    --font-weight-normal: 400;
+    --font-weight-medium: 500;
+    --font-weight-semibold: 600;
+    --font-weight-bold: 700;
+
+    /* =========================================================================
+     SPACING & LAYOUT
+     ========================================================================= */
+    --spacing-1: 0.25rem;
+    /* 4px  */
+    --spacing-2: 0.5rem;
+    /* 8px  */
+    --spacing-3: 0.75rem;
+    /* 12px */
+    --spacing-4: 1rem;
+    /* 16px */
+    --spacing-5: 1.25rem;
+    /* 20px */
+    --spacing-6: 1.5rem;
+    /* 24px */
+    --spacing-8: 2rem;
+    /* 32px */
+    --spacing-10: 2.5rem;
+    /* 40px */
+    --spacing-12: 3rem;
+    /* 48px */
+
+    --border-radius-sm: 0.25rem;
+    --border-radius-md: 0.375rem;
+    --border-radius-lg: 0.5rem;
+    --border-radius-xl: 0.75rem;
+    --border-radius-2xl: 1rem;
+
+    /* =========================================================================
+     SHADOWS & ELEVATION
+     ========================================================================= */
+    --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+    --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+    --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+
+    /* Transitions */
+    --transition-fast: 150ms cubic-bezier(0.4, 0, 0.2, 1);
+    --transition-normal: 300ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* =========================================================================
+   GLOBAL RESET PREFERENCES FOR THIS PATTERN
+   ========================================================================= */
+body {
+    background-color: var(--bg-body) !important;
+    font-family: var(--font-family-sans) !important;
+    color: var(--color-gray-700);
+}
+
+/* Base Component Classes */
+
+/* 1. BUTTONS (.mz-btn) */
+.mz-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: var(--spacing-2) var(--spacing-4);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-medium);
+    border-radius: var(--border-radius-md);
+    border: 1px solid transparent;
+    cursor: pointer;
+    transition: all var(--transition-fast);
+    line-height: 1.25rem;
+    text-decoration: none;
+}
+
+.mz-btn:focus {
+    outline: none;
+    box-shadow: 0 0 0 3px var(--color-primary-200);
+}
+
+.mz-btn--primary {
+    background-color: var(--color-primary-600);
+    color: white !important;
+}
+
+.mz-btn--primary:hover {
+    background-color: var(--color-primary-700);
+    transform: translateY(-1px);
+    box-shadow: var(--shadow-sm);
+}
+
+.mz-btn--secondary {
+    background-color: white;
+    color: var(--color-gray-700) !important;
+    border-color: var(--color-gray-300);
+}
+
+.mz-btn--secondary:hover {
+    background-color: var(--color-gray-50);
+    color: var(--color-gray-900) !important;
+    border-color: var(--color-gray-400);
+}
+
+.mz-btn--icon {
+    margin-right: var(--spacing-2);
+}
+
+/* 2. PAGE HEADER (.mz-header) */
+.mz-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: var(--spacing-6);
+    padding-bottom: var(--spacing-4);
+    border-bottom: 1px solid var(--color-gray-200);
+}
+
+.mz-header__title {
+    font-size: var(--font-size-3xl);
+    font-weight: var(--font-weight-bold);
+    color: var(--color-gray-800);
+    margin: 0;
+    line-height: 1;
+}
+
+.mz-header__subtitle {
+    font-size: var(--font-size-sm);
+    color: var(--color-gray-500);
+    margin: var(--spacing-1) 0 0 0;
+}
+
+.mz-header__actions {
+    display: flex;
+    gap: var(--spacing-3);
+    align-items: center;
+}
+
+/* 3. CARDS (.mz-card) */
+.mz-card {
+    background-color: var(--bg-surface);
+    border-radius: var(--border-radius-lg);
+    box-shadow: var(--shadow-sm);
+    border: 1px solid var(--color-gray-200);
+    overflow: hidden;
+    margin-bottom: var(--spacing-6);
+    transition: box-shadow var(--transition-fast);
+}
+
+.mz-card:hover {
+    box-shadow: var(--shadow-md);
+}
+
+.mz-card__body {
+    padding: var(--spacing-6);
+}
+
+/* =========================================================================
+   FORM FIELD ALIGNMENT (Design System Overrides - CSS GRID) 
+   ========================================================================= */
+
+/* The main form row acts as a cleanly padded block */
+.mz-card__body div.form-row {
+    display: block !important;
+    padding: var(--spacing-3) 0 !important;
+    border-bottom: 1px solid var(--color-gray-100) !important;
+    margin: 0 !important;
+    width: 100% !important;
+}
+
+.mz-card__body div.form-row:last-child {
+    border-bottom: none !important;
+}
+
+/* Precision Grid Targeting: Find any div that IMMEDIATELY wraps a label */
+.mz-card__body div.form-row div:has(> label),
+.mz-card__body div.form-row .fieldBox,
+.mz-card__body div.form-row .flex-container:has(> label) {
+    display: grid !important;
+    grid-template-columns: 220px 480px !important;
+    /* Fixed standard widths for vertical alignment */
+    align-items: center !important;
+    gap: var(--spacing-6) !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+}
+
+/* Ensure multi-field wrapper just stacks these grid rows */
+.mz-card__body div.form-row .form-multiline {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: var(--spacing-4) !important;
+    width: 100% !important;
+    margin: 0 !important;
+}
+
+/* Intermediate meaningless wrappers pass through */
+.mz-card__body div.form-row .form-multiline>div {
+    display: block !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+}
+
+/* Strict label resetting for Grid */
+.mz-card__body div.form-row label {
+    width: 100% !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    font-size: var(--font-size-sm) !important;
+    font-weight: var(--font-weight-semibold) !important;
+    color: var(--color-gray-700) !important;
+    text-align: left !important;
+    display: block !important;
+}
+
+/* Inputs strictly fill their grid cell */
+.mz-card__body div.form-row .related-widget-wrapper,
+.mz-card__body div.form-row input[type="text"],
+.mz-card__body div.form-row input[type="number"],
+.mz-card__body div.form-row input[type="email"],
+.mz-card__body div.form-row select,
+.mz-card__body div.form-row .select2-container,
+.mz-card__body div.form-row textarea,
+.mz-card__body div.form-row .readonly {
+    width: 100% !important;
+    max-width: 480px !important;
+    /* Strictly same size */
+    min-width: 0 !important;
+    margin: 0 !important;
+}
+
+/* Hard reset for hidden administrative fields */
+.vForeignKeyRawIdAdminField,
+input[style*="display: none"],
+input[style*="display:none"],
+input[type="hidden"] {
+    display: none !important;
+}
+
+/* Input aesthetics */
+.mz-card__body div.form-row input[type="text"],
+.mz-card__body div.form-row input[type="number"],
+.mz-card__body div.form-row input[type="email"],
+.mz-card__body div.form-row select,
+.mz-card__body div.form-row textarea {
+    padding: var(--spacing-2) var(--spacing-3) !important;
+    height: 40px !important;
+    border: 1px solid var(--color-gray-300) !important;
+    border-radius: var(--border-radius-md) !important;
+    font-size: var(--font-size-sm) !important;
+    background-color: #ffffff !important;
+    box-sizing: border-box !important;
+    transition: all var(--transition-fast) !important;
+}
+
+.mz-card__body div.form-row input:focus,
+.mz-card__body div.form-row select:focus,
+.mz-card__body div.form-row textarea:focus {
+    border-color: var(--color-primary-500) !important;
+    box-shadow: 0 0 0 3px var(--color-primary-100) !important;
+    outline: none !important;
+}
+
+.mz-card__body div.form-row .readonly {
+    padding: var(--spacing-2) 0 !important;
+    font-size: var(--font-size-sm) !important;
+    color: var(--color-gray-900) !important;
+    font-weight: var(--font-weight-medium) !important;
+}
+
+/* Date and Time Fields inside p.datetime */
+.mz-card__body div.form-row p.datetime {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    gap: var(--spacing-2) !important;
+    margin: 0 !important;
+    padding: 0 !important;
+}
+
+/* Help text drops below everything, spanning both grid columns */
+.mz-card__body div.form-row .help,
+.mz-card__body div.form-row .helptext {
+    grid-column: 1 / -1 !important;
+    width: 100% !important;
+    margin-left: calc(200px + var(--spacing-6)) !important;
+    font-size: var(--font-size-xs) !important;
+    color: var(--color-gray-500) !important;
+    margin-top: var(--spacing-1) !important;
+}

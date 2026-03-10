@@ -570,3 +570,59 @@ class AgedPayableView(TemplateView):
         context['items'] = report_data
         context['total_residual'] = total_residual
         return context
+
+class TaxReportView(TemplateView):
+    template_name = "reporting/tax_report.html"
+    
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        from accounts.models import Tax
+        
+        # We need to find all Taxes that are actively linked to an account
+        taxes = Tax.objects.exclude(account__isnull=True).select_related('account')
+        
+        tax_lines = []
+        total_collected = 0
+        total_paid = 0
+        
+        for tax in taxes:
+            # Query the GL for this tax's account
+            # Sale journals usually represent out-bound tax (Collected/Payable to Gov) -> Normal balance is Credit
+            # Purchase journals usually represent in-bound tax (Paid/Receivable from Gov) -> Normal balance is Debit
+            
+            # Tax Collected (Sales)
+            collected_qs = JournalItem.objects.filter(
+                account=tax.account,
+                entry__state='posted',
+                entry__journal__type='sale'
+            ).aggregate(Sum('credit'), Sum('debit'))
+            collected_net = (collected_qs['credit__sum'] or 0) - (collected_qs['debit__sum'] or 0)
+            
+            # Tax Paid (Purchases)
+            paid_qs = JournalItem.objects.filter(
+                account=tax.account,
+                entry__state='posted',
+                entry__journal__type='purchase'
+            ).aggregate(Sum('debit'), Sum('credit'))
+            paid_net = (paid_qs['debit__sum'] or 0) - (paid_qs['credit__sum'] or 0)
+            
+            # Only show if there's activity
+            if collected_net != 0 or paid_net != 0:
+                tax_lines.append({
+                    'tax': tax,
+                    'account_name': tax.account.name,
+                    'collected': collected_net,
+                    'paid': paid_net,
+                    'net_due': collected_net - paid_net  # Positive means owe gov, Negative means gov owes us
+                })
+                
+                total_collected += collected_net
+                total_paid += paid_net
+                
+        context['title'] = "Tax Report (Collected vs Paid)"
+        context['tax_lines'] = tax_lines
+        context['total_collected'] = total_collected
+        context['total_paid'] = total_paid
+        context['total_net_due'] = total_collected - total_paid
+        
+        return context

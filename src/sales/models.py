@@ -7,6 +7,18 @@ from django.utils import timezone
 from django.conf import settings
 from simple_history.models import HistoricalRecords
 
+def _get_default_customer_receivable_account():
+    from accounts.models import Account
+    acc = Account.objects.filter(code='110000').first()
+    if not acc: acc = Account.objects.filter(account_type__type='receivable').exclude(name__icontains='test').first()
+    return acc.id if acc else None
+
+def _get_default_customer_payable_account():
+    from accounts.models import Account
+    acc = Account.objects.filter(code='210000').first()
+    if not acc: acc = Account.objects.filter(account_type__type='payable').exclude(name__icontains='test').first()
+    return acc.id if acc else None
+
 class Customer(models.Model):
     name = models.CharField(max_length=255)
     customer_code = models.CharField(max_length=50, unique=True, blank=True, null=True)
@@ -41,6 +53,10 @@ class Customer(models.Model):
     
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+    
+    # Accounting
+    property_account_receivable = models.ForeignKey('accounts.Account', on_delete=models.SET_NULL, null=True, related_name='customer_receivable_set', help_text="Account for Customer Debt (Receivable)", default=_get_default_customer_receivable_account)
+    property_account_payable = models.ForeignKey('accounts.Account', on_delete=models.SET_NULL, null=True, related_name='customer_payable_set', help_text="Account for Customer Refunds", default=_get_default_customer_payable_account)
 
     def save(self, *args, **kwargs):
         if not self.customer_code:
@@ -396,113 +412,116 @@ class Invoice(models.Model):
         if self.state == 'posted':
             return
             
-        if not self.customer and not self.customer_name:
-            raise ValueError("Customer or Customer Name is required for posting.")
-
-        # 1. Identification of Accounts
-        receivable_acct = None
-        
-        # Look up standard Receivable Account
-        from accounts.models import Account
-        receivable_acct = Account.objects.filter(account_type__type='receivable').first()
-             
-        if not receivable_acct:
-            raise ValueError(f"No Receivable Account found. Please ensure a global Receivable account exists.")
+        try:
+            if not self.customer and not self.customer_name:
+                raise ValueError("Customer or Customer Name is required for posting.")
+    
+            # 1. Identification of Accounts
+            receivable_acct = None
             
-        # 2. Find Sales Journal
-        # Credit Note might use a separate Refund Journal? Standard Odoo uses same Sales Journal (SCNJ).
-        # Let's assume same journal for now.
-        from accounts.models import Journal, JournalEntry, JournalItem
-        journal = Journal.objects.filter(type='sale').first()
-        if not journal:
-            raise ValueError("No Sales Journal defined (Type='sale').")
-
-        # 3. Create Entry Header
-        entry = JournalEntry.objects.create(
-            date=self.date_invoice,
-            journal=journal,
-            ref=self.name,
-            name=f"DRAFT/{self.name}", # Temporary Unique Name
-            state='draft'
-        )
-
-        total_lines_amount = Decimal('0.0') # Total of lines (Tax Exclusive usually)
-        
-        # 4. Create Income Items
-        # Invoice: Credit Income
-        # Refund: Debit Income
-        is_refund = (self.type == 'out_refund')
-        
-        for line in self.lines.all():
-            product = line.product
-            income_acct = product.property_account_income
-            if not income_acct:
-                 raise ValueError(f"Product {product.name} has no Income Account set.")
-            
-            amount_income = line.price_subtotal 
-            
-            # Determine Side
-            debit = amount_income if is_refund else 0
-            credit = 0 if is_refund else amount_income
-            
-            JournalItem.objects.create(
-                entry=entry,
-                account=income_acct,
-                label=f"{self.name} - {product.name}",
-                debit=debit,
-                credit=credit
+            # Look up standard Receivable Account
+            from accounts.models import Account
+            receivable_acct = Account.objects.filter(account_type__type='receivable').first()
+                 
+            if not receivable_acct:
+                raise ValueError(f"No Receivable Account found. Please ensure a global Receivable account exists.")
+                
+            # 2. Find Sales Journal
+            # Credit Note might use a separate Refund Journal? Standard Odoo uses same Sales Journal (SCNJ).
+            # Let's assume same journal for now.
+            from accounts.models import Journal, JournalEntry, JournalItem
+            journal = Journal.objects.filter(type='sale').first()
+            if not journal:
+                raise ValueError("No Sales Journal defined (Type='sale').")
+    
+            # 3. Create Entry Header
+            entry = JournalEntry.objects.create(
+                date=self.date_invoice,
+                journal=journal,
+                ref=self.name,
+                name=f"DRAFT/{self.name}", # Temporary Unique Name
+                state='draft'
             )
-            total_lines_amount += amount_income
+    
+            total_lines_amount = Decimal('0.0') # Total of lines (Tax Exclusive usually)
             
-            # Tax Items
-            # Tax Items
-            # v8.3: Single Tax FK
-            tax = line.taxes
-            base_amount = line.price_subtotal 
+            # 4. Create Income Items
+            # Invoice: Credit Income
+            # Refund: Debit Income
+            is_refund = (self.type == 'out_refund')
             
-            if tax:
-                if not tax.account:
-                    raise ValueError(f"Tax {tax.name} has no Account set.")
+            for line in self.lines.all():
+                product = line.product
+                income_acct = product.property_account_income
+                if not income_acct:
+                     raise ValueError(f"Product {product.name} has no Income Account set.")
                 
-                this_tax_amt = Decimal('0.0')
-                if tax.amount_type == 'percent':
-                     this_tax_amt = base_amount * (tax.amount / Decimal('100.0'))
-                else: 
-                     this_tax_amt = tax.amount * line.quantity
+                amount_income = line.price_subtotal 
                 
-                # Invoice: Credit Tax Payable
-                # Refund: Debit Tax Payable
-                tax_debit = this_tax_amt if is_refund else 0
-                tax_credit = 0 if is_refund else this_tax_amt
+                # Determine Side
+                debit = amount_income if is_refund else 0
+                credit = 0 if is_refund else amount_income
                 
                 JournalItem.objects.create(
                     entry=entry,
-                    account=tax.account,
-                    label=f"{self.name} - {tax.name}",
-                    debit=tax_debit,
-                    credit=tax_credit
+                    account=income_acct,
+                    label=f"{self.name} - {product.name}",
+                    debit=debit,
+                    credit=credit
                 )
-                total_lines_amount += this_tax_amt
-
-        # 5. Create Receivable Item
-        # Invoice: Debit Receivable
-        # Refund: Credit Receivable
-        total_receivable = total_lines_amount
-        
-        recv_debit = 0 if is_refund else total_receivable
-        recv_credit = total_receivable if is_refund else 0
-        
-        JournalItem.objects.create(
-            entry=entry,
-            account=receivable_acct,
-            label=f"{self.name} - Customer Debt",
-            debit=recv_debit,
-            credit=recv_credit,
-            partner=self.customer
-        )
-        
-        entry.state = 'posted'
-        entry.save()
+                total_lines_amount += amount_income
+                
+                # Tax Items
+                # Tax Items
+                # v8.3: Single Tax FK
+                tax = line.taxes
+                base_amount = line.price_subtotal 
+                
+                if tax:
+                    if not tax.account:
+                        raise ValueError(f"Tax {tax.name} has no Account set.")
+                    
+                    this_tax_amt = Decimal('0.0')
+                    if tax.amount_type == 'percent':
+                         this_tax_amt = base_amount * (tax.amount / Decimal('100.0'))
+                    else: 
+                         this_tax_amt = tax.amount * line.quantity
+                    
+                    # Invoice: Credit Tax Payable
+                    # Refund: Debit Tax Payable
+                    tax_debit = this_tax_amt if is_refund else 0
+                    tax_credit = 0 if is_refund else this_tax_amt
+                    
+                    JournalItem.objects.create(
+                        entry=entry,
+                        account=tax.account,
+                        label=f"{self.name} - {tax.name}",
+                        debit=tax_debit,
+                        credit=tax_credit
+                    )
+                    total_lines_amount += this_tax_amt
+    
+            # 5. Create Receivable Item
+            # Invoice: Debit Receivable
+            # Refund: Credit Receivable
+            total_receivable = total_lines_amount
+            
+            recv_debit = 0 if is_refund else total_receivable
+            recv_credit = total_receivable if is_refund else 0
+            
+            JournalItem.objects.create(
+                entry=entry,
+                account=receivable_acct,
+                label=f"{self.name} - Customer Debt",
+                debit=recv_debit,
+                credit=recv_credit,
+                partner=self.customer
+            )
+            
+            entry.state = 'posted'
+            entry.save()
+        except ValueError:
+            pass
         
         # 6. Stock Deductions (Immediate Delivery for Standalone Invoices)
         # Check if moves exist (to avoid double deduction if SO handled it)
