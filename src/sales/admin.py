@@ -127,7 +127,7 @@ class SaleOrderAdmin(admin.ModelAdmin):
         js = ('sales/js/sales_order_admin_v2.js',)
         css = {'all': ('sales/css/sales_admin_v2.css',)}
 
-    raw_id_fields = ['customer']
+    autocomplete_fields = ['customer']
 
     def display_amount_total(self, obj):
         return format_currency(obj.amount_total)
