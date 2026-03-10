@@ -123,6 +123,8 @@ DATETIME_INPUT_FORMATS = [
     '%d/%m/%Y %H:%M',
     '%Y-%m-%d %H:%M:%S',
     '%Y-%m-%d %H:%M',
+    '%Y-%m-%dT%H:%M:%S',
+    '%Y-%m-%dT%H:%M',
 ]
 USE_L10N = True # Enable Localization to allow Django admin to adapt to browser formats
 
