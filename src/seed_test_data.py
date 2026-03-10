@@ -149,7 +149,8 @@ def seed_everything():
     cust1, _ = Customer.objects.get_or_create(name="John Doe", defaults={
         'email': 'john@example.com',
         'phone': '555-0198',
-        'address': '123 Elm Street, Springfield',
+        'address_line1': '123 Elm Street',
+        'city': 'Springfield',
         'customer_type': 'individual',
         'property_account_receivable': acc_map.get('110000'),
         'property_account_payable': acc_map.get('210000')
@@ -157,7 +158,8 @@ def seed_everything():
     cust2, _ = Customer.objects.get_or_create(name="ACME Corp", defaults={
         'email': 'contact@acmecorp.com',
         'phone': '1-800-555-ACME',
-        'address': '456 Corporate Blvd, Suite 200, Metropolis',
+        'address_line1': '456 Corporate Blvd',
+        'city': 'Metropolis',
         'customer_type': 'company',
         'tax_number': 'TAX123456',
         'property_account_receivable': acc_map.get('110000'),
@@ -167,7 +169,8 @@ def seed_everything():
     vend1, _ = Vendor.objects.get_or_create(name="Global Supplies LLC", defaults={
         'email': 'sales@globalsupplies.com',
         'phone': '555-0100',
-        'address': '789 Warehouse Row, Industry City',
+        'address_line1': '789 Warehouse Row',
+        'city': 'Industry City',
         'property_account_payable': acc_map.get('210000'),
         'property_account_receivable': acc_map.get('110000')
     })
