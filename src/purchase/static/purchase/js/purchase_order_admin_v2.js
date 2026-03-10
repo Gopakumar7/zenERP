@@ -206,7 +206,18 @@
 
     function updateIcons($row) {
         const pid = $row.find('select[name*="product"]').val(), s = $row.find('.stock-icon');
-        if (!pid) { s.css('color', '#ccc'); return; }
+        const $change = $row.find('.change-related');
+        const $view = $row.find('.view-related');
+
+        if (!pid) {
+            s.css('color', '#ccc');
+            $change.css({ 'pointer-events': 'none' }).find('i').css({ 'color': '#b0b0b0', 'opacity': '0.5' });
+            $view.css({ 'pointer-events': 'none' }).find('i').css({ 'color': '#b0b0b0', 'opacity': '0.5' });
+            return;
+        } else {
+            $change.css({ 'pointer-events': 'auto' }).find('i').css({ 'color': '#ffc107', 'opacity': '1' });
+            $view.css({ 'pointer-events': 'auto' }).find('i').css({ 'color': '#17a2b8', 'opacity': '1' });
+        }
 
         // Use the sales stock_check API as it just queries inventory
         fetch(`/sales/api/stock_check/${pid}/`).then(r => r.json()).then(data => {
