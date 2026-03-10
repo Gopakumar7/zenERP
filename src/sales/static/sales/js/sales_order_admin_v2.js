@@ -102,6 +102,15 @@ console.log("%c SALES ADMIN JS v8.4 - SYNC & ALIGNMENT ACTIVE ", "background: #1
                     else if ($link.hasClass('change-related')) $link.html('<i class="fas fa-pencil-alt" style="color: #ffc107; font-size: 0.9em; opacity: 0.8;"></i>');
                     else if ($link.hasClass('delete-related')) $link.html('<i class="fas fa-trash" style="color: #dc3545; font-size: 0.9em; opacity: 0.8;"></i>');
                     else if ($link.hasClass('view-related')) $link.html('<i class="fas fa-eye" style="color: #17a2b8; font-size: 0.9em; opacity: 0.8;"></i>');
+
+                    $link.off('click').on('click', function (e) {
+                        e.preventDefault();
+                        if (window.showRelatedObjectPopup) {
+                            window.showRelatedObjectPopup(this);
+                        } else {
+                            window.open(this.href, '_blank', 'width=800,height=600,resizable=yes,scrollbars=yes');
+                        }
+                    });
                 });
 
                 // B. Inject Custom Tools (Product Only) - Reinject if missing

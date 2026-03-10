@@ -88,6 +88,16 @@
                     else if ($link.hasClass('change-related')) $link.html('<i class="fas fa-pencil-alt" style="color: #b0b0b0; font-size: 0.9em; opacity: 0.8;"></i>');
                     else if ($link.hasClass('delete-related')) $link.html('<i class="fas fa-trash" style="color: #e57373; font-size: 0.9em; opacity: 0.8;"></i>');
                     else if ($link.hasClass('view-related')) $link.html('<i class="fas fa-eye" style="color: #b0b0b0; font-size: 0.9em; opacity: 0.8;"></i>');
+
+                    // Re-bind the click event manually since moving the element strips Django's delegation in some versions
+                    $link.on('click', function (e) {
+                        e.preventDefault();
+                        if (window.showRelatedObjectPopup) {
+                            window.showRelatedObjectPopup(this);
+                        } else {
+                            window.open(this.href, '_blank', 'width=800,height=600,resizable=yes,scrollbars=yes');
+                        }
+                    });
                 });
                 if ($djangoIcons.length) $bar.append($djangoIcons);
 

@@ -161,6 +161,9 @@ table.erp-tabular .errorlist li {
     display: flex;
     align-items: center;
     opacity: 0.8;
+    pointer-events: auto !important;
+    position: relative;
+    z-index: 10;
 }
 
 .v83-icon-btn:hover,
