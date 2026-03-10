@@ -217,7 +217,7 @@
         } else {
             // Reconstruct Django Admin URL dynamically for selected product
             const changeUrl = `/admin/inventory/product/${pid}/change/?_popup=1`;
-            const viewUrl = `/admin/inventory/product/${pid}/view/?_popup=1`;
+            const viewUrl = `/admin/inventory/product/${pid}/change/?_popup=1`;
 
             $change.attr('href', changeUrl).css({ 'pointer-events': 'auto' }).find('i').css({ 'color': '#ffc107', 'opacity': '1' });
             $view.attr('href', viewUrl).css({ 'pointer-events': 'auto' }).find('i').css({ 'color': '#17a2b8', 'opacity': '1' });
