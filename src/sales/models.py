@@ -204,7 +204,7 @@ class SaleOrder(models.Model):
         Confirm Quotation -> Sales Order.
         Trigger stock reservation/delivery.
         """
-        if self.state != 'draft':
+        if self.state not in ['draft', 'sent']:
             return
             
         self.state = 'sale'

@@ -173,7 +173,8 @@ class SaleOrderAdmin(admin.ModelAdmin):
             obj.state = 'sent'
             obj.sent_date = timezone.now()
             obj.save()
-            messages.success(request, f"Email sent to {obj.customer.name} (Simulation). Quotation marked as Sent.")
+            recipient = obj.customer.name if obj.customer else obj.customer_name
+            messages.success(request, f"Email sent to {recipient} (Simulation). Quotation marked as Sent.")
             # In real app: send_mail(...)
             return redirect('admin:sales_saleorder_change', object_id)
         elif action == 'cancel':

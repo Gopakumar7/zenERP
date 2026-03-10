@@ -223,6 +223,22 @@ table.erp-tabular .errorlist li {
     font-size: 0.95em;
 }
 
+/* Fix Date Alignment (v2.1) */
+.field-date_request .datetime,
+.field-date_order .datetime,
+.field-date_invoice .datetime {
+    display: flex !important;
+    align-items: center !important;
+    gap: 15px !important;
+    flex-wrap: nowrap !important;
+}
+
+.field-date_request .datetime input,
+.field-date_order .datetime input,
+.field-date_invoice .datetime input {
+    margin-bottom: 0 !important;
+}
+
 /* --- Premium Buttons --- */
 .add-row a {
     display: inline-block !important;
