@@ -126,7 +126,7 @@ DATETIME_INPUT_FORMATS = [
     '%Y-%m-%dT%H:%M:%S',
     '%Y-%m-%dT%H:%M',
 ]
-USE_L10N = True # Enable Localization to allow Django admin to adapt to browser formats
+USE_L10N = False # Disable Localization to ensure manual formats are strictly followed
 
 # Static files (CSS, JavaScript, Images)
 STATIC_URL = '/static/'

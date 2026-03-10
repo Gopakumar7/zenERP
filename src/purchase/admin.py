@@ -324,7 +324,7 @@ class PurchaseRequestLineInline(admin.TabularInline):
 @admin.register(PurchaseRequest)
 class PurchaseRequestAdmin(admin.ModelAdmin):
     formfield_overrides = {
-        models.DateTimeField: {'widget': DateTimeInput(attrs={'type': 'datetime-local'})},
+        models.DateTimeField: {'widget': DateTimeInput(attrs={'type': 'datetime-local'}, format='%Y-%m-%dT%H:%M')},
     }
     list_display = ('name_display', 'vendor', 'date_request', 'amount_total', 'state')
     fields = ('name_display', 'vendor', 'vendor_reference', 'date_request', 'state', 'amount_total')
