@@ -1,19 +1,29 @@
-{% extends "base.html" %}
+{% extends "base/layout.html" %}
 
 {% block content %}
 <div class="container mx-auto px-6 py-8">
-    <div class="flex justify-between items-center mb-6">
-        <h1 class="text-3xl font-bold text-gray-800">General Ledger</h1>
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
+        <div>
+            <h1 class="text-2xl font-bold text-gray-900 tracking-tight">General Ledger</h1>
+            <p class="text-sm text-gray-500 font-medium">Detailed transaction log for all accounts</p>
+        </div>
         
-        <!-- Filter Form -->
-        <form method="get" class="flex items-center space-x-2">
-            <select name="account" class="border border-gray-300 rounded px-3 py-2 text-sm" onchange="this.form.submit()">
-                <option value="">-- All Accounts --</option>
-                {% for acc in accounts %}
-                <option value="{{ acc.id }}" {% if selected_account == acc.id %}selected{% endif %}>{{ acc.code }} - {{ acc.name }}</option>
-                {% endfor %}
-            </select>
-        </form>
+        <div class="flex items-center gap-3">
+            {% include "reporting/components/date_filter.html" %}
+            
+            <!-- Account Segment -->
+            <form method="get" class="m-0" id="accountForm">
+                <input type="hidden" name="timeframe" value="{{ timeframe }}">
+                <input type="hidden" name="date_start" value="{{ date_start|date:'Y-m-d' }}">
+                <input type="hidden" name="date_end" value="{{ date_end|date:'Y-m-d' }}">
+                <select name="account" class="appearance-none pl-4 pr-10 py-2 bg-white border border-gray-300 text-gray-700 rounded-lg text-sm font-semibold hover:border-indigo-400 transition-colors cursor-pointer outline-none focus:ring-2 focus:ring-indigo-500 shadow-sm" onchange="this.form.submit()">
+                    <option value="">-- All Accounts --</option>
+                    {% for acc in accounts %}
+                    <option value="{{ acc.id }}" {% if selected_account == acc.id %}selected{% endif %}>{{ acc.code }} - {{ acc.name }}</option>
+                    {% endfor %}
+                </select>
+            </form>
+        </div>
     </div>
 
     <div class="bg-white shadow rounded-lg overflow-hidden">

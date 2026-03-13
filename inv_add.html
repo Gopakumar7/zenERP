@@ -1,0 +1,2591 @@
+
+<!DOCTYPE html>
+
+<html lang="en-us" dir="ltr">
+
+<head>
+    <title>Add invoice | My Company</title>
+    <!-- FIX: Hardcoded admin/css/base.css -->
+    <link rel="stylesheet" href="/static/admin/css/base.css">
+
+    
+    <!-- FIX: Hardcoded admin/css/dark_mode.css -->
+    <link rel="stylesheet" href="/static/admin/css/dark_mode.css">
+    
+
+    
+    <!-- FIX: Hardcoded admin/css/nav_sidebar.css -->
+    <link rel="stylesheet" href="/static/admin/css/nav_sidebar.css">
+    <script src="/static/admin/js/nav_sidebar.js" defer></script>
+    
+
+    <link rel="stylesheet" href="/static/admin/css/forms.css">
+
+    
+
+    
+
+
+    <script src="/static/admin/js/vendor/jquery/jquery.min.js"></script>
+    <script src="/static/admin/js/jquery.init.js"></script>
+    <script src="/admin/jsi18n/"></script>
+    <script src="/static/admin/js/core.js"></script>
+    <!-- Tailwind CSS for custom navbar -->
+    <link href="/static/css/tailwind.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="/static/css/fontawesome.min.css" />
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <!-- MindZen UI Framework -->
+    <link href="/static/css/mz-theme.css?v=1.3" rel="stylesheet">
+    <link href="/static/css/mindzen-ui.css?v=1.3" rel="stylesheet">
+    <!-- <link href="/static/css/admin_sidebar_fix.css" rel="stylesheet"> -->
+    <style>
+        /* CRITICAL: FIX PAGE FREEZE BY OVERRIDING TAILWIND */
+        body {
+            height: 100vh !important;
+            overflow: hidden !important;
+            /* Prevent body scroll */
+            background-color: #f3f4f6;
+            margin: 0;
+        }
+
+        #container {
+            /* Override Tailwind layout */
+            display: flex !important;
+            flex-direction: row !important;
+            height: 100vh !important;
+            width: 100% !important;
+            max-width: none !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            overflow: hidden !important;
+            /* Contain layout */
+        }
+
+        #nav-sidebar-wrapper {
+            /* Keep Sidebar fixed width */
+            width: 320px !important;
+            flex-shrink: 0 !important;
+            height: 100vh !important;
+            overflow-y: auto !important;
+            /* Scroll sidebar if needed */
+        }
+
+        #main-content-wrapper {
+            flex: 1 !important;
+            display: flex !important;
+            flex-direction: column !important;
+            min-width: 0 !important;
+            height: 100vh !important;
+            overflow: hidden !important;
+        }
+
+        /* FIX GIANT LOGO (If Tailwind sizes are missing or huge) */
+        .mz-sidebar img {
+            max-width: 150px !important;
+            height: auto !important;
+            display: block;
+            mix-blend-mode: multiply;
+            /* Makes white transparent on light bg */
+            border-radius: 1rem;
+        }
+
+        /* Ensure Content is Visible */
+        #content {
+            padding: 0 !important;
+            margin: 0 !important;
+            width: 100% !important;
+        }
+
+        /* Hide Scrollbar in Sidebar if needed, or let it be native */
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background-color: rgba(156, 163, 175, 0.5);
+            border-radius: 3px;
+        }
+
+        /* Force Breadcrumbs Visibility */
+        .breadcrumbs {
+            color: #4b5563 !important;
+            /* Gray-600 */
+        }
+
+        .breadcrumbs a {
+            color: #4f46e5 !important;
+            /* Indigo-600 */
+        }
+
+        .breadcrumbs a:hover {
+            color: #4338ca !important;
+            /* Indigo-700 */
+        }
+
+        /* Force Userlinks visibility if they exist */
+        #user-tools,
+        .user-tools {
+            color: #4b5563 !important;
+        }
+
+        #user-tools a,
+        .user-tools a {
+            color: #4b5563 !important;
+        }
+
+        .mz-page-title {
+            font-size: 1.875rem;
+            font-weight: 700;
+            color: #1f2937;
+            margin-bottom: 0.5rem;
+        }
+
+        /* Remove lines around fieldset headers/titles */
+        .module h2,
+        .module caption,
+        .inline-group h2 {
+            border-bottom: none !important;
+            border: none !important;
+        }
+    </style>
+    
+<style>
+    /* Global Override: Remove "Today" shortcut (User Request) */
+    /* Global Override: Remove "Today" shortcut (User Request) */
+    .datetimeshortcuts li:first-child,
+    .datetimeshortcuts li:nth-child(2) {
+        display: none !important;
+    }
+
+    /* Sidebar Font Override */
+    #nav-sidebar,
+    .module caption,
+    .model-group,
+    .module th,
+    .module td,
+    .module a,
+    #content-main,
+    body {
+        font-family: 'Poppins', sans-serif !important;
+        font-weight: 400 !important;
+    }
+
+    /* Ensure links are not bold */
+    #nav-sidebar a,
+    .module caption a,
+    .model-group a {
+        font-weight: 400 !important;
+    }
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script>
+    window.MINDZEN_CONFIG = {
+        currencySymbol: "$"
+    };
+</script>
+
+<script src="/admin/jsi18n/"></script>
+<link href="/static/sales/css/sales_admin_v2.css" media="all" rel="stylesheet">
+<link href="/static/admin/css/vendor/select2/select2.css" media="screen" rel="stylesheet">
+<link href="/static/admin/css/autocomplete.css" media="screen" rel="stylesheet">
+<script src="/static/admin/js/vendor/jquery/jquery.js"></script>
+<script src="/static/sales/js/sales_order_admin_v2.js"></script>
+<script src="/static/admin/js/vendor/select2/select2.full.js"></script>
+<script src="/static/sales/js/invoice_updates.js"></script>
+<script src="/static/admin/js/vendor/select2/i18n/en.js"></script>
+<script src="/static/admin/js/jquery.init.js"></script>
+<script src="/static/admin/js/core.js"></script>
+<script src="/static/admin/js/inlines.js"></script>
+<script src="/static/admin/js/autocomplete.js"></script>
+<script src="/static/admin/js/admin/RelatedObjectLookups.js"></script>
+<script src="/static/admin/js/actions.js"></script>
+<script src="/static/admin/js/urlify.js"></script>
+<script src="/static/admin/js/prepopulate.js"></script>
+<script src="/static/admin/js/vendor/xregexp/xregexp.js"></script>
+
+
+<script src="/static/sales/js/sales_order_admin_v2.js"></script>
+
+<script>
+    // Injected Tax Data (Guaranteed by Admin)
+    window.ERP_TAX_DATA = {"1": {"amount": 5.0, "type": "percent", "price_include": false}, "3": {"amount": 5.0, "type": "percent", "price_include": false}, "18": {"amount": 18.0, "type": "percent", "price_include": false}, "5": {"amount": 15.0, "type": "percent", "price_include": false}, "10": {"amount": 15.0, "type": "percent", "price_include": false}, "11": {"amount": 5.0, "type": "percent", "price_include": false}, "12": {"amount": 12.0, "type": "percent", "price_include": false}, "13": {"amount": 18.0, "type": "percent", "price_include": false}, "14": {"amount": 28.0, "type": "percent", "price_include": false}, "15": {"amount": 5.0, "type": "percent", "price_include": false}, "19": {"amount": 5.0, "type": "percent", "price_include": false}, "20": {"amount": 5.0, "type": "percent", "price_include": true}, "21": {"amount": 1.0, "type": "percent", "price_include": false}, "24": {"amount": 10.0, "type": "percent", "price_include": false}, "25": {"amount": 15.0, "type": "percent", "price_include": false}};
+</script>
+
+<style>
+    /* Custom Modal Styles */
+    .modal-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0, 0, 0, 0.5);
+        z-index: 99999;
+        display: none;
+        justify-content: center;
+        align-items: center;
+        backdrop-filter: blur(2px);
+    }
+
+    .modal-box {
+        background: #fff;
+        width: 400px;
+        max-width: 90%;
+        border-radius: 8px;
+        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+        overflow: hidden;
+        animation: modalFadeIn 0.2s ease-out;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        border: 1px solid #ced4da;
+    }
+
+    @keyframes modalFadeIn {
+        from {
+            opacity: 0;
+            transform: scale(0.95);
+        }
+
+        to {
+            opacity: 1;
+            transform: scale(1);
+        }
+    }
+
+    .modal-header {
+        background: #f8f9fa;
+        padding: 12px 20px;
+        border-bottom: 1px solid #dee2e6;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .modal-title {
+        font-size: 1.1rem;
+        font-weight: 600;
+        color: #212529;
+        margin: 0;
+    }
+
+    .modal-close {
+        background: none;
+        border: none;
+        font-size: 1.5rem;
+        line-height: 1;
+        color: #6c757d;
+        cursor: pointer;
+        padding: 0;
+    }
+
+    .modal-close:hover {
+        color: #343a40;
+    }
+
+    .modal-body {
+        padding: 20px;
+        font-size: 1rem;
+        color: #212529;
+        line-height: 1.5;
+    }
+
+    .modal-footer {
+        padding: 12px 20px;
+        background: #f8f9fa;
+        border-top: 1px solid #dee2e6;
+        display: flex;
+        justify-content: flex-end;
+        gap: 10px;
+    }
+
+    .modal-btn {
+        padding: 6px 16px;
+        border-radius: 4px;
+        font-size: 1rem;
+        font-weight: 500;
+        cursor: pointer;
+        border: 1px solid transparent;
+        transition: all 0.2s;
+    }
+
+    .modal-btn-cancel {
+        background: #fff;
+        border-color: #ced4da;
+        color: #495057;
+    }
+
+    .modal-btn-cancel:hover {
+        background: #e2e6ea;
+        border-color: #adb5bd;
+    }
+
+    .modal-btn-confirm {
+        background: #007bff;
+        color: #fff;
+        border-color: #007bff;
+    }
+
+    .modal-btn-confirm:hover {
+        background: #0056b3;
+        border-color: #0056b3;
+    }
+</style>
+
+<script>
+    // Global Helper for Modal
+    window.erpModal = {
+        overlay: null,
+        callback: null,
+
+        init: function () {
+            if (document.getElementById('erp-confirm-modal')) return;
+
+            const html = `
+            <div id="erp-confirm-modal" class="modal-overlay">
+                <div class="modal-box">
+                    <div class="modal-header">
+                        <h3 class="modal-title">Confirmation</h3>
+                        <button class="modal-close" type="button" onclick="erpModal.close()">&times;</button>
+                    </div>
+                    <div class="modal-body" id="modal-message"></div>
+                    <div class="modal-footer">
+                        <button class="modal-btn modal-btn-cancel" type="button" onclick="erpModal.close()">Cancel</button>
+                        <button class="modal-btn modal-btn-confirm" type="button" id="modal-confirm-btn">OK</button>
+                    </div>
+                </div>
+            </div>`;
+            document.body.insertAdjacentHTML('beforeend', html);
+
+            this.overlay = document.getElementById('erp-confirm-modal');
+
+            // Re-bind confirm button to support changing callbacks
+            const confirmBtn = document.getElementById('modal-confirm-btn');
+            const newBtn = confirmBtn.cloneNode(true);
+            confirmBtn.parentNode.replaceChild(newBtn, confirmBtn);
+
+            // Close on outside click
+            this.overlay.addEventListener('click', (e) => {
+                if (e.target === this.overlay) this.close();
+            });
+        },
+
+        confirm: function (message, onConfirm) {
+            this.init();
+            document.getElementById('modal-message').textContent = message;
+            this.overlay.style.display = 'flex';
+
+            // Bind new callback
+            const confirmBtn = document.getElementById('modal-confirm-btn');
+            // Remove old listeners by simple Cloning 
+            const newBtn = confirmBtn.cloneNode(true);
+            confirmBtn.parentNode.replaceChild(newBtn, confirmBtn);
+
+            newBtn.addEventListener('click', () => {
+                if (onConfirm) onConfirm();
+                this.close();
+            });
+        },
+
+        close: function () {
+            const overlay = document.getElementById('erp-confirm-modal');
+            if (overlay) overlay.style.display = 'none';
+        }
+    };
+</script>
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const submitRow = document.querySelector('.submit-row');
+        if (submitRow) {
+            console.log("Applying Custom Action Alignment (Invoice)");
+            submitRow.style.display = 'flex';
+            submitRow.style.alignItems = 'center';
+            submitRow.style.justifyContent = 'flex-start';
+            submitRow.style.gap = '10px';
+            submitRow.style.flexWrap = 'wrap';
+
+            const deleteLink = submitRow.querySelector('.deletelink-box');
+            if (deleteLink) {
+                deleteLink.style.marginLeft = 'auto';
+                deleteLink.style.float = 'none';
+                deleteLink.style.order = '999';
+            }
+
+            const inputButtons = submitRow.querySelectorAll('input[type="submit"]');
+            inputButtons.forEach(btn => btn.style.float = 'none');
+
+            const customs = document.createElement('div');
+            customs.style.display = 'flex';
+            customs.style.gap = '10px';
+
+            
+
+            
+
+            
+
+            
+
+            let lastSave = null;
+            if (inputButtons.length > 0) lastSave = inputButtons[inputButtons.length - 1];
+            if (lastSave) lastSave.parentNode.insertBefore(customs, lastSave.nextSibling);
+            else submitRow.insertBefore(customs, submitRow.firstChild);
+        }
+    });
+</script>
+
+    
+    <meta name="viewport" content="user-scalable=no, width=device-width, initial-scale=1.0, maximum-scale=1.0">
+    <!-- FIX: Hardcoded admin/css/responsive.css -->
+    <link rel="stylesheet" href="/static/admin/css/responsive.css">
+    
+    
+    
+    <meta name="robots" content="NONE,NOARCHIVE">
+</head>
+
+<body class=" app-sales model-invoice change-form" data-admin-utc-offset="{% now " Z"
+    %}">
+    <meta name="timezone" content=" 19800">
+
+    <!-- MINDZEN LAYOUT WRAPPER (Flex Row) -->
+    <div id="container">
+
+        <!-- 1. LEFT SIDEBAR (Original structure) -->
+        
+        <aside id="nav-sidebar-wrapper">
+            
+            
+<div class="mz-sidebar flex flex-col">
+
+    <!-- 1. BRANDING (Logo) -->
+    <div class="p-6 flex items-center justify-center">
+        <img src="/static/img/mindzen_logo.jpg" alt="MindZen Logo" class="w-full h-auto rounded-lg">
+    </div>
+
+    <!-- 2. USER PROFILE CARD -->
+    
+    <div class="px-5 mb-6">
+        <div
+            class="flex items-center p-3 bg-gray-50 rounded-2xl border border-gray-100 relative group cursor-pointer hover:bg-white hover:shadow-md transition-all duration-300">
+            <div class="w-10 h-10 rounded-full bg-gradient-to-tr from-blue-400 to-indigo-500 p-0.5 mr-3">
+                <div class="w-full h-full rounded-full bg-white flex items-center justify-center overflow-hidden">
+                    <i class="fas fa-user text-gray-400"></i>
+                </div>
+            </div>
+            <div class="flex-1 min-w-0">
+                <div class="text-sm font-bold text-gray-700 truncate group-hover:text-indigo-600 transition-colors">
+                    Admin</div>
+                <div class="text-xs text-gray-400 truncate">Verified Access</div>
+            </div>
+            <i
+                class="fas fa-chevron-right text-gray-300 text-xs ml-2 opacity-0 group-hover:opacity-100 transition-opacity"></i>
+        </div>
+    </div>
+    
+
+    <!-- 3. NAVIGATION (Scrollable) -->
+    <div class="flex-1 overflow-y-auto px-4 pb-4 custom-scrollbar">
+
+        <!-- DASHBOARD (Manual Link) -->
+        <div class="mz-sidebar-group mb-2">
+            <ul class="mz-sidebar-list space-y-1">
+                <li
+                    class=" group hover:bg-white hover:shadow-sm rounded-xl transition-all duration-200">
+                    <a href="/admin/"
+                        class="mz-sidebar-link flex items-center w-full py-2 pl-4 rounded-xl text-gray-500 hover:text-indigo-600 transition-colors duration-200">
+                        <span
+                            class="w-1.5 h-1.5 rounded-full bg-gray-300 mr-3 status-dot group-hover:bg-indigo-400 group-hover:scale-125 transition-all"></span>
+                        <span class="font-medium text-sm">Dashboard</span>
+                    </a>
+                </li>
+            </ul>
+        </div>
+
+
+
+
+        <!-- DYNAMIC APPS LOOP -->
+        
+        <div class="mz-sidebar-group mb-6">
+            <h3 class="mz-sidebar-header uppercase text-xs font-bold tracking-wider mb-2 px-4">
+                <a href="/admin/sales/" class="section-title">
+                    SALES
+                </a>
+            </h3>
+
+            <ul class="mz-sidebar-list space-y-1">
+                
+                <li
+                    class=" group hover:bg-white hover:shadow-sm rounded-xl transition-all duration-200">
+                    <div class="flex items-center justify-between w-full">
+                        <a href="/admin/sales/customer/"
+                            class="mz-sidebar-link flex items-center flex-grow py-2 pl-4 rounded-xl text-gray-500 hover:text-indigo-600 transition-colors duration-200">
+                            <!-- Dot Indicator -->
+                            <span
+                                class="w-1.5 h-1.5 rounded-full bg-gray-300 mr-3 status-dot group-hover:bg-indigo-400 group-hover:scale-125 transition-all"></span>
+                            <span class="font-medium text-sm">Customers</span>
+                        </a>
+
+                        <!-- Quick Actions -->
+                        <div
+                            class="flex items-center space-x-1 pr-2 opacity-0 group-hover:opacity-100 transition-all duration-200 transform translate-x-2 group-hover:translate-x-0">
+                            
+                            <a href="/admin/sales/customer/add/"
+                                class="text-gray-300 hover:text-green-500 p-1.5 hover:bg-green-50 rounded-lg transition-colors"
+                                title="Add">
+                                <i class="fas fa-plus text-[10px]"></i>
+                            </a>
+                            
+                            <a href="/admin/sales/customer/"
+                                class="text-gray-300 hover:text-blue-500 p-1.5 hover:bg-blue-50 rounded-lg transition-colors"
+                                title="Change">
+                                <i class="fas fa-pen text-[10px]"></i>
+                            </a>
+                        </div>
+                    </div>
+                </li>
+                
+                <li
+                    class="active group hover:bg-white hover:shadow-sm rounded-xl transition-all duration-200">
+                    <div class="flex items-center justify-between w-full">
+                        <a href="/admin/sales/invoice/"
+                            class="mz-sidebar-link flex items-center flex-grow py-2 pl-4 rounded-xl text-gray-500 hover:text-indigo-600 transition-colors duration-200">
+                            <!-- Dot Indicator -->
+                            <span
+                                class="w-1.5 h-1.5 rounded-full bg-gray-300 mr-3 status-dot group-hover:bg-indigo-400 group-hover:scale-125 transition-all"></span>
+                            <span class="font-medium text-sm">Invoices</span>
+                        </a>
+
+                        <!-- Quick Actions -->
+                        <div
+                            class="flex items-center space-x-1 pr-2 opacity-0 group-hover:opacity-100 transition-all duration-200 transform translate-x-2 group-hover:translate-x-0">
+                            
+                            <a href="/admin/sales/invoice/add/"
+                                class="text-gray-300 hover:text-green-500 p-1.5 hover:bg-green-50 rounded-lg transition-colors"
+                                title="Add">
+                                <i class="fas fa-plus text-[10px]"></i>
+                            </a>
+                            
+                            <a href="/admin/sales/invoice/"
+                                class="text-gray-300 hover:text-blue-500 p-1.5 hover:bg-blue-50 rounded-lg transition-colors"
+                                title="Change">
+                                <i class="fas fa-pen text-[10px]"></i>
+                            </a>
+                        </div>
+                    </div>
+                </li>
+                
+                <li
+                    class=" group hover:bg-white hover:shadow-sm rounded-xl transition-all duration-200">
+                    <div class="flex items-center justify-between w-full">
+                        <a href="/admin/sales/saleorder/"
+                            class="mz-sidebar-link flex items-center flex-grow py-2 pl-4 rounded-xl text-gray-500 hover:text-indigo-600 transition-colors duration-200">
+                            <!-- Dot Indicator -->
+                            <span
+                                class="w-1.5 h-1.5 rounded-full bg-gray-300 mr-3 status-dot group-hover:bg-indigo-400 group-hover:scale-125 transition-all"></span>
+                            <span class="font-medium text-sm">Quotation / Orders</span>
+                        </a>
+
+                        <!-- Quick Actions -->
+                        <div
+                            class="flex items-center space-x-1 pr-2 opacity-0 group-hover:opacity-100 transition-all duration-200 transform translate-x-2 group-hover:translate-x-0">
+                            
+                            <a href="/admin/sales/saleorder/add/"
+                                class="text-gray-300 hover:text-green-500 p-1.5 hover:bg-green-50 rounded-lg transition-colors"
+                                title="Add">
+                                <i class="fas fa-plus text-[10px]"></i>
+                            </a>
+                            
+                            <a href="/admin/sales/saleorder/"
+                                class="text-gray-300 hover:text-blue-500 p-1.5 hover:bg-blue-50 rounded-lg transition-colors"
+                                title="Change">
+                                <i class="fas fa-pen text-[10px]"></i>
+                            </a>
+                        </div>
+                    </div>
+                </li>
+                
+            </ul>
+        </div>
+        
+        <div class="mz-sidebar-group mb-6">
+            <h3 class="mz-sidebar-header uppercase text-xs font-bold tracking-wider mb-2 px-4">
+                <a href="/admin/purchase/" class="section-title">
+                    PURCHASE
+                </a>
+            </h3>
+
+            <ul class="mz-sidebar-list space-y-1">
+                
+                <li
+                    class=" group hover:bg-white hover:shadow-sm rounded-xl transition-all duration-200">
+                    <div class="flex items-center justify-between w-full">
+                        <a href="/admin/purchase/goodsreceipt/"
+                            class="mz-sidebar-link flex items-center flex-grow py-2 pl-4 rounded-xl text-gray-500 hover:text-indigo-600 transition-colors duration-200">
+                            <!-- Dot Indicator -->
+                            <span
+                                class="w-1.5 h-1.5 rounded-full bg-gray-300 mr-3 status-dot group-hover:bg-indigo-400 group-hover:scale-125 transition-all"></span>
+                            <span class="font-medium text-sm">Goods receipts</span>
+                        </a>
+
+                        <!-- Quick Actions -->
+                        <div
+                            class="flex items-center space-x-1 pr-2 opacity-0 group-hover:opacity-100 transition-all duration-200 transform translate-x-2 group-hover:translate-x-0">
+                            
+                            <a href="/admin/purchase/goodsreceipt/add/"
+                                class="text-gray-300 hover:text-green-500 p-1.5 hover:bg-green-50 rounded-lg transition-colors"
+                                title="Add">
+                                <i class="fas fa-plus text-[10px]"></i>
+                            </a>
+                            
+                            <a href="/admin/purchase/goodsreceipt/"
+                                class="text-gray-300 hover:text-blue-500 p-1.5 hover:bg-blue-50 rounded-lg transition-colors"
+                                title="Change">
+                                <i class="fas fa-pen text-[10px]"></i>
+                            </a>
+                        </div>
+                    </div>
+                </li>
+                
+                <li
+                    class=" group hover:bg-white hover:shadow-sm rounded-xl transition-all duration-200">
+                    <div class="flex items-center justify-between w-full">
+                        <a href="/admin/purchase/purchaseorder/"
+                            class="mz-sidebar-link flex items-center flex-grow py-2 pl-4 rounded-xl text-gray-500 hover:text-indigo-600 transition-colors duration-200">
+                            <!-- Dot Indicator -->
+                            <span
+                                class="w-1.5 h-1.5 rounded-full bg-gray-300 mr-3 status-dot group-hover:bg-indigo-400 group-hover:scale-125 transition-all"></span>
+                            <span class="font-medium text-sm">Purchase orders</span>
+                        </a>
+
+                        <!-- Quick Actions -->
+                        <div
+                            class="flex items-center space-x-1 pr-2 opacity-0 group-hover:opacity-100 transition-all duration-200 transform translate-x-2 group-hover:translate-x-0">
+                            
+                            <a href="/admin/purchase/purchaseorder/add/"
+                                class="text-gray-300 hover:text-green-500 p-1.5 hover:bg-green-50 rounded-lg transition-colors"
+                                title="Add">
+                                <i class="fas fa-plus text-[10px]"></i>
+                            </a>
+                            
+                            <a href="/admin/purchase/purchaseorder/"
+                                class="text-gray-300 hover:text-blue-500 p-1.5 hover:bg-blue-50 rounded-lg transition-colors"
+                                title="Change">
+                                <i class="fas fa-pen text-[10px]"></i>
+                            </a>
+                        </div>
+                    </div>
+                </li>
+                
+                <li
+                    class=" group hover:bg-white hover:shadow-sm rounded-xl transition-all duration-200">
+                    <div class="flex items-center justify-between w-full">
+                        <a href="/admin/purchase/purchaserequest/"
+                            class="mz-sidebar-link flex items-center flex-grow py-2 pl-4 rounded-xl text-gray-500 hover:text-indigo-600 transition-colors duration-200">
+                            <!-- Dot Indicator -->
+                            <span
+                                class="w-1.5 h-1.5 rounded-full bg-gray-300 mr-3 status-dot group-hover:bg-indigo-400 group-hover:scale-125 transition-all"></span>
+                            <span class="font-medium text-sm">Purchase requests</span>
+                        </a>
+
+                        <!-- Quick Actions -->
+                        <div
+                            class="flex items-center space-x-1 pr-2 opacity-0 group-hover:opacity-100 transition-all duration-200 transform translate-x-2 group-hover:translate-x-0">
+                            
+                            <a href="/admin/purchase/purchaserequest/add/"
+                                class="text-gray-300 hover:text-green-500 p-1.5 hover:bg-green-50 rounded-lg transition-colors"
+                                title="Add">
+                                <i class="fas fa-plus text-[10px]"></i>
+                            </a>
+                            
+                            <a href="/admin/purchase/purchaserequest/"
+                                class="text-gray-300 hover:text-blue-500 p-1.5 hover:bg-blue-50 rounded-lg transition-colors"
+                                title="Change">
+                                <i class="fas fa-pen text-[10px]"></i>
+                            </a>
+                        </div>
+                    </div>
+                </li>
+                
+                <li
+                    class=" group hover:bg-white hover:shadow-sm rounded-xl transition-all duration-200">
+                    <div class="flex items-center justify-between w-full">
+                        <a href="/admin/purchase/vendorbill/"
+                            class="mz-sidebar-link flex items-center flex-grow py-2 pl-4 rounded-xl text-gray-500 hover:text-indigo-600 transition-colors duration-200">
+                            <!-- Dot Indicator -->
+                            <span
+                                class="w-1.5 h-1.5 rounded-full bg-gray-300 mr-3 status-dot group-hover:bg-indigo-400 group-hover:scale-125 transition-all"></span>
+                            <span class="font-medium text-sm">Vendor Bills</span>
+                        </a>
+
+                        <!-- Quick Actions -->
+                        <div
+                            class="flex items-center space-x-1 pr-2 opacity-0 group-hover:opacity-100 transition-all duration-200 transform translate-x-2 group-hover:translate-x-0">
+                            
+                            <a href="/admin/purchase/vendorbill/add/"
+                                class="text-gray-300 hover:text-green-500 p-1.5 hover:bg-green-50 rounded-lg transition-colors"
+                                title="Add">
+                                <i class="fas fa-plus text-[10px]"></i>
+                            </a>
+                            
+                            <a href="/admin/purchase/vendorbill/"
+                                class="text-gray-300 hover:text-blue-500 p-1.5 hover:bg-blue-50 rounded-lg transition-colors"
+                                title="Change">
+                                <i class="fas fa-pen text-[10px]"></i>
+                            </a>
+                        </div>
+                    </div>
+                </li>
+                
+                <li
+                    class=" group hover:bg-white hover:shadow-sm rounded-xl transition-all duration-200">
+                    <div class="flex items-center justify-between w-full">
+                        <a href="/admin/purchase/vendor/"
+                            class="mz-sidebar-link flex items-center flex-grow py-2 pl-4 rounded-xl text-gray-500 hover:text-indigo-600 transition-colors duration-200">
+                            <!-- Dot Indicator -->
+                            <span
+                                class="w-1.5 h-1.5 rounded-full bg-gray-300 mr-3 status-dot group-hover:bg-indigo-400 group-hover:scale-125 transition-all"></span>
+                            <span class="font-medium text-sm">Vendors</span>
+                        </a>
+
+                        <!-- Quick Actions -->
+                        <div
+                            class="flex items-center space-x-1 pr-2 opacity-0 group-hover:opacity-100 transition-all duration-200 transform translate-x-2 group-hover:translate-x-0">
+                            
+                            <a href="/admin/purchase/vendor/add/"
+                                class="text-gray-300 hover:text-green-500 p-1.5 hover:bg-green-50 rounded-lg transition-colors"
+                                title="Add">
+                                <i class="fas fa-plus text-[10px]"></i>
+                            </a>
+                            
+                            <a href="/admin/purchase/vendor/"
+                                class="text-gray-300 hover:text-blue-500 p-1.5 hover:bg-blue-50 rounded-lg transition-colors"
+                                title="Change">
+                                <i class="fas fa-pen text-[10px]"></i>
+                            </a>
+                        </div>
+                    </div>
+                </li>
+                
+            </ul>
+        </div>
+        
+        <div class="mz-sidebar-group mb-6">
+            <h3 class="mz-sidebar-header uppercase text-xs font-bold tracking-wider mb-2 px-4">
+                <a href="/admin/inventory/" class="section-title">
+                    INVENTORY
+                </a>
+            </h3>
+
+            <ul class="mz-sidebar-list space-y-1">
+                
+                <li
+                    class=" group hover:bg-white hover:shadow-sm rounded-xl transition-all duration-200">
+                    <div class="flex items-center justify-between w-full">
+                        <a href="/admin/inventory/stockquant/"
+                            class="mz-sidebar-link flex items-center flex-grow py-2 pl-4 rounded-xl text-gray-500 hover:text-indigo-600 transition-colors duration-200">
+                            <!-- Dot Indicator -->
+                            <span
+                                class="w-1.5 h-1.5 rounded-full bg-gray-300 mr-3 status-dot group-hover:bg-indigo-400 group-hover:scale-125 transition-all"></span>
+                            <span class="font-medium text-sm">Current Stock</span>
+                        </a>
+
+                        <!-- Quick Actions -->
+                        <div
+                            class="flex items-center space-x-1 pr-2 opacity-0 group-hover:opacity-100 transition-all duration-200 transform translate-x-2 group-hover:translate-x-0">
+                            
+                            <a href="/admin/inventory/stockquant/add/"
+                                class="text-gray-300 hover:text-green-500 p-1.5 hover:bg-green-50 rounded-lg transition-colors"
+                                title="Add">
+                                <i class="fas fa-plus text-[10px]"></i>
+                            </a>
+                            
+                            <a href="/admin/inventory/stockquant/"
+                                class="text-gray-300 hover:text-blue-500 p-1.5 hover:bg-blue-50 rounded-lg transition-colors"
+                                title="Change">
+                                <i class="fas fa-pen text-[10px]"></i>
+                            </a>
+                        </div>
+                    </div>
+                </li>
+                
+                <li
+                    class=" group hover:bg-white hover:shadow-sm rounded-xl transition-all duration-200">
+                    <div class="flex items-center justify-between w-full">
+                        <a href="/admin/inventory/product/"
+                            class="mz-sidebar-link flex items-center flex-grow py-2 pl-4 rounded-xl text-gray-500 hover:text-indigo-600 transition-colors duration-200">
+                            <!-- Dot Indicator -->
+                            <span
+                                class="w-1.5 h-1.5 rounded-full bg-gray-300 mr-3 status-dot group-hover:bg-indigo-400 group-hover:scale-125 transition-all"></span>
+                            <span class="font-medium text-sm">Products</span>
+                        </a>
+
+                        <!-- Quick Actions -->
+                        <div
+                            class="flex items-center space-x-1 pr-2 opacity-0 group-hover:opacity-100 transition-all duration-200 transform translate-x-2 group-hover:translate-x-0">
+                            
+                            <a href="/admin/inventory/product/add/"
+                                class="text-gray-300 hover:text-green-500 p-1.5 hover:bg-green-50 rounded-lg transition-colors"
+                                title="Add">
+                                <i class="fas fa-plus text-[10px]"></i>
+                            </a>
+                            
+                            <a href="/admin/inventory/product/"
+                                class="text-gray-300 hover:text-blue-500 p-1.5 hover:bg-blue-50 rounded-lg transition-colors"
+                                title="Change">
+                                <i class="fas fa-pen text-[10px]"></i>
+                            </a>
+                        </div>
+                    </div>
+                </li>
+                
+                <li
+                    class=" group hover:bg-white hover:shadow-sm rounded-xl transition-all duration-200">
+                    <div class="flex items-center justify-between w-full">
+                        <a href="/admin/inventory/reorderingrule/"
+                            class="mz-sidebar-link flex items-center flex-grow py-2 pl-4 rounded-xl text-gray-500 hover:text-indigo-600 transition-colors duration-200">
+                            <!-- Dot Indicator -->
+                            <span
+                                class="w-1.5 h-1.5 rounded-full bg-gray-300 mr-3 status-dot group-hover:bg-indigo-400 group-hover:scale-125 transition-all"></span>
+                            <span class="font-medium text-sm">Reordering rules</span>
+                        </a>
+
+                        <!-- Quick Actions -->
+                        <div
+                            class="flex items-center space-x-1 pr-2 opacity-0 group-hover:opacity-100 transition-all duration-200 transform translate-x-2 group-hover:translate-x-0">
+                            
+                            <a href="/admin/inventory/reorderingrule/add/"
+                                class="text-gray-300 hover:text-green-500 p-1.5 hover:bg-green-50 rounded-lg transition-colors"
+                                title="Add">
+                                <i class="fas fa-plus text-[10px]"></i>
+                            </a>
+                            
+                            <a href="/admin/inventory/reorderingrule/"
+                                class="text-gray-300 hover:text-blue-500 p-1.5 hover:bg-blue-50 rounded-lg transition-colors"
+                                title="Change">
+                                <i class="fas fa-pen text-[10px]"></i>
+                            </a>
+                        </div>
+                    </div>
+                </li>
+                
+                <li
+                    class=" group hover:bg-white hover:shadow-sm rounded-xl transition-all duration-200">
+                    <div class="flex items-center justify-between w-full">
+                        <a href="/admin/inventory/stocklocation/"
+                            class="mz-sidebar-link flex items-center flex-grow py-2 pl-4 rounded-xl text-gray-500 hover:text-indigo-600 transition-colors duration-200">
+                            <!-- Dot Indicator -->
+                            <span
+                                class="w-1.5 h-1.5 rounded-full bg-gray-300 mr-3 status-dot group-hover:bg-indigo-400 group-hover:scale-125 transition-all"></span>
+                            <span class="font-medium text-sm">Stock locations</span>
+                        </a>
+
+                        <!-- Quick Actions -->
+                        <div
+                            class="flex items-center space-x-1 pr-2 opacity-0 group-hover:opacity-100 transition-all duration-200 transform translate-x-2 group-hover:translate-x-0">
+                            
+                            <a href="/admin/inventory/stocklocation/add/"
+                                class="text-gray-300 hover:text-green-500 p-1.5 hover:bg-green-50 rounded-lg transition-colors"
+                                title="Add">
+                                <i class="fas fa-plus text-[10px]"></i>
+                            </a>
+                            
+                            <a href="/admin/inventory/stocklocation/"
+                                class="text-gray-300 hover:text-blue-500 p-1.5 hover:bg-blue-50 rounded-lg transition-colors"
+                                title="Change">
+                                <i class="fas fa-pen text-[10px]"></i>
+                            </a>
+                        </div>
+                    </div>
+                </li>
+                
+                <li
+                    class=" group hover:bg-white hover:shadow-sm rounded-xl transition-all duration-200">
+                    <div class="flex items-center justify-between w-full">
+                        <a href="/admin/inventory/stockmove/"
+                            class="mz-sidebar-link flex items-center flex-grow py-2 pl-4 rounded-xl text-gray-500 hover:text-indigo-600 transition-colors duration-200">
+                            <!-- Dot Indicator -->
+                            <span
+                                class="w-1.5 h-1.5 rounded-full bg-gray-300 mr-3 status-dot group-hover:bg-indigo-400 group-hover:scale-125 transition-all"></span>
+                            <span class="font-medium text-sm">Stock moves</span>
+                        </a>
+
+                        <!-- Quick Actions -->
+                        <div
+                            class="flex items-center space-x-1 pr-2 opacity-0 group-hover:opacity-100 transition-all duration-200 transform translate-x-2 group-hover:translate-x-0">
+                            
+                            <a href="/admin/inventory/stockmove/add/"
+                                class="text-gray-300 hover:text-green-500 p-1.5 hover:bg-green-50 rounded-lg transition-colors"
+                                title="Add">
+                                <i class="fas fa-plus text-[10px]"></i>
+                            </a>
+                            
+                            <a href="/admin/inventory/stockmove/"
+                                class="text-gray-300 hover:text-blue-500 p-1.5 hover:bg-blue-50 rounded-lg transition-colors"
+                                title="Change">
+                                <i class="fas fa-pen text-[10px]"></i>
+                            </a>
+                        </div>
+                    </div>
+                </li>
+                
+                <li
+                    class=" group hover:bg-white hover:shadow-sm rounded-xl transition-all duration-200">
+                    <div class="flex items-center justify-between w-full">
+                        <a href="/admin/inventory/uom/"
+                            class="mz-sidebar-link flex items-center flex-grow py-2 pl-4 rounded-xl text-gray-500 hover:text-indigo-600 transition-colors duration-200">
+                            <!-- Dot Indicator -->
+                            <span
+                                class="w-1.5 h-1.5 rounded-full bg-gray-300 mr-3 status-dot group-hover:bg-indigo-400 group-hover:scale-125 transition-all"></span>
+                            <span class="font-medium text-sm">Units of Measure</span>
+                        </a>
+
+                        <!-- Quick Actions -->
+                        <div
+                            class="flex items-center space-x-1 pr-2 opacity-0 group-hover:opacity-100 transition-all duration-200 transform translate-x-2 group-hover:translate-x-0">
+                            
+                            <a href="/admin/inventory/uom/add/"
+                                class="text-gray-300 hover:text-green-500 p-1.5 hover:bg-green-50 rounded-lg transition-colors"
+                                title="Add">
+                                <i class="fas fa-plus text-[10px]"></i>
+                            </a>
+                            
+                            <a href="/admin/inventory/uom/"
+                                class="text-gray-300 hover:text-blue-500 p-1.5 hover:bg-blue-50 rounded-lg transition-colors"
+                                title="Change">
+                                <i class="fas fa-pen text-[10px]"></i>
+                            </a>
+                        </div>
+                    </div>
+                </li>
+                
+            </ul>
+        </div>
+        
+        <div class="mz-sidebar-group mb-6">
+            <h3 class="mz-sidebar-header uppercase text-xs font-bold tracking-wider mb-2 px-4">
+                <a href="/admin/van_sales/" class="section-title">
+                    VAN_SALES
+                </a>
+            </h3>
+
+            <ul class="mz-sidebar-list space-y-1">
+                
+                <li
+                    class=" group hover:bg-white hover:shadow-sm rounded-xl transition-all duration-200">
+                    <div class="flex items-center justify-between w-full">
+                        <a href="/admin/van_sales/vanstockloadunload/"
+                            class="mz-sidebar-link flex items-center flex-grow py-2 pl-4 rounded-xl text-gray-500 hover:text-indigo-600 transition-colors duration-200">
+                            <!-- Dot Indicator -->
+                            <span
+                                class="w-1.5 h-1.5 rounded-full bg-gray-300 mr-3 status-dot group-hover:bg-indigo-400 group-hover:scale-125 transition-all"></span>
+                            <span class="font-medium text-sm">Van Stock Load/Unload</span>
+                        </a>
+
+                        <!-- Quick Actions -->
+                        <div
+                            class="flex items-center space-x-1 pr-2 opacity-0 group-hover:opacity-100 transition-all duration-200 transform translate-x-2 group-hover:translate-x-0">
+                            
+                            <a href="/admin/van_sales/vanstockloadunload/"
+                                class="text-gray-300 hover:text-blue-500 p-1.5 hover:bg-blue-50 rounded-lg transition-colors"
+                                title="Change">
+                                <i class="fas fa-pen text-[10px]"></i>
+                            </a>
+                        </div>
+                    </div>
+                </li>
+                
+                <li
+                    class=" group hover:bg-white hover:shadow-sm rounded-xl transition-all duration-200">
+                    <div class="flex items-center justify-between w-full">
+                        <a href="/admin/van_sales/vansession/"
+                            class="mz-sidebar-link flex items-center flex-grow py-2 pl-4 rounded-xl text-gray-500 hover:text-indigo-600 transition-colors duration-200">
+                            <!-- Dot Indicator -->
+                            <span
+                                class="w-1.5 h-1.5 rounded-full bg-gray-300 mr-3 status-dot group-hover:bg-indigo-400 group-hover:scale-125 transition-all"></span>
+                            <span class="font-medium text-sm">Van sessions</span>
+                        </a>
+
+                        <!-- Quick Actions -->
+                        <div
+                            class="flex items-center space-x-1 pr-2 opacity-0 group-hover:opacity-100 transition-all duration-200 transform translate-x-2 group-hover:translate-x-0">
+                            
+                            <a href="/admin/van_sales/vansession/add/"
+                                class="text-gray-300 hover:text-green-500 p-1.5 hover:bg-green-50 rounded-lg transition-colors"
+                                title="Add">
+                                <i class="fas fa-plus text-[10px]"></i>
+                            </a>
+                            
+                            <a href="/admin/van_sales/vansession/"
+                                class="text-gray-300 hover:text-blue-500 p-1.5 hover:bg-blue-50 rounded-lg transition-colors"
+                                title="Change">
+                                <i class="fas fa-pen text-[10px]"></i>
+                            </a>
+                        </div>
+                    </div>
+                </li>
+                
+                <li
+                    class=" group hover:bg-white hover:shadow-sm rounded-xl transition-all duration-200">
+                    <div class="flex items-center justify-between w-full">
+                        <a href="/admin/van_sales/vanstocktemplate/"
+                            class="mz-sidebar-link flex items-center flex-grow py-2 pl-4 rounded-xl text-gray-500 hover:text-indigo-600 transition-colors duration-200">
+                            <!-- Dot Indicator -->
+                            <span
+                                class="w-1.5 h-1.5 rounded-full bg-gray-300 mr-3 status-dot group-hover:bg-indigo-400 group-hover:scale-125 transition-all"></span>
+                            <span class="font-medium text-sm">Van stock templates</span>
+                        </a>
+
+                        <!-- Quick Actions -->
+                        <div
+                            class="flex items-center space-x-1 pr-2 opacity-0 group-hover:opacity-100 transition-all duration-200 transform translate-x-2 group-hover:translate-x-0">
+                            
+                            <a href="/admin/van_sales/vanstocktemplate/add/"
+                                class="text-gray-300 hover:text-green-500 p-1.5 hover:bg-green-50 rounded-lg transition-colors"
+                                title="Add">
+                                <i class="fas fa-plus text-[10px]"></i>
+                            </a>
+                            
+                            <a href="/admin/van_sales/vanstocktemplate/"
+                                class="text-gray-300 hover:text-blue-500 p-1.5 hover:bg-blue-50 rounded-lg transition-colors"
+                                title="Change">
+                                <i class="fas fa-pen text-[10px]"></i>
+                            </a>
+                        </div>
+                    </div>
+                </li>
+                
+            </ul>
+        </div>
+        
+        <div class="mz-sidebar-group mb-6">
+            <h3 class="mz-sidebar-header uppercase text-xs font-bold tracking-wider mb-2 px-4">
+                <a href="/admin/accounts/" class="section-title">
+                    ACCOUNTS
+                </a>
+            </h3>
+
+            <ul class="mz-sidebar-list space-y-1">
+                
+                <li
+                    class=" group hover:bg-white hover:shadow-sm rounded-xl transition-all duration-200">
+                    <div class="flex items-center justify-between w-full">
+                        <a href="/admin/accounts/accounttype/"
+                            class="mz-sidebar-link flex items-center flex-grow py-2 pl-4 rounded-xl text-gray-500 hover:text-indigo-600 transition-colors duration-200">
+                            <!-- Dot Indicator -->
+                            <span
+                                class="w-1.5 h-1.5 rounded-full bg-gray-300 mr-3 status-dot group-hover:bg-indigo-400 group-hover:scale-125 transition-all"></span>
+                            <span class="font-medium text-sm">Account types</span>
+                        </a>
+
+                        <!-- Quick Actions -->
+                        <div
+                            class="flex items-center space-x-1 pr-2 opacity-0 group-hover:opacity-100 transition-all duration-200 transform translate-x-2 group-hover:translate-x-0">
+                            
+                            <a href="/admin/accounts/accounttype/add/"
+                                class="text-gray-300 hover:text-green-500 p-1.5 hover:bg-green-50 rounded-lg transition-colors"
+                                title="Add">
+                                <i class="fas fa-plus text-[10px]"></i>
+                            </a>
+                            
+                            <a href="/admin/accounts/accounttype/"
+                                class="text-gray-300 hover:text-blue-500 p-1.5 hover:bg-blue-50 rounded-lg transition-colors"
+                                title="Change">
+                                <i class="fas fa-pen text-[10px]"></i>
+                            </a>
+                        </div>
+                    </div>
+                </li>
+                
+                <li
+                    class=" group hover:bg-white hover:shadow-sm rounded-xl transition-all duration-200">
+                    <div class="flex items-center justify-between w-full">
+                        <a href="/admin/accounts/account/"
+                            class="mz-sidebar-link flex items-center flex-grow py-2 pl-4 rounded-xl text-gray-500 hover:text-indigo-600 transition-colors duration-200">
+                            <!-- Dot Indicator -->
+                            <span
+                                class="w-1.5 h-1.5 rounded-full bg-gray-300 mr-3 status-dot group-hover:bg-indigo-400 group-hover:scale-125 transition-all"></span>
+                            <span class="font-medium text-sm">Accounts</span>
+                        </a>
+
+                        <!-- Quick Actions -->
+                        <div
+                            class="flex items-center space-x-1 pr-2 opacity-0 group-hover:opacity-100 transition-all duration-200 transform translate-x-2 group-hover:translate-x-0">
+                            
+                            <a href="/admin/accounts/account/add/"
+                                class="text-gray-300 hover:text-green-500 p-1.5 hover:bg-green-50 rounded-lg transition-colors"
+                                title="Add">
+                                <i class="fas fa-plus text-[10px]"></i>
+                            </a>
+                            
+                            <a href="/admin/accounts/account/"
+                                class="text-gray-300 hover:text-blue-500 p-1.5 hover:bg-blue-50 rounded-lg transition-colors"
+                                title="Change">
+                                <i class="fas fa-pen text-[10px]"></i>
+                            </a>
+                        </div>
+                    </div>
+                </li>
+                
+                <li
+                    class=" group hover:bg-white hover:shadow-sm rounded-xl transition-all duration-200">
+                    <div class="flex items-center justify-between w-full">
+                        <a href="/admin/accounts/journalentry/"
+                            class="mz-sidebar-link flex items-center flex-grow py-2 pl-4 rounded-xl text-gray-500 hover:text-indigo-600 transition-colors duration-200">
+                            <!-- Dot Indicator -->
+                            <span
+                                class="w-1.5 h-1.5 rounded-full bg-gray-300 mr-3 status-dot group-hover:bg-indigo-400 group-hover:scale-125 transition-all"></span>
+                            <span class="font-medium text-sm">Journal Entries</span>
+                        </a>
+
+                        <!-- Quick Actions -->
+                        <div
+                            class="flex items-center space-x-1 pr-2 opacity-0 group-hover:opacity-100 transition-all duration-200 transform translate-x-2 group-hover:translate-x-0">
+                            
+                            <a href="/admin/accounts/journalentry/add/"
+                                class="text-gray-300 hover:text-green-500 p-1.5 hover:bg-green-50 rounded-lg transition-colors"
+                                title="Add">
+                                <i class="fas fa-plus text-[10px]"></i>
+                            </a>
+                            
+                            <a href="/admin/accounts/journalentry/"
+                                class="text-gray-300 hover:text-blue-500 p-1.5 hover:bg-blue-50 rounded-lg transition-colors"
+                                title="Change">
+                                <i class="fas fa-pen text-[10px]"></i>
+                            </a>
+                        </div>
+                    </div>
+                </li>
+                
+                <li
+                    class=" group hover:bg-white hover:shadow-sm rounded-xl transition-all duration-200">
+                    <div class="flex items-center justify-between w-full">
+                        <a href="/admin/accounts/journal/"
+                            class="mz-sidebar-link flex items-center flex-grow py-2 pl-4 rounded-xl text-gray-500 hover:text-indigo-600 transition-colors duration-200">
+                            <!-- Dot Indicator -->
+                            <span
+                                class="w-1.5 h-1.5 rounded-full bg-gray-300 mr-3 status-dot group-hover:bg-indigo-400 group-hover:scale-125 transition-all"></span>
+                            <span class="font-medium text-sm">Journals</span>
+                        </a>
+
+                        <!-- Quick Actions -->
+                        <div
+                            class="flex items-center space-x-1 pr-2 opacity-0 group-hover:opacity-100 transition-all duration-200 transform translate-x-2 group-hover:translate-x-0">
+                            
+                            <a href="/admin/accounts/journal/add/"
+                                class="text-gray-300 hover:text-green-500 p-1.5 hover:bg-green-50 rounded-lg transition-colors"
+                                title="Add">
+                                <i class="fas fa-plus text-[10px]"></i>
+                            </a>
+                            
+                            <a href="/admin/accounts/journal/"
+                                class="text-gray-300 hover:text-blue-500 p-1.5 hover:bg-blue-50 rounded-lg transition-colors"
+                                title="Change">
+                                <i class="fas fa-pen text-[10px]"></i>
+                            </a>
+                        </div>
+                    </div>
+                </li>
+                
+                <li
+                    class=" group hover:bg-white hover:shadow-sm rounded-xl transition-all duration-200">
+                    <div class="flex items-center justify-between w-full">
+                        <a href="/admin/accounts/tax/"
+                            class="mz-sidebar-link flex items-center flex-grow py-2 pl-4 rounded-xl text-gray-500 hover:text-indigo-600 transition-colors duration-200">
+                            <!-- Dot Indicator -->
+                            <span
+                                class="w-1.5 h-1.5 rounded-full bg-gray-300 mr-3 status-dot group-hover:bg-indigo-400 group-hover:scale-125 transition-all"></span>
+                            <span class="font-medium text-sm">Taxs</span>
+                        </a>
+
+                        <!-- Quick Actions -->
+                        <div
+                            class="flex items-center space-x-1 pr-2 opacity-0 group-hover:opacity-100 transition-all duration-200 transform translate-x-2 group-hover:translate-x-0">
+                            
+                            <a href="/admin/accounts/tax/add/"
+                                class="text-gray-300 hover:text-green-500 p-1.5 hover:bg-green-50 rounded-lg transition-colors"
+                                title="Add">
+                                <i class="fas fa-plus text-[10px]"></i>
+                            </a>
+                            
+                            <a href="/admin/accounts/tax/"
+                                class="text-gray-300 hover:text-blue-500 p-1.5 hover:bg-blue-50 rounded-lg transition-colors"
+                                title="Change">
+                                <i class="fas fa-pen text-[10px]"></i>
+                            </a>
+                        </div>
+                    </div>
+                </li>
+                
+            </ul>
+        </div>
+        
+        <div class="mz-sidebar-group mb-6">
+            <h3 class="mz-sidebar-header uppercase text-xs font-bold tracking-wider mb-2 px-4">
+                <a href="/admin/finance/" class="section-title">
+                    FINANCE
+                </a>
+            </h3>
+
+            <ul class="mz-sidebar-list space-y-1">
+                
+                <li
+                    class=" group hover:bg-white hover:shadow-sm rounded-xl transition-all duration-200">
+                    <div class="flex items-center justify-between w-full">
+                        <a href="/admin/finance/paymentmethod/"
+                            class="mz-sidebar-link flex items-center flex-grow py-2 pl-4 rounded-xl text-gray-500 hover:text-indigo-600 transition-colors duration-200">
+                            <!-- Dot Indicator -->
+                            <span
+                                class="w-1.5 h-1.5 rounded-full bg-gray-300 mr-3 status-dot group-hover:bg-indigo-400 group-hover:scale-125 transition-all"></span>
+                            <span class="font-medium text-sm">Payment methods</span>
+                        </a>
+
+                        <!-- Quick Actions -->
+                        <div
+                            class="flex items-center space-x-1 pr-2 opacity-0 group-hover:opacity-100 transition-all duration-200 transform translate-x-2 group-hover:translate-x-0">
+                            
+                            <a href="/admin/finance/paymentmethod/add/"
+                                class="text-gray-300 hover:text-green-500 p-1.5 hover:bg-green-50 rounded-lg transition-colors"
+                                title="Add">
+                                <i class="fas fa-plus text-[10px]"></i>
+                            </a>
+                            
+                            <a href="/admin/finance/paymentmethod/"
+                                class="text-gray-300 hover:text-blue-500 p-1.5 hover:bg-blue-50 rounded-lg transition-colors"
+                                title="Change">
+                                <i class="fas fa-pen text-[10px]"></i>
+                            </a>
+                        </div>
+                    </div>
+                </li>
+                
+                <li
+                    class=" group hover:bg-white hover:shadow-sm rounded-xl transition-all duration-200">
+                    <div class="flex items-center justify-between w-full">
+                        <a href="/admin/finance/payment/"
+                            class="mz-sidebar-link flex items-center flex-grow py-2 pl-4 rounded-xl text-gray-500 hover:text-indigo-600 transition-colors duration-200">
+                            <!-- Dot Indicator -->
+                            <span
+                                class="w-1.5 h-1.5 rounded-full bg-gray-300 mr-3 status-dot group-hover:bg-indigo-400 group-hover:scale-125 transition-all"></span>
+                            <span class="font-medium text-sm">Payments</span>
+                        </a>
+
+                        <!-- Quick Actions -->
+                        <div
+                            class="flex items-center space-x-1 pr-2 opacity-0 group-hover:opacity-100 transition-all duration-200 transform translate-x-2 group-hover:translate-x-0">
+                            
+                            <a href="/admin/finance/payment/add/"
+                                class="text-gray-300 hover:text-green-500 p-1.5 hover:bg-green-50 rounded-lg transition-colors"
+                                title="Add">
+                                <i class="fas fa-plus text-[10px]"></i>
+                            </a>
+                            
+                            <a href="/admin/finance/payment/"
+                                class="text-gray-300 hover:text-blue-500 p-1.5 hover:bg-blue-50 rounded-lg transition-colors"
+                                title="Change">
+                                <i class="fas fa-pen text-[10px]"></i>
+                            </a>
+                        </div>
+                    </div>
+                </li>
+                
+            </ul>
+        </div>
+        
+        <div class="mz-sidebar-group mb-6">
+            <h3 class="mz-sidebar-header uppercase text-xs font-bold tracking-wider mb-2 px-4">
+                <a href="/admin/access_control/" class="section-title">
+                    ACCESS_CONTROL
+                </a>
+            </h3>
+
+            <ul class="mz-sidebar-list space-y-1">
+                
+                <li
+                    class=" group hover:bg-white hover:shadow-sm rounded-xl transition-all duration-200">
+                    <div class="flex items-center justify-between w-full">
+                        <a href="/admin/access_control/groupproxy/"
+                            class="mz-sidebar-link flex items-center flex-grow py-2 pl-4 rounded-xl text-gray-500 hover:text-indigo-600 transition-colors duration-200">
+                            <!-- Dot Indicator -->
+                            <span
+                                class="w-1.5 h-1.5 rounded-full bg-gray-300 mr-3 status-dot group-hover:bg-indigo-400 group-hover:scale-125 transition-all"></span>
+                            <span class="font-medium text-sm">Groups</span>
+                        </a>
+
+                        <!-- Quick Actions -->
+                        <div
+                            class="flex items-center space-x-1 pr-2 opacity-0 group-hover:opacity-100 transition-all duration-200 transform translate-x-2 group-hover:translate-x-0">
+                            
+                            <a href="/admin/access_control/groupproxy/add/"
+                                class="text-gray-300 hover:text-green-500 p-1.5 hover:bg-green-50 rounded-lg transition-colors"
+                                title="Add">
+                                <i class="fas fa-plus text-[10px]"></i>
+                            </a>
+                            
+                            <a href="/admin/access_control/groupproxy/"
+                                class="text-gray-300 hover:text-blue-500 p-1.5 hover:bg-blue-50 rounded-lg transition-colors"
+                                title="Change">
+                                <i class="fas fa-pen text-[10px]"></i>
+                            </a>
+                        </div>
+                    </div>
+                </li>
+                
+                <li
+                    class=" group hover:bg-white hover:shadow-sm rounded-xl transition-all duration-200">
+                    <div class="flex items-center justify-between w-full">
+                        <a href="/admin/access_control/permission/"
+                            class="mz-sidebar-link flex items-center flex-grow py-2 pl-4 rounded-xl text-gray-500 hover:text-indigo-600 transition-colors duration-200">
+                            <!-- Dot Indicator -->
+                            <span
+                                class="w-1.5 h-1.5 rounded-full bg-gray-300 mr-3 status-dot group-hover:bg-indigo-400 group-hover:scale-125 transition-all"></span>
+                            <span class="font-medium text-sm">Permissions</span>
+                        </a>
+
+                        <!-- Quick Actions -->
+                        <div
+                            class="flex items-center space-x-1 pr-2 opacity-0 group-hover:opacity-100 transition-all duration-200 transform translate-x-2 group-hover:translate-x-0">
+                            
+                            <a href="/admin/access_control/permission/add/"
+                                class="text-gray-300 hover:text-green-500 p-1.5 hover:bg-green-50 rounded-lg transition-colors"
+                                title="Add">
+                                <i class="fas fa-plus text-[10px]"></i>
+                            </a>
+                            
+                            <a href="/admin/access_control/permission/"
+                                class="text-gray-300 hover:text-blue-500 p-1.5 hover:bg-blue-50 rounded-lg transition-colors"
+                                title="Change">
+                                <i class="fas fa-pen text-[10px]"></i>
+                            </a>
+                        </div>
+                    </div>
+                </li>
+                
+                <li
+                    class=" group hover:bg-white hover:shadow-sm rounded-xl transition-all duration-200">
+                    <div class="flex items-center justify-between w-full">
+                        <a href="/admin/access_control/role/"
+                            class="mz-sidebar-link flex items-center flex-grow py-2 pl-4 rounded-xl text-gray-500 hover:text-indigo-600 transition-colors duration-200">
+                            <!-- Dot Indicator -->
+                            <span
+                                class="w-1.5 h-1.5 rounded-full bg-gray-300 mr-3 status-dot group-hover:bg-indigo-400 group-hover:scale-125 transition-all"></span>
+                            <span class="font-medium text-sm">Roles</span>
+                        </a>
+
+                        <!-- Quick Actions -->
+                        <div
+                            class="flex items-center space-x-1 pr-2 opacity-0 group-hover:opacity-100 transition-all duration-200 transform translate-x-2 group-hover:translate-x-0">
+                            
+                            <a href="/admin/access_control/role/add/"
+                                class="text-gray-300 hover:text-green-500 p-1.5 hover:bg-green-50 rounded-lg transition-colors"
+                                title="Add">
+                                <i class="fas fa-plus text-[10px]"></i>
+                            </a>
+                            
+                            <a href="/admin/access_control/role/"
+                                class="text-gray-300 hover:text-blue-500 p-1.5 hover:bg-blue-50 rounded-lg transition-colors"
+                                title="Change">
+                                <i class="fas fa-pen text-[10px]"></i>
+                            </a>
+                        </div>
+                    </div>
+                </li>
+                
+                <li
+                    class=" group hover:bg-white hover:shadow-sm rounded-xl transition-all duration-200">
+                    <div class="flex items-center justify-between w-full">
+                        <a href="/admin/access_control/user/"
+                            class="mz-sidebar-link flex items-center flex-grow py-2 pl-4 rounded-xl text-gray-500 hover:text-indigo-600 transition-colors duration-200">
+                            <!-- Dot Indicator -->
+                            <span
+                                class="w-1.5 h-1.5 rounded-full bg-gray-300 mr-3 status-dot group-hover:bg-indigo-400 group-hover:scale-125 transition-all"></span>
+                            <span class="font-medium text-sm">Users</span>
+                        </a>
+
+                        <!-- Quick Actions -->
+                        <div
+                            class="flex items-center space-x-1 pr-2 opacity-0 group-hover:opacity-100 transition-all duration-200 transform translate-x-2 group-hover:translate-x-0">
+                            
+                            <a href="/admin/access_control/user/add/"
+                                class="text-gray-300 hover:text-green-500 p-1.5 hover:bg-green-50 rounded-lg transition-colors"
+                                title="Add">
+                                <i class="fas fa-plus text-[10px]"></i>
+                            </a>
+                            
+                            <a href="/admin/access_control/user/"
+                                class="text-gray-300 hover:text-blue-500 p-1.5 hover:bg-blue-50 rounded-lg transition-colors"
+                                title="Change">
+                                <i class="fas fa-pen text-[10px]"></i>
+                            </a>
+                        </div>
+                    </div>
+                </li>
+                
+            </ul>
+        </div>
+        
+        <div class="mz-sidebar-group mb-6">
+            <h3 class="mz-sidebar-header uppercase text-xs font-bold tracking-wider mb-2 px-4">
+                <a href="/admin/core/" class="section-title">
+                    CORE
+                </a>
+            </h3>
+
+            <ul class="mz-sidebar-list space-y-1">
+                
+                <li
+                    class=" group hover:bg-white hover:shadow-sm rounded-xl transition-all duration-200">
+                    <div class="flex items-center justify-between w-full">
+                        <a href="/admin/core/companyconfiguration/"
+                            class="mz-sidebar-link flex items-center flex-grow py-2 pl-4 rounded-xl text-gray-500 hover:text-indigo-600 transition-colors duration-200">
+                            <!-- Dot Indicator -->
+                            <span
+                                class="w-1.5 h-1.5 rounded-full bg-gray-300 mr-3 status-dot group-hover:bg-indigo-400 group-hover:scale-125 transition-all"></span>
+                            <span class="font-medium text-sm">Company Configurations</span>
+                        </a>
+
+                        <!-- Quick Actions -->
+                        <div
+                            class="flex items-center space-x-1 pr-2 opacity-0 group-hover:opacity-100 transition-all duration-200 transform translate-x-2 group-hover:translate-x-0">
+                            
+                            <a href="/admin/core/companyconfiguration/add/"
+                                class="text-gray-300 hover:text-green-500 p-1.5 hover:bg-green-50 rounded-lg transition-colors"
+                                title="Add">
+                                <i class="fas fa-plus text-[10px]"></i>
+                            </a>
+                            
+                            <a href="/admin/core/companyconfiguration/"
+                                class="text-gray-300 hover:text-blue-500 p-1.5 hover:bg-blue-50 rounded-lg transition-colors"
+                                title="Change">
+                                <i class="fas fa-pen text-[10px]"></i>
+                            </a>
+                        </div>
+                    </div>
+                </li>
+                
+            </ul>
+        </div>
+        
+        <div class="mz-sidebar-group mb-6">
+            <h3 class="mz-sidebar-header uppercase text-xs font-bold tracking-wider mb-2 px-4">
+                <a href="/admin/chatbot/" class="section-title">
+                    CHATBOT
+                </a>
+            </h3>
+
+            <ul class="mz-sidebar-list space-y-1">
+                
+                <li
+                    class=" group hover:bg-white hover:shadow-sm rounded-xl transition-all duration-200">
+                    <div class="flex items-center justify-between w-full">
+                        <a href="/admin/chatbot/taskguide/"
+                            class="mz-sidebar-link flex items-center flex-grow py-2 pl-4 rounded-xl text-gray-500 hover:text-indigo-600 transition-colors duration-200">
+                            <!-- Dot Indicator -->
+                            <span
+                                class="w-1.5 h-1.5 rounded-full bg-gray-300 mr-3 status-dot group-hover:bg-indigo-400 group-hover:scale-125 transition-all"></span>
+                            <span class="font-medium text-sm">Task guides</span>
+                        </a>
+
+                        <!-- Quick Actions -->
+                        <div
+                            class="flex items-center space-x-1 pr-2 opacity-0 group-hover:opacity-100 transition-all duration-200 transform translate-x-2 group-hover:translate-x-0">
+                            
+                            <a href="/admin/chatbot/taskguide/add/"
+                                class="text-gray-300 hover:text-green-500 p-1.5 hover:bg-green-50 rounded-lg transition-colors"
+                                title="Add">
+                                <i class="fas fa-plus text-[10px]"></i>
+                            </a>
+                            
+                            <a href="/admin/chatbot/taskguide/"
+                                class="text-gray-300 hover:text-blue-500 p-1.5 hover:bg-blue-50 rounded-lg transition-colors"
+                                title="Change">
+                                <i class="fas fa-pen text-[10px]"></i>
+                            </a>
+                        </div>
+                    </div>
+                </li>
+                
+            </ul>
+        </div>
+        
+    </div>
+
+    <!-- 4. UPGRADE CARD (Visual Flair) -->
+    <div class="p-5">
+        <div
+            class="bg-gradient-to-br from-gray-900 to-gray-800 rounded-2xl p-4 text-white relative overflow-hidden shadow-lg">
+            <!-- Decorative circle -->
+            <div class="absolute -top-6 -right-6 w-20 h-20 bg-white opacity-10 rounded-full blur-xl"></div>
+
+            <i class="fas fa-rocket text-2xl mb-3 text-yellow-300"></i>
+            <h4 class="font-bold text-sm mb-1">Mark 100% Complete?</h4>
+            <p class="text-xs text-gray-400 mb-3 leading-relaxed">Unlock full potential of your MindZen ERP.</p>
+            <button
+                class="w-full py-2 bg-indigo-500 hover:bg-indigo-600 text-xs font-bold rounded-lg transition-colors shadow-lg shadow-indigo-500/30">
+                Upgrade Plan
+            </button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Highlight Active Link
+    document.addEventListener("DOMContentLoaded", function () {
+        const currentPath = window.location.pathname;
+        const links = document.querySelectorAll('.mz-sidebar-link');
+
+        links.forEach(link => {
+            if (link.getAttribute('href') === currentPath) {
+                link.classList.add('mz-sidebar-link-active');
+                const dot = link.querySelector('.status-dot');
+                if (dot) {
+                    dot.style.display = 'none'; // Hide dot for active state as we have the side bar
+                }
+            }
+        });
+    });
+</script>
+            
+        </aside>
+        
+
+        <!-- 2. MAIN CONTENT WRAPPER -->
+        <div id="main-content-wrapper">
+
+            <!-- HEADER (Top Bar) -->
+            
+            <header style="flex-shrink: 0;">
+                
+                
+<div class="flex items-center justify-end py-1 mb-0">
+    <!-- Left: Branding (REMOVED) -->
+
+
+    <!-- Right: Actions -->
+    <div class="flex items-center gap-3 ml-4">
+        <!-- Home / View Site -->
+        <a href="/"
+            class="w-10 h-10 rounded-xl bg-white shadow-sm flex items-center justify-center text-gray-400 hover:text-indigo-600 hover:shadow-md transition-all"
+            title="View Site">
+            <i class="fas fa-home text-lg"></i>
+        </a>
+
+        <!-- Quick Actions (Modules) -->
+        <a href="/admin/"
+            class="w-10 h-10 rounded-xl bg-white shadow-sm flex items-center justify-center text-gray-400 hover:text-indigo-600 hover:shadow-md transition-all"
+            title="Quick Actions">
+            <i class="fas fa-th text-lg"></i>
+        </a>
+
+        <!-- Notification -->
+        <button
+            class="w-10 h-10 rounded-xl bg-white shadow-sm flex items-center justify-center text-gray-400 hover:text-indigo-600 hover:shadow-md transition-all relative">
+            <i class="far fa-bell text-lg"></i>
+            <span class="absolute top-2 right-2.5 w-2 h-2 bg-red-500 rounded-full border-2 border-white"></span>
+        </button>
+
+        <!-- Profile Settings -->
+        <a href="/admin/password_change/"
+            class="w-10 h-10 rounded-xl bg-white shadow-sm flex items-center justify-center text-gray-400 hover:text-indigo-600 hover:shadow-md transition-all"
+            title="Change password">
+            <i class="fas fa-cog text-lg"></i>
+        </a>
+
+        <!-- Logout -->
+        <form id="logout-form-header" method="post" action="/admin/logout/">
+            <input type="hidden" name="csrfmiddlewaretoken" value="lmA2SPgnKWwZ70ruJAPT74g0ua9yIt1xo7lQV7R0eeM4XeiGuwvbBwBldyBMwzXb">
+            <button type="submit"
+                class="w-10 h-10 rounded-xl bg-white shadow-sm flex items-center justify-center text-gray-400 hover:text-red-500 hover:shadow-md transition-all"
+                title="Log out">
+                <i class="fas fa-sign-out-alt text-lg"></i>
+            </button>
+        </form>
+    </div>
+</div>
+                
+            </header>
+            
+
+            <!-- SCROLLABLE CONTENT AREA -->
+            <main id="main" class="flex-1 p-8 overflow-y-auto">
+
+                <!-- Breadcrumbs & Messages -->
+                <div style="max-width: 1280px; margin: 0 auto;">
+                    
+                    
+<div class="breadcrumbs">
+<a href="/admin/">Home</a>
+&rsaquo; <a href="/admin/sales/">Sales</a>
+&rsaquo; <a href="/admin/sales/invoice/">Invoices</a>
+&rsaquo; Add invoice
+</div>
+
+                    
+
+                    
+                    
+                    
+
+                    <!-- Page Title -->
+                    
+                    
+                    <h1 class="mz-page-title">Add invoice</h1>
+                    
+
+                    <!-- Actual Content -->
+                    <div id="content" class="colM"
+                        style="padding: 0 !important; margin: 0 !important; width: 100% !important;">
+                        <div id="content-main">
+
+
+
+<form method="post" id="invoice_form" novalidate><input type="hidden" name="csrfmiddlewaretoken" value="lmA2SPgnKWwZ70ruJAPT74g0ua9yIt1xo7lQV7R0eeM4XeiGuwvbBwBldyBMwzXb">
+<div>
+
+
+
+
+
+
+
+  <fieldset class="module aligned ">
+    
+    
+    
+        <div class="form-row field-name">
+            
+            
+                
+                <div>
+                    
+                        <div class="flex-container">
+                            
+                                <label>Invoice Number:</label>
+                                
+                                    <div class="readonly">New</div>
+                                
+                            
+                        </div>
+                    
+                </div>
+                
+            
+            
+        </div>
+    
+        <div class="form-row field-customer field-customer_name">
+            <div class="flex-container form-multiline">
+            
+                
+                <div>
+                    
+                        <div class="flex-container fieldBox field-customer">
+                            
+                                <label for="id_customer">Customer:</label>
+                                
+                                    <div><input type="text" name="customer" id="id_customer" class="vForeignKeyRawIdAdminField">
+<a href="/admin/sales/customer/?_to_field=id" class="related-lookup" id="lookup_id_customer" title="Lookup"></a></div>
+                                
+                            
+                        </div>
+                    
+                </div>
+                
+            
+                
+                <div>
+                    
+                        <div class="flex-container fieldBox field-customer_name">
+                            
+                                <label class="required inline" for="id_customer_name">Customer name:</label>
+                                
+                                    <input type="text" name="customer_name" class="vTextField" maxlength="255" required id="id_customer_name">
+                                
+                            
+                        </div>
+                    
+                </div>
+                
+            
+            </div>
+        </div>
+    
+        <div class="form-row field-customer_phone">
+            
+            
+                
+                <div>
+                    
+                        <div class="flex-container">
+                            
+                                <label for="id_customer_phone">Customer Phone:</label>
+                                
+                                    <input type="text" name="customer_phone" class="vTextField" maxlength="50" id="id_customer_phone">
+                                
+                            
+                        </div>
+                    
+                </div>
+                
+            
+            
+        </div>
+    
+        <div class="form-row field-date_invoice field-date_due">
+            <div class="flex-container form-multiline">
+            
+                
+                <div>
+                    
+                        <div class="flex-container fieldBox field-date_invoice">
+                            
+                                <label>Date invoice:</label>
+                                
+                                    <div class="readonly">March 4, 2026, 6:26 p.m.</div>
+                                
+                            
+                        </div>
+                    
+                </div>
+                
+            
+                
+                <div>
+                    
+                        <div class="flex-container fieldBox field-date_due">
+                            
+                                <label class="inline" for="id_date_due">Date due:</label>
+                                
+                                    <input type="date" name="date_due" aria-describedby="id_date_due_helptext" id="id_date_due">
+                                
+                            
+                        </div>
+                    
+                        <div class="help" id="id_date_due_helptext">
+                            <div>Calculated from Payment Terms</div>
+                        </div>
+                    
+                </div>
+                
+            
+            </div>
+        </div>
+    
+        <div class="form-row field-payment_method field-payment_terms">
+            <div class="flex-container form-multiline">
+            
+                
+                <div>
+                    
+                        <div class="flex-container fieldBox field-payment_method">
+                            
+                                <label class="required" for="id_payment_method">Payment method:</label>
+                                
+                                    <select name="payment_method" id="id_payment_method">
+  <option value="cash" selected>Cash</option>
+
+  <option value="bank">Bank Transfer</option>
+
+  <option value="card">Card</option>
+
+  <option value="upi">UPI</option>
+
+</select>
+                                
+                            
+                        </div>
+                    
+                </div>
+                
+            
+                
+                <div>
+                    
+                        <div class="flex-container fieldBox field-payment_terms">
+                            
+                                <label class="required inline" for="id_payment_terms">Payment terms:</label>
+                                
+                                    <select name="payment_terms" id="id_payment_terms">
+  <option value="immediate" selected>Immediate Payment</option>
+
+  <option value="15_days">15 Days</option>
+
+  <option value="30_days">30 Days</option>
+
+  <option value="45_days">45 Days</option>
+
+  <option value="60_days">2 Months</option>
+
+</select>
+                                
+                            
+                        </div>
+                    
+                </div>
+                
+            
+            </div>
+        </div>
+    
+        <div class="form-row field-type field-state">
+            <div class="flex-container form-multiline">
+            
+                
+                <div>
+                    
+                        <div class="flex-container fieldBox field-type">
+                            
+                                <label class="required" for="id_type">Type:</label>
+                                
+                                    <select name="type" id="id_type">
+  <option value="out_invoice" selected>Customer Invoice</option>
+
+  <option value="out_refund">Credit Note</option>
+
+</select>
+                                
+                            
+                        </div>
+                    
+                </div>
+                
+            
+                
+                <div>
+                    
+                        <div class="flex-container fieldBox field-state">
+                            
+                                <label class="inline">State:</label>
+                                
+                                    <div class="readonly">Draft</div>
+                                
+                            
+                        </div>
+                    
+                </div>
+                
+            
+            </div>
+        </div>
+    
+        <div class="form-row field-amount_total">
+            
+            
+                
+                <div>
+                    
+                        <div class="flex-container">
+                            
+                                <label>Amount total:</label>
+                                
+                                    <div class="readonly">0.00</div>
+                                
+                            
+                        </div>
+                    
+                </div>
+                
+            
+            
+        </div>
+    
+    
+</fieldset>
+
+
+  <fieldset class="module aligned collapse" aria-labelledby="fieldset-0-1-heading">
+    
+        <details><summary>
+        <h2 id="fieldset-0-1-heading" class="fieldset-heading">Addresses (Snapshot)</h2>
+        </summary>
+    
+    
+    
+        <div class="form-row field-customer_address">
+            
+            
+                
+                <div>
+                    
+                        <div class="flex-container">
+                            
+                                <label for="id_customer_address">Shipping Address:</label>
+                                
+                                    <textarea name="customer_address" cols="40" rows="10" class="vLargeTextField" aria-describedby="id_customer_address_helptext" id="id_customer_address">
+</textarea>
+                                
+                            
+                        </div>
+                    
+                        <div class="help" id="id_customer_address_helptext">
+                            <div>Snapshot at time of invoice</div>
+                        </div>
+                    
+                </div>
+                
+            
+            
+        </div>
+    
+        <div class="form-row field-billing_address">
+            
+            
+                
+                <div>
+                    
+                        <div class="flex-container">
+                            
+                                <label for="id_billing_address">Billing Address:</label>
+                                
+                                    <textarea name="billing_address" cols="40" rows="10" class="vLargeTextField" aria-describedby="id_billing_address_helptext" id="id_billing_address">
+</textarea>
+                                
+                            
+                        </div>
+                    
+                        <div class="help" id="id_billing_address_helptext">
+                            <div>Snapshot at time of invoice</div>
+                        </div>
+                    
+                </div>
+                
+            
+            
+        </div>
+    
+    </details>
+</fieldset>
+
+
+
+
+
+
+
+
+    
+<div class="js-inline-admin-formset inline-group" id="lines-group"
+    data-inline-type="tabular" data-inline-formset="{&quot;name&quot;: &quot;#lines&quot;, &quot;options&quot;: {&quot;prefix&quot;: &quot;lines&quot;, &quot;addText&quot;: &quot;Add another Invoice line&quot;, &quot;deleteText&quot;: &quot;Remove&quot;}}">
+    <div class="tabular inline-related last-related">
+        <input type="hidden" name="lines-TOTAL_FORMS" value="1" id="id_lines-TOTAL_FORMS"><input type="hidden" name="lines-INITIAL_FORMS" value="0" id="id_lines-INITIAL_FORMS"><input type="hidden" name="lines-MIN_NUM_FORMS" value="1" id="id_lines-MIN_NUM_FORMS"><input type="hidden" name="lines-MAX_NUM_FORMS" value="1000" id="id_lines-MAX_NUM_FORMS">
+        <fieldset class="module ">
+            
+            <h2>Invoice lines</h2>
+            
+
+            
+
+            <table class="erp-tabular">
+                <thead>
+                    <tr>
+                        
+                        
+                        <th
+                            class="column-product required erp-col-product">
+                            Product
+                            
+                        </th>
+                        
+                        
+                        
+                        <th
+                            class="column-quantity required erp-col-quantity">
+                            Quantity
+                            
+                        </th>
+                        
+                        
+                        
+                        <th
+                            class="column-uom erp-col-uom">
+                            Uom
+                            
+                        </th>
+                        
+                        
+                        
+                        <th
+                            class="column-price_unit required erp-col-price_unit">
+                            Price unit
+                            
+                        </th>
+                        
+                        
+                        
+                        <th
+                            class="column-discount required erp-col-discount">
+                            Discount
+                            
+                        </th>
+                        
+                        
+                        
+                        <th
+                            class="column-taxes erp-col-taxes">
+                            Tax
+                            
+                        </th>
+                        
+                        
+                        
+                        <th
+                            class="column-price_tax erp-col-price_tax">
+                            Tax Amount
+                            
+                        </th>
+                        
+                        
+                        
+                        <th
+                            class="column-price_total required erp-col-price_total">
+                            Total (Incl. Tax)
+                            
+                        </th>
+                        
+                        
+                        <th>Delete</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    
+                    
+                    <tr class="form-row "
+                        id="lines-0">
+
+                        
+                        
+                        
+                        
+                        
+                        
+                        
+                        
+                        
+                        
+                        
+                        
+                        
+                        
+                        
+                        
+                        
+                        
+                        
+                        
+                        
+                        
+                        
+                        
+                        
+                        
+                        
+                        
+                        
+                        
+                        
+                        
+                        
+                        
+                        
+
+                        
+                        
+                        
+                        
+                        <td class="field-product">
+                            
+                            
+                            <div class="related-widget-wrapper" data-model-ref="product">
+    <select name="lines-0-product" id="id_lines-0-product" class="admin-autocomplete" data-ajax--cache="true" data-ajax--delay="250" data-ajax--type="GET" data-ajax--url="/admin/autocomplete/" data-app-label="sales" data-model-name="invoiceline" data-field-name="product" data-theme="admin-autocomplete" data-allow-clear="false" data-placeholder="" lang="en">
+</select>
+    
+        <a class="related-widget-wrapper-link change-related" id="change_id_lines-0-product"
+            data-href-template="/admin/inventory/product/__fk__/change/?_to_field=id&amp;_popup=1"
+            data-popup="yes"
+            title="Change selected product"><img src="/static/admin/img/icon-changelink.svg" alt="" width="24" height="24"></a><a class="related-widget-wrapper-link add-related" id="add_id_lines-0-product"
+            data-popup="yes"
+            href="/admin/inventory/product/add/?_to_field=id&amp;_popup=1"
+            title="Add another product"><img src="/static/admin/img/icon-addlink.svg" alt="" width="24" height="24"></a><a class="related-widget-wrapper-link view-related" id="view_id_lines-0-product"
+             data-href-template="/admin/inventory/product/__fk__/change/?_to_field=id"
+             title="View selected product"><img src="/static/admin/img/icon-viewlink.svg" alt="" width="24" height="24"></a>
+    
+</div>
+                            
+                        </td>
+                        
+                        
+                        
+                        
+                        
+                        <td class="field-quantity">
+                            
+                            
+                            <input type="number" name="lines-0-quantity" value="1" step="1" style="width: 80px;" min="0" id="id_lines-0-quantity">
+                            
+                        </td>
+                        
+                        
+                        
+                        
+                        
+                        <td class="field-uom">
+                            
+                            
+                            <div class="related-widget-wrapper" data-model-ref="uom">
+    <select name="lines-0-uom" data-context="available-source" id="id_lines-0-uom">
+  <option value="" selected>---------</option>
+
+  <option value="1">Units</option>
+
+  <option value="2">Unit</option>
+
+  <option value="3">kg</option>
+
+  <option value="4">Carton</option>
+
+  <option value="5">Box (Units)</option>
+
+</select>
+    
+        <a class="related-widget-wrapper-link change-related" id="change_id_lines-0-uom"
+            data-href-template="/admin/inventory/uom/__fk__/change/?_to_field=id&amp;_popup=1"
+            data-popup="yes"
+            title="Change selected Unit of Measure"><img src="/static/admin/img/icon-changelink.svg" alt="" width="24" height="24"></a><a class="related-widget-wrapper-link add-related" id="add_id_lines-0-uom"
+            data-popup="yes"
+            href="/admin/inventory/uom/add/?_to_field=id&amp;_popup=1"
+            title="Add another Unit of Measure"><img src="/static/admin/img/icon-addlink.svg" alt="" width="24" height="24"></a><a class="related-widget-wrapper-link delete-related" id="delete_id_lines-0-uom"
+            data-href-template="/admin/inventory/uom/__fk__/delete/?_to_field=id&amp;_popup=1"
+            data-popup="yes"
+            title="Delete selected Unit of Measure"><img src="/static/admin/img/icon-deletelink.svg" alt="" width="24" height="24"></a><a class="related-widget-wrapper-link view-related" id="view_id_lines-0-uom"
+             data-href-template="/admin/inventory/uom/__fk__/change/?_to_field=id"
+             title="View selected Unit of Measure"><img src="/static/admin/img/icon-viewlink.svg" alt="" width="24" height="24"></a>
+    
+</div>
+                            
+                        </td>
+                        
+                        
+                        
+                        
+                        
+                        <td class="field-price_unit">
+                            
+                            
+                            <input type="number" name="lines-0-price_unit" value="0.0" step="0.01" id="id_lines-0-price_unit">
+                            
+                        </td>
+                        
+                        
+                        
+                        
+                        
+                        <td class="field-discount">
+                            
+                            
+                            <input type="number" name="lines-0-discount" value="0.0" step="0.01" id="id_lines-0-discount">
+                            
+                        </td>
+                        
+                        
+                        
+                        
+                        
+                        <td class="field-taxes">
+                            
+                            
+                            <div class="related-widget-wrapper" data-model-ref="tax">
+    <select name="lines-0-taxes" id="id_lines-0-taxes" class="admin-autocomplete" data-ajax--cache="true" data-ajax--delay="250" data-ajax--type="GET" data-ajax--url="/admin/autocomplete/" data-app-label="sales" data-model-name="invoiceline" data-field-name="taxes" data-theme="admin-autocomplete" data-allow-clear="true" data-placeholder="" lang="en">
+  <option value=""></option>
+
+  <option value="15" selected>VAT 5% (5.0000 %)</option>
+
+</select>
+    
+        <a class="related-widget-wrapper-link change-related" id="change_id_lines-0-taxes"
+            data-href-template="/admin/accounts/tax/__fk__/change/?_to_field=id&amp;_popup=1"
+            data-popup="yes"
+            title="Change selected tax"><img src="/static/admin/img/icon-changelink.svg" alt="" width="24" height="24"></a><a class="related-widget-wrapper-link add-related" id="add_id_lines-0-taxes"
+            data-popup="yes"
+            href="/admin/accounts/tax/add/?_to_field=id&amp;_popup=1"
+            title="Add another tax"><img src="/static/admin/img/icon-addlink.svg" alt="" width="24" height="24"></a><a class="related-widget-wrapper-link delete-related" id="delete_id_lines-0-taxes"
+            data-href-template="/admin/accounts/tax/__fk__/delete/?_to_field=id&amp;_popup=1"
+            data-popup="yes"
+            title="Delete selected tax"><img src="/static/admin/img/icon-deletelink.svg" alt="" width="24" height="24"></a><a class="related-widget-wrapper-link view-related" id="view_id_lines-0-taxes"
+             data-href-template="/admin/accounts/tax/__fk__/change/?_to_field=id"
+             title="View selected tax"><img src="/static/admin/img/icon-viewlink.svg" alt="" width="24" height="24"></a>
+    
+</div><input type="hidden" name="initial-lines-0-taxes" value="15" id="initial-lines-0-id_lines-0-taxes">
+                            
+                        </td>
+                        
+                        
+                        
+                        
+                        
+                        <td class="field-price_tax">
+                            
+                            <p>0.00</p>
+                            
+                        </td>
+                        
+                        
+                        
+                        
+                        
+                        <td class="field-price_total">
+                            
+                            
+                            <input type="number" name="lines-0-price_total" value="0.0" step="0.01" id="id_lines-0-price_total">
+                            
+                        </td>
+                        
+                        
+                        
+                        
+
+                        
+                        <td class="delete">
+                            
+                        </td>
+                        
+                    </tr>
+                    
+                    
+                    <tr class="form-row  empty-form"
+                        id="lines-empty">
+
+                        
+                        
+                        
+                        
+                        
+                        
+                        
+                        
+                        
+                        
+                        
+                        
+                        
+                        
+                        
+                        
+                        
+                        
+                        
+                        
+                        
+                        
+                        
+                        
+                        
+                        
+                        
+                        
+                        
+                        
+                        
+                        
+                        
+                        
+                        
+
+                        
+                        
+                        
+                        
+                        <td class="field-product">
+                            
+                            
+                            <div class="related-widget-wrapper" data-model-ref="product">
+    <select name="lines-__prefix__-product" id="id_lines-__prefix__-product" class="admin-autocomplete" data-ajax--cache="true" data-ajax--delay="250" data-ajax--type="GET" data-ajax--url="/admin/autocomplete/" data-app-label="sales" data-model-name="invoiceline" data-field-name="product" data-theme="admin-autocomplete" data-allow-clear="false" data-placeholder="" lang="en">
+</select>
+    
+        <a class="related-widget-wrapper-link change-related" id="change_id_lines-__prefix__-product"
+            data-href-template="/admin/inventory/product/__fk__/change/?_to_field=id&amp;_popup=1"
+            data-popup="yes"
+            title="Change selected product"><img src="/static/admin/img/icon-changelink.svg" alt="" width="24" height="24"></a><a class="related-widget-wrapper-link add-related" id="add_id_lines-__prefix__-product"
+            data-popup="yes"
+            href="/admin/inventory/product/add/?_to_field=id&amp;_popup=1"
+            title="Add another product"><img src="/static/admin/img/icon-addlink.svg" alt="" width="24" height="24"></a><a class="related-widget-wrapper-link view-related" id="view_id_lines-__prefix__-product"
+             data-href-template="/admin/inventory/product/__fk__/change/?_to_field=id"
+             title="View selected product"><img src="/static/admin/img/icon-viewlink.svg" alt="" width="24" height="24"></a>
+    
+</div>
+                            
+                        </td>
+                        
+                        
+                        
+                        
+                        
+                        <td class="field-quantity">
+                            
+                            
+                            <input type="number" name="lines-__prefix__-quantity" value="1" step="1" style="width: 80px;" min="0" id="id_lines-__prefix__-quantity">
+                            
+                        </td>
+                        
+                        
+                        
+                        
+                        
+                        <td class="field-uom">
+                            
+                            
+                            <div class="related-widget-wrapper" data-model-ref="uom">
+    <select name="lines-__prefix__-uom" data-context="available-source" id="id_lines-__prefix__-uom">
+  <option value="" selected>---------</option>
+
+  <option value="1">Units</option>
+
+  <option value="2">Unit</option>
+
+  <option value="3">kg</option>
+
+  <option value="4">Carton</option>
+
+  <option value="5">Box (Units)</option>
+
+</select>
+    
+        <a class="related-widget-wrapper-link change-related" id="change_id_lines-__prefix__-uom"
+            data-href-template="/admin/inventory/uom/__fk__/change/?_to_field=id&amp;_popup=1"
+            data-popup="yes"
+            title="Change selected Unit of Measure"><img src="/static/admin/img/icon-changelink.svg" alt="" width="24" height="24"></a><a class="related-widget-wrapper-link add-related" id="add_id_lines-__prefix__-uom"
+            data-popup="yes"
+            href="/admin/inventory/uom/add/?_to_field=id&amp;_popup=1"
+            title="Add another Unit of Measure"><img src="/static/admin/img/icon-addlink.svg" alt="" width="24" height="24"></a><a class="related-widget-wrapper-link delete-related" id="delete_id_lines-__prefix__-uom"
+            data-href-template="/admin/inventory/uom/__fk__/delete/?_to_field=id&amp;_popup=1"
+            data-popup="yes"
+            title="Delete selected Unit of Measure"><img src="/static/admin/img/icon-deletelink.svg" alt="" width="24" height="24"></a><a class="related-widget-wrapper-link view-related" id="view_id_lines-__prefix__-uom"
+             data-href-template="/admin/inventory/uom/__fk__/change/?_to_field=id"
+             title="View selected Unit of Measure"><img src="/static/admin/img/icon-viewlink.svg" alt="" width="24" height="24"></a>
+    
+</div>
+                            
+                        </td>
+                        
+                        
+                        
+                        
+                        
+                        <td class="field-price_unit">
+                            
+                            
+                            <input type="number" name="lines-__prefix__-price_unit" value="0.0" step="0.01" id="id_lines-__prefix__-price_unit">
+                            
+                        </td>
+                        
+                        
+                        
+                        
+                        
+                        <td class="field-discount">
+                            
+                            
+                            <input type="number" name="lines-__prefix__-discount" value="0.0" step="0.01" id="id_lines-__prefix__-discount">
+                            
+                        </td>
+                        
+                        
+                        
+                        
+                        
+                        <td class="field-taxes">
+                            
+                            
+                            <div class="related-widget-wrapper" data-model-ref="tax">
+    <select name="lines-__prefix__-taxes" id="id_lines-__prefix__-taxes" class="admin-autocomplete" data-ajax--cache="true" data-ajax--delay="250" data-ajax--type="GET" data-ajax--url="/admin/autocomplete/" data-app-label="sales" data-model-name="invoiceline" data-field-name="taxes" data-theme="admin-autocomplete" data-allow-clear="true" data-placeholder="" lang="en">
+  <option value=""></option>
+
+  <option value="15" selected>VAT 5% (5.0000 %)</option>
+
+</select>
+    
+        <a class="related-widget-wrapper-link change-related" id="change_id_lines-__prefix__-taxes"
+            data-href-template="/admin/accounts/tax/__fk__/change/?_to_field=id&amp;_popup=1"
+            data-popup="yes"
+            title="Change selected tax"><img src="/static/admin/img/icon-changelink.svg" alt="" width="24" height="24"></a><a class="related-widget-wrapper-link add-related" id="add_id_lines-__prefix__-taxes"
+            data-popup="yes"
+            href="/admin/accounts/tax/add/?_to_field=id&amp;_popup=1"
+            title="Add another tax"><img src="/static/admin/img/icon-addlink.svg" alt="" width="24" height="24"></a><a class="related-widget-wrapper-link delete-related" id="delete_id_lines-__prefix__-taxes"
+            data-href-template="/admin/accounts/tax/__fk__/delete/?_to_field=id&amp;_popup=1"
+            data-popup="yes"
+            title="Delete selected tax"><img src="/static/admin/img/icon-deletelink.svg" alt="" width="24" height="24"></a><a class="related-widget-wrapper-link view-related" id="view_id_lines-__prefix__-taxes"
+             data-href-template="/admin/accounts/tax/__fk__/change/?_to_field=id"
+             title="View selected tax"><img src="/static/admin/img/icon-viewlink.svg" alt="" width="24" height="24"></a>
+    
+</div><input type="hidden" name="initial-lines-__prefix__-taxes" value="15" id="initial-lines-__prefix__-id_lines-__prefix__-taxes">
+                            
+                        </td>
+                        
+                        
+                        
+                        
+                        
+                        <td class="field-price_tax">
+                            
+                            <p>0.00</p>
+                            
+                        </td>
+                        
+                        
+                        
+                        
+                        
+                        <td class="field-price_total">
+                            
+                            
+                            <input type="number" name="lines-__prefix__-price_total" value="0.0" step="0.01" id="id_lines-__prefix__-price_total">
+                            
+                        </td>
+                        
+                        
+                        
+                        
+
+                        
+                        <td class="delete">
+                            
+                        </td>
+                        
+                    </tr>
+                    
+                </tbody>
+            </table>
+        </fieldset>
+    </div>
+</div>
+
+<style>
+    /* Align Related Wrapper icons (Plus, Pencil, Cross) below the input fields
+       to save horizontal space while keeping them accessible. */
+    .erp-tabular .related-widget-wrapper {
+        display: flex !important;
+        flex-wrap: wrap !important;
+        gap: 4px !important;
+        align-items: center !important;
+    }
+
+    .erp-tabular .related-widget-wrapper>select,
+    .erp-tabular .related-widget-wrapper>input,
+    .erp-tabular .related-widget-wrapper>.select2-container {
+        flex: 1 1 100% !important;
+        max-width: 100% !important;
+        min-width: 100% !important;
+    }
+
+    .erp-tabular .related-widget-wrapper-link {
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        margin-top: 4px !important;
+        margin-left: 0 !important;
+    }
+</style>
+<script type="text/javascript">
+    (function ($) {
+        $(document).ready(function ($) {
+            var rows = "#lines-group .tabular.inline-related tbody tr";
+            var alternatingRows = function (row) {
+                $(rows).not(".add-row").removeClass("row1 row2")
+                    .filter(":even").addClass("row1").end()
+                    .filter(":odd").addClass("row2");
+            };
+            alternatingRows();
+            $('.add-row a').click(function () {
+                setTimeout(alternatingRows, 50); // delay to allow insertion
+            });
+
+            // --- Select2 Width Fix for extra=0 tables ---
+            // When the first row is added to an empty table, Select2 often calculates width as 0px.
+            // This forces it to 100% when a new row is explicitly added.
+            $(document).on('formset:added', function (event, $row, formsetName) {
+                setTimeout(function () {
+                    if ($row.find('.admin-autocomplete').length && typeof $.fn.djangoAdminSelect2 === 'function') {
+                        $row.find('.admin-autocomplete').each(function () {
+                            var $el = $(this);
+                            // Always force re-init with 100% width on dynamically added rows
+                            // because the browser hasn't calculated table cell widths yet.
+                            try { $el.select2('destroy'); } catch (e) { }
+                            $el.djangoAdminSelect2({ width: '100%' });
+                        });
+                    }
+                }, 250); // Set delay to ensure Django has initialized the container first
+            });
+            // --------------------------------------------
+        });
+    })(django.jQuery);
+</script>
+
+
+
+
+
+
+<div class="submit-row">
+    
+    <input type="submit" value="Save" class="default" name="_save">
+    
+    <input type="submit" value="Save and add another"
+        name="_addanother">
+    <input type="submit"
+        value="Save and continue editing"
+        name="_continue">
+
+    
+    
+    
+    <a href="/admin/sales/invoice/" class="button"
+        style="background: #999; color: white; padding: 10px 15px; border: none; border-radius: 4px; cursor: pointer; font-size: 11px; letter-spacing: 0.5px; margin-left:10px;">Cancel</a>
+    
+
+    
+    
+    
+</div>
+
+
+    <script id="django-admin-form-add-constants"
+            src="/static/admin/js/change_form.js"
+            
+                data-model-name="invoice"
+            
+            async>
+    </script>
+
+
+
+
+<script id="django-admin-prepopulated-fields-constants"
+        src="/static/admin/js/prepopulate_init.js"
+        data-prepopulated-fields="[]">
+</script>
+
+
+</div>
+</form></div>
+
+                        
+                        <br class="clear">
+                    </div>
+
+                </div>
+            </main>
+
+            
+            <!-- Footer removed/hidden in modern layout usually, or kept minimal -->
+            <div id="footer"></div>
+            
+        </div>
+
+    </div>
+    <!-- END Layout Wrapper -->
+
+</body>
+
+</html>

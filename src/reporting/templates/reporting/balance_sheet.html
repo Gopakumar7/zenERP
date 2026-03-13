@@ -1,23 +1,21 @@
-{% extends "base.html" %}
+{% extends "base/layout.html" %}
 {% load humanize %}
 
 {% block content %}
 <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
     <!-- Header -->
-    <div class="flex justify-between items-end mb-8 border-b pb-4">
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
         <div>
-            <h1 class="text-3xl font-bold text-gray-900">Balance Sheet</h1>
-            <p class="text-sm text-gray-500 mt-1">As of {% now "F j, Y" %}</p>
+            <h1 class="text-2xl font-bold text-gray-900 tracking-tight">Balance Sheet</h1>
+            <p class="text-sm text-gray-500 font-medium">As of {{ date_end|date:"F j, Y" }}</p>
         </div>
-        <button onclick="window.print()"
-            class="bg-gray-800 hover:bg-gray-700 text-white font-medium py-2 px-4 rounded shadow transition duration-150 ease-in-out flex items-center">
-            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 mr-2" fill="none" viewBox="0 0 24 24"
-                stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                    d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
-            </svg>
-            Print Report
-        </button>
+        
+        <div class="flex items-center gap-3">
+            {% include "reporting/components/date_filter.html" %}
+            <button onclick="window.print()" class="inline-flex items-center px-4 py-2 bg-white border border-gray-300 rounded-lg text-sm font-semibold text-gray-700 hover:bg-gray-50 transition-colors shadow-sm">
+                <i class="fas fa-print mr-2"></i> Print
+            </button>
+        </div>
     </div>
 
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">

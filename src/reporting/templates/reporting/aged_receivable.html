@@ -1,13 +1,20 @@
-{% extends "base.html" %}
+{% extends "base/layout.html" %}
 
 {% block content %}
 <div class="container mx-auto px-6 py-8">
-    <div class="flex justify-between items-center mb-6">
-        <h1 class="text-3xl font-bold text-gray-800">{{ title }}</h1>
-        <div class="text-sm text-gray-500">
-            <span class="px-2 py-1 bg-green-100 text-green-800 rounded mr-2">&lt; 5 Days</span>
-            <span class="px-2 py-1 bg-yellow-100 text-yellow-800 rounded mr-2">5-10 Days</span>
-            <span class="px-2 py-1 bg-red-100 text-red-800 rounded">&gt; 10 Days</span>
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4">
+        <div>
+            <h1 class="text-2xl font-bold text-gray-900 tracking-tight">{{ title }}</h1>
+            <p class="text-sm text-gray-500 font-medium">As of {{ date_end|date:"F j, Y" }}</p>
+        </div>
+        
+        <div class="flex items-center gap-3">
+            {% include "reporting/components/date_filter.html" %}
+            <div class="text-xs text-gray-500 bg-white border border-gray-200 rounded-lg p-2 shadow-sm flex items-center gap-2">
+                <span class="px-2 py-0.5 bg-green-100 text-green-800 rounded-md font-bold">&lt; 5 Days</span>
+                <span class="px-2 py-0.5 bg-yellow-100 text-yellow-800 rounded-md font-bold">5-10 Days</span>
+                <span class="px-2 py-0.5 bg-red-100 text-red-800 rounded-md font-bold">&gt; 10 Days</span>
+            </div>
         </div>
     </div>
 

@@ -1,12 +1,19 @@
-{% extends "base.html" %}
+{% extends "base/layout.html" %}
 
 {% block content %}
 <div class="container mx-auto px-6 py-8">
-    <div class="flex justify-between items-center mb-8">
-        <h1 class="text-3xl font-bold text-gray-800">{{ title|default:"Tax Report" }}</h1>
-        <a href="{% url 'reporting_home' %}" class="text-blue-600 hover:text-blue-800 flex items-center">
-            <i class="fas fa-arrow-left mr-2"></i> Back to Hub
-        </a>
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
+        <div>
+            <h1 class="text-2xl font-bold text-gray-900 tracking-tight">{{ title|default:"Tax Report" }}</h1>
+            <p class="text-sm text-gray-500 font-medium tracking-tight">Consolidated tax collection and payment overview</p>
+        </div>
+        
+        <div class="flex items-center gap-3">
+            {% include "reporting/components/date_filter.html" %}
+            <a href="{% url 'reporting_home' %}" class="inline-flex items-center px-4 py-2 bg-white border border-gray-300 rounded-lg text-sm font-semibold text-gray-700 hover:bg-gray-50 transition-colors shadow-sm">
+                <i class="fas fa-arrow-left mr-2"></i> Hub
+            </a>
+        </div>
     </div>
 
     <!-- Summary Cards -->
@@ -69,8 +76,7 @@
                         <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
                             {{ line.tax.name }}
                             {% if line.tax.tax_scope %}<span
-                                class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-gray-100 text-gray-800 ml-2">{{
-                                line.tax.tax_scope }}</span>{% endif %}
+                                class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-gray-100 text-gray-800 ml-2">{{ line.tax.tax_scope }}</span>{% endif %}
                         </td>
                         <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                             {{ line.account_name }}
@@ -99,10 +105,8 @@
                 <tfoot class="bg-gray-50 font-bold">
                     <tr>
                         <td colspan="2" class="px-6 py-4 whitespace-nowrap text-sm text-right text-gray-900">Total</td>
-                        <td class="px-6 py-4 whitespace-nowrap text-sm text-right text-gray-900">{{
-                            total_collected|floatformat:2 }}</td>
-                        <td class="px-6 py-4 whitespace-nowrap text-sm text-right text-gray-900">{{
-                            total_paid|floatformat:2 }}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-right text-gray-900">{{ total_collected|floatformat:2 }}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-right text-gray-900">{{ total_paid|floatformat:2 }}</td>
                         <td
                             class="px-6 py-4 whitespace-nowrap text-sm text-right {% if total_net_due > 0 %}text-red-700{% elif total_net_due < 0 %}text-blue-700{% else %}text-gray-900{% endif %}">
                             {{ total_net_due|floatformat:2 }}

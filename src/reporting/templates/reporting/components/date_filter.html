@@ -1,0 +1,28 @@
+<form method="GET" action="" class="flex items-center gap-3 m-0" id="timeframeForm">
+    <div class="relative">
+        <select name="timeframe" onchange="document.getElementById('timeframeForm').submit()"
+                class="appearance-none pl-4 pr-10 py-2 bg-white border border-gray-300 text-gray-700 rounded-lg text-sm font-semibold hover:border-indigo-400 transition-colors cursor-pointer outline-none focus:ring-2 focus:ring-indigo-500 shadow-sm">
+            <option value="yesterday" {% if timeframe == 'yesterday' %}selected{% endif %}>Yesterday</option>
+            <option value="last_week" {% if timeframe == 'last_week' %}selected{% endif %}>Last Week</option>
+            <option value="last_month" {% if timeframe == 'last_month' %}selected{% endif %}>Last Month</option>
+            <option value="last_year" {% if timeframe == 'last_year' %}selected{% endif %}>Last Year</option>
+            <option value="ytd" {% if timeframe == 'ytd' %}selected{% endif %}>Year to Date</option>
+            <option value="custom" {% if timeframe == 'custom' %}selected{% endif %}>Custom Range...</option>
+        </select>
+        <div class="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-gray-400">
+            <i class="fas fa-chevron-down text-xs"></i>
+        </div>
+    </div>
+
+    {% if timeframe == 'custom' %}
+    <div class="flex items-center gap-2 bg-white px-3 py-1 rounded-lg border border-gray-300 shadow-sm">
+        <input type="date" name="date_start" value="{{ date_start|date:'Y-m-d' }}"
+               onchange="document.getElementById('timeframeForm').submit()"
+               class="bg-transparent border-none text-sm text-gray-700 focus:ring-0 cursor-pointer p-0">
+        <i class="fas fa-arrow-right text-gray-400 text-xs"></i>
+        <input type="date" name="date_end" value="{{ date_end|date:'Y-m-d' }}"
+               onchange="document.getElementById('timeframeForm').submit()"
+               class="bg-transparent border-none text-sm text-gray-700 focus:ring-0 cursor-pointer p-0">
+    </div>
+    {% endif %}
+</form>

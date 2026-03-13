@@ -9,34 +9,10 @@ import calendar
 from dateutil.relativedelta import relativedelta
 from sales.models import SaleOrderLine, SaleOrder
 
-class HomeView(TemplateView):
-    def get_template_names(self):
-        if self.request.user.is_authenticated:
-            return ["portal.html"]
-        return ["splash.html"]
-
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        if self.request.user.is_authenticated and self.request.user.is_staff:
-            context['is_nav_sidebar_enabled'] = True
-            context['available_apps'] = admin.site.get_app_list(self.request)
-        return context
-
-class ReportingHubView(TemplateView):
-    template_name = "reporting/hub.html"
-
-class DashboardView(TemplateView):
-    template_name = "dashboard.html"
-    
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        # Enable Sidebar
-        context['is_nav_sidebar_enabled'] = True
-        context['available_apps'] = admin.site.get_app_list(self.request)
-        
+class ReportingDateMixin:
+    """Mixin to handle date range selection and timeframe calculations across reports."""
+    def get_reporting_context(self):
         today = datetime.date.today()
-        
-        # --- TIMEFRAME PARSING ---
         timeframe = self.request.GET.get('timeframe', 'ytd')
         
         if timeframe == 'yesterday':
@@ -53,7 +29,6 @@ class DashboardView(TemplateView):
             first_day_this_month = today.replace(day=1)
             date_end = first_day_this_month - datetime.timedelta(days=1)
             date_start = date_end.replace(day=1)
-            
             prior_end = date_start - datetime.timedelta(days=1)
             prior_start = prior_end.replace(day=1)
         elif timeframe == 'last_year':
@@ -65,13 +40,15 @@ class DashboardView(TemplateView):
             custom_start = self.request.GET.get('date_start')
             custom_end = self.request.GET.get('date_end')
             if custom_start and custom_end:
-                date_start = datetime.datetime.strptime(custom_start, '%Y-%m-%d').date()
-                date_end = datetime.datetime.strptime(custom_end, '%Y-%m-%d').date()
+                try:
+                    date_start = datetime.datetime.strptime(custom_start, '%Y-%m-%d').date()
+                    date_end = datetime.datetime.strptime(custom_end, '%Y-%m-%d').date()
+                except ValueError:
+                    date_start = today.replace(month=1, day=1)
+                    date_end = today
             else:
                 date_start = today.replace(month=1, day=1)
                 date_end = today
-            
-            # For custom, prior period is same length directly before
             duration = (date_end - date_start).days + 1
             prior_end = date_start - datetime.timedelta(days=1)
             prior_start = prior_end - datetime.timedelta(days=duration - 1)
@@ -80,20 +57,52 @@ class DashboardView(TemplateView):
             date_start = today.replace(month=1, day=1)
             date_end = today
             prior_start = datetime.date(today.year - 1, 1, 1)
-            
-            # Either YTD length last year, or full year? Usually YTD vs YTD.
-            # E.g. Jan 1 2026 to Mar 3 2026 ->  Jan 1 2025 to Mar 3 2025.
             try:
                 prior_end = datetime.date(today.year - 1, today.month, today.day)
             except ValueError:
-                # Leap year handling (Feb 29)
                 prior_end = datetime.date(today.year - 1, today.month, 28)
                 
-        context['timeframe'] = timeframe
-        context['date_start'] = date_start
-        context['date_end'] = date_end
-        context['prior_start'] = prior_start
-        context['prior_end'] = prior_end
+        return {
+            'timeframe': timeframe,
+            'date_start': date_start,
+            'date_end': date_end,
+            'prior_start': prior_start,
+            'prior_end': prior_end,
+        }
+
+class HomeView(TemplateView):
+    def get_template_names(self):
+        if self.request.user.is_authenticated:
+            return ["portal.html"]
+        return ["splash.html"]
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        if self.request.user.is_authenticated and self.request.user.is_staff:
+            context['is_nav_sidebar_enabled'] = True
+            context['available_apps'] = admin.site.get_app_list(self.request)
+        return context
+
+class ReportingHubView(TemplateView):
+    template_name = "reporting/hub.html"
+
+class DashboardView(ReportingDateMixin, TemplateView):
+    template_name = "dashboard.html"
+    
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        # Enable Sidebar
+        context['is_nav_sidebar_enabled'] = True
+        context['available_apps'] = admin.site.get_app_list(self.request)
+        
+        # Apply Date Filtering Mixin
+        dates = self.get_reporting_context()
+        context.update(dates)
+        
+        date_start = dates['date_start']
+        date_end = dates['date_end']
+        prior_start = dates['prior_start']
+        prior_end = dates['prior_end']
         
         # --- KPIS ---
         # 1. Total Revenue (Income - Current Year)
@@ -212,7 +221,7 @@ class DashboardView(TemplateView):
         data_map = {}
         # Pre-fill all months for smoother chart
         for i in range(1, 13):
-            m_name = date(selected_year, i, 1).strftime('%b')
+            m_name = datetime.date(selected_year, i, 1).strftime('%b')
             data_map[m_name] = {'income': 0, 'expense': 0, 'margin': 0}
             
         for item in monthly_data:
@@ -284,158 +293,177 @@ class DashboardView(TemplateView):
 
 from accounts.models import Account, JournalItem
 
-class TrialBalanceView(TemplateView):
+class TrialBalanceView(ReportingDateMixin, TemplateView):
     template_name = "reporting/trial_balance.html"
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        # Group by Account, Sum Debit/Credit
+        dates = self.get_reporting_context()
+        context.update(dates)
+        date_end = dates['date_end']
+
         accounts = Account.objects.all().order_by('code')
         data = []
         total_debit = 0
         total_credit = 0
-        
-        for account in accounts:
-            # Aggregate Journal Items
-            items = JournalItem.objects.filter(account=account, entry__state='posted')
-            debit = items.aggregate(Sum('debit'))['debit__sum'] or 0
-            credit = items.aggregate(Sum('credit'))['credit__sum'] or 0
+
+        for acc in accounts:
+            totals = JournalItem.objects.filter(
+                account=acc,
+                entry__state='posted',
+                entry__date__lte=date_end
+            ).aggregate(Sum('debit'), Sum('credit'))
             
-            if debit == 0 and credit == 0:
-                continue
-                
-            balance = debit - credit
-            data.append({
-                'account': account,
-                'debit': debit,
-                'credit': credit,
-                'balance': balance
-            })
-            total_debit += debit
-            total_credit += credit
-            
+            debit = totals['debit__sum'] or 0
+            credit = totals['credit__sum'] or 0
+            if debit != 0 or credit != 0:
+                data.append({'account': acc, 'debit': debit, 'credit': credit})
+                total_debit += debit
+                total_credit += credit
+
         context['data'] = data
         context['total_debit'] = total_debit
         context['total_credit'] = total_credit
+        context['title'] = f"Trial Balance (As of {date_end})"
         return context
 
-class ProfitLossView(TemplateView):
+class ProfitLossView(ReportingDateMixin, TemplateView):
     template_name = "reporting/profit_loss.html"
-    
+
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        
+        dates = self.get_reporting_context()
+        context.update(dates)
+        date_start = dates['date_start']
+        date_end = dates['date_end']
+
         # Income
         income_accounts = Account.objects.filter(account_type__type='income')
-        income_total = 0
         income_lines = []
-        for acct in income_accounts:
-            val = JournalItem.objects.filter(account=acct, entry__state='posted').aggregate(Sum('credit'), Sum('debit'))
-            net = (val['credit__sum'] or 0) - (val['debit__sum'] or 0)
-            if net != 0:
-                income_lines.append({'account': acct, 'amount': net})
-                income_total += net
-                
+        income_total = 0
+        for acc in income_accounts:
+            val = JournalItem.objects.filter(
+                account=acc, entry__state='posted',
+                entry__date__gte=date_start, entry__date__lte=date_end
+            ).aggregate(Sum('credit'), Sum('debit'))
+            amount = (val['credit__sum'] or 0) - (val['debit__sum'] or 0)
+            if amount != 0:
+                income_lines.append({'account': acc, 'amount': amount})
+                income_total += amount
+
         # Expense
         expense_accounts = Account.objects.filter(account_type__type='expense')
-        expense_total = 0
         expense_lines = []
-        for acct in expense_accounts:
-            val = JournalItem.objects.filter(account=acct, entry__state='posted').aggregate(Sum('debit'), Sum('credit'))
-            net = (val['debit__sum'] or 0) - (val['credit__sum'] or 0) # Expense is Debit normal
-            if net != 0:
-                expense_lines.append({'account': acct, 'amount': net})
-                expense_total += net
-                
+        expense_total = 0
+        for acc in expense_accounts:
+            val = JournalItem.objects.filter(
+                account=acc, entry__state='posted',
+                entry__date__gte=date_start, entry__date__lte=date_end
+            ).aggregate(Sum('debit'), Sum('credit'))
+            amount = (val['debit__sum'] or 0) - (val['credit__sum'] or 0)
+            if amount != 0:
+                expense_lines.append({'account': acc, 'amount': amount})
+                expense_total += amount
+
         context['income_lines'] = income_lines
         context['income_total'] = income_total
         context['expense_lines'] = expense_lines
         context['expense_total'] = expense_total
         context['net_profit'] = income_total - expense_total
+        context['title'] = f"Profit & Loss ({date_start} to {date_end})"
         return context
 
-class BalanceSheetView(TemplateView):
+class BalanceSheetView(ReportingDateMixin, TemplateView):
     template_name = "reporting/balance_sheet.html"
-    
+
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
+        dates = self.get_reporting_context()
+        context.update(dates)
+        date_end = dates['date_end']
         
-        # Calculate Net Profit (Retained Earnings)
-        # Simple for now: (Income - Expense)
-        # Ideally this should be calculated thoroughly or linked to Equity
-        
-        # Assets
-        asset_accounts = Account.objects.filter(account_type__type__in=['asset', 'receivable', 'bank', 'cash'])
-        asset_lines = []
-        asset_total = 0
-        for acct in asset_accounts:
-             val = JournalItem.objects.filter(account=acct, entry__state='posted').aggregate(Sum('debit'), Sum('credit'))
-             net = (val['debit__sum'] or 0) - (val['credit__sum'] or 0)
-             if net != 0:
-                 asset_lines.append({'account': acct, 'amount': net})
-                 asset_total += net
-        
-        # Liabilities
-        liab_accounts = Account.objects.filter(account_type__type__in=['liability', 'payable', 'credit_card'])
-        liab_lines = []
-        liab_total = 0
-        for acct in liab_accounts:
-             val = JournalItem.objects.filter(account=acct, entry__state='posted').aggregate(Sum('credit'), Sum('debit'))
-             net = (val['credit__sum'] or 0) - (val['debit__sum'] or 0)
-             if net != 0:
-                 liab_lines.append({'account': acct, 'amount': net})
-                 liab_total += net
+        # Helper for account balances
+        def get_balance(acc_type, normal_dr=True):
+            lines = []
+            total = 0
+            accounts = Account.objects.filter(account_type__type=acc_type)
+            for acc in accounts:
+                res = JournalItem.objects.filter(
+                    account=acc, entry__state='posted', entry__date__lte=date_end
+                ).aggregate(Sum('debit'), Sum('credit'))
+                dr = res['debit__sum'] or 0
+                cr = res['credit__sum'] or 0
+                amount = (dr - cr) if normal_dr else (cr - dr)
+                if amount != 0:
+                    lines.append({'account': acc, 'amount': amount})
+                    total += amount
+            return lines, total
 
-        # Equity
-        equity_accounts = Account.objects.filter(account_type__type='equity')
-        equity_lines = []
-        equity_total = 0
-        for acct in equity_accounts:
-             val = JournalItem.objects.filter(account=acct, entry__state='posted').aggregate(Sum('credit'), Sum('debit'))
-             net = (val['credit__sum'] or 0) - (val['debit__sum'] or 0)
-             if net != 0:
-                 equity_lines.append({'account': acct, 'amount': net})
-                 equity_total += net
+        # Assets (Debit normal)
+        asset_lines, asset_total = get_balance('asset', True)
+        receivable_lines, receivable_total = get_balance('receivable', True)
+        bank_lines, bank_total = get_balance('bank', True)
         
-        # Current Year Earnings (Net Profit)
-        # Fetch directly from P&L logic
-        income_sum = JournalItem.objects.filter(account__account_type__type='income', entry__state='posted').aggregate(Sum('credit'), Sum('debit'))
-        inc = (income_sum['credit__sum'] or 0) - (income_sum['debit__sum'] or 0)
-        
-        expense_sum = JournalItem.objects.filter(account__account_type__type='expense', entry__state='posted').aggregate(Sum('debit'), Sum('credit'))
-        exp = (expense_sum['debit__sum'] or 0) - (expense_sum['credit__sum'] or 0)
-        
-        net_profit = inc - exp
-        total_equity_and_profit = equity_total + net_profit
-        
-        context['asset_total'] = asset_total
-        context['liab_lines'] = liab_lines
-        context['liab_total'] = liab_total
-        context['equity_lines'] = equity_lines
-        context['equity_total'] = equity_total
-        context['net_profit'] = net_profit
-        context['total_equity_and_profit'] = total_equity_and_profit
-        context['total_liab_equity'] = liab_total + total_equity_and_profit
-        
+        all_assets = asset_lines + receivable_lines + bank_lines
+        total_assets = asset_total + receivable_total + bank_total
+
+        # Liabilities (Credit normal)
+        liab_lines, liab_total = get_balance('liability', False)
+        payable_lines, payable_total = get_balance('payable', False)
+        all_liabs = liab_lines + payable_lines
+        total_liabs = liab_total + payable_total
+
+        # Equity (Credit normal)
+        equity_lines, equity_total = get_balance('equity', False)
+
+        # Net Profit (for Current Year) - usually from start of year to date_end
+        year_start = date_end.replace(month=1, day=1)
+        inc = JournalItem.objects.filter(
+            account__account_type__type='income', entry__state='posted',
+            entry__date__gte=year_start, entry__date__lte=date_end
+        ).aggregate(Sum('credit'), Sum('debit'))
+        exp = JournalItem.objects.filter(
+            account__account_type__type='expense', entry__state='posted',
+            entry__date__gte=year_start, entry__date__lte=date_end
+        ).aggregate(Sum('debit'), Sum('credit'))
+        net_profit = (inc['credit__sum'] or 0) - (inc['debit__sum'] or 0) - ((exp['debit__sum'] or 0) - (exp['credit__sum'] or 0))
+
+        context.update({
+            'asset_lines': all_assets, 'asset_total': total_assets,
+            'liab_lines': all_liabs, 'liab_total': total_liabs,
+            'equity_lines': equity_lines, 'equity_total': equity_total,
+            'net_profit': net_profit,
+            'total_equity_and_profit': equity_total + net_profit,
+            'total_liab_equity': total_liabs + equity_total + net_profit,
+            'title': f"Balance Sheet (As of {date_end})"
+        })
         return context
 
-class GeneralLedgerView(TemplateView):
+class GeneralLedgerView(ReportingDateMixin, TemplateView):
     template_name = "reporting/general_ledger.html"
     
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
+        dates = self.get_reporting_context()
+        context.update(dates)
+        date_start = dates['date_start']
+        date_end = dates['date_end']
+
+        acc_id = self.request.GET.get('account')
+        items = JournalItem.objects.filter(
+            entry__state='posted',
+            entry__date__gte=date_start,
+            entry__date__lte=date_end
+        )
+        if acc_id:
+            items = items.filter(account_id=acc_id)
         
-        items = JournalItem.objects.filter(entry__state='posted').select_related('account', 'entry', 'entry__journal').order_by('entry__date', 'entry__name')
+        items = items.select_related('entry', 'account').order_by('entry__date', 'entry__name')
         
-        # Optional: Filtering
-        account_id = self.request.GET.get('account')
-        if account_id:
-            items = items.filter(account_id=account_id)
-            
         context['items'] = items
         context['accounts'] = Account.objects.all().order_by('code')
-        context['selected_account'] = int(account_id) if account_id else None
-        
+        context['selected_account'] = int(acc_id) if acc_id else None
+        context['title'] = f"General Ledger ({date_start} to {date_end})"
         return context
 
 from datetime import date
@@ -486,20 +514,24 @@ class AgedPartnerBalanceView(TemplateView):
         context['total_residual'] = total_residual
         return context
 
-class AgedReceivableView(TemplateView):
+class AgedReceivableView(ReportingDateMixin, TemplateView):
     template_name = "reporting/aged_receivable.html"
     
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        today = date.today()
+        dates = self.get_reporting_context()
+        context.update(dates)
+        today = dates['date_end'] # Aging as of selected date
         
         # Receivables Only
         items = JournalItem.objects.filter(
              account__account_type__type='receivable',
              reconciled=False,
              entry__state='posted',
+             entry__date__lte=today, # Items only up to that date
              amount_residual__gt=0
         ).select_related('entry', 'account', 'partner').order_by('entry__date')
+
         
         report_data = []
         total_residual = 0
@@ -531,18 +563,21 @@ class AgedReceivableView(TemplateView):
         context['total_residual'] = total_residual
         return context
 
-class AgedPayableView(TemplateView):
+class AgedPayableView(ReportingDateMixin, TemplateView):
     template_name = "reporting/aged_payable.html"
     
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        today = date.today()
+        dates = self.get_reporting_context()
+        context.update(dates)
+        today = dates['date_end'] # Aging as of selected date
         
         # Payables Only
         items = JournalItem.objects.filter(
              account__account_type__type='payable',
              reconciled=False,
              entry__state='posted',
+             entry__date__lte=today,
              amount_residual__gt=0
         ).select_related('entry', 'account', 'partner').order_by('entry__date')
         
@@ -576,11 +611,16 @@ class AgedPayableView(TemplateView):
         context['total_residual'] = total_residual
         return context
 
-class TaxReportView(TemplateView):
+class TaxReportView(ReportingDateMixin, TemplateView):
     template_name = "reporting/tax_report.html"
     
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
+        dates = self.get_reporting_context()
+        context.update(dates)
+        date_start = dates['date_start']
+        date_end = dates['date_end']
+        
         from accounts.models import Tax
         
         # We need to find all Taxes that are actively linked to an account
@@ -599,7 +639,9 @@ class TaxReportView(TemplateView):
             collected_qs = JournalItem.objects.filter(
                 account=tax.account,
                 entry__state='posted',
-                entry__journal__type='sale'
+                entry__journal__type='sale',
+                entry__date__gte=date_start,
+                entry__date__lte=date_end
             ).aggregate(Sum('credit'), Sum('debit'))
             collected_net = (collected_qs['credit__sum'] or 0) - (collected_qs['debit__sum'] or 0)
             
@@ -607,7 +649,9 @@ class TaxReportView(TemplateView):
             paid_qs = JournalItem.objects.filter(
                 account=tax.account,
                 entry__state='posted',
-                entry__journal__type='purchase'
+                entry__journal__type='purchase',
+                entry__date__gte=date_start,
+                entry__date__lte=date_end
             ).aggregate(Sum('debit'), Sum('credit'))
             paid_net = (paid_qs['debit__sum'] or 0) - (paid_qs['credit__sum'] or 0)
             
