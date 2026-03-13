@@ -9,8 +9,9 @@ sys.path.append(os.getcwd())
 os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'config.settings')
 django.setup()
 
-from accounts.models import Account, AccountType, Journal, Tax
+from accounts.models import Account, AccountType, Journal, Tax, JournalEntry, JournalItem
 from core.models import Sequence, CompanyConfiguration
+import datetime
 from inventory.models import Uom, StockLocation, Product
 from finance.models import PaymentMethod
 from sales.models import Customer
@@ -146,34 +147,18 @@ def seed_everything():
     print("8. Payment Methods Created.")
 
     # 9. Partners (Customers & Vendors)
-    cust1, _ = Customer.objects.get_or_create(name="John Doe", defaults={
-        'email': 'john@example.com',
-        'phone': '555-0198',
-        'address_line1': '123 Elm Street',
-        'city': 'Springfield',
-        'customer_type': 'individual',
-        'property_account_receivable': acc_map.get('110000'),
-        'property_account_payable': acc_map.get('210000')
-    })
-    cust2, _ = Customer.objects.get_or_create(name="ACME Corp", defaults={
-        'email': 'contact@acmecorp.com',
-        'phone': '1-800-555-ACME',
-        'address_line1': '456 Corporate Blvd',
-        'city': 'Metropolis',
-        'customer_type': 'company',
-        'tax_number': 'TAX123456',
-        'property_account_receivable': acc_map.get('110000'),
-        'property_account_payable': acc_map.get('210000')
-    })
+    cust1 = Customer.objects.filter(name="John Doe").first()
+    if not cust1:
+        cust1 = Customer.objects.create(name="John Doe", email='john@example.com', phone='555-0198', address_line1='123 Elm Street', city='Springfield', customer_type='individual', property_account_receivable=acc_map.get('110000'), property_account_payable=acc_map.get('210000'))
     
-    vend1, _ = Vendor.objects.get_or_create(name="Global Supplies LLC", defaults={
-        'email': 'sales@globalsupplies.com',
-        'phone': '555-0100',
-        'address_line1': '789 Warehouse Row',
-        'city': 'Industry City',
-        'property_account_payable': acc_map.get('210000'),
-        'property_account_receivable': acc_map.get('110000')
-    })
+    cust2 = Customer.objects.filter(name="ACME Corp").first()
+    if not cust2:
+        cust2 = Customer.objects.create(name="ACME Corp", email='contact@acmecorp.com', phone='1-800-555-ACME', address_line1='456 Corporate Blvd', city='Metropolis', customer_type='company', tax_number='TAX123456', property_account_receivable=acc_map.get('110000'), property_account_payable=acc_map.get('210000'))
+
+    vend1 = Vendor.objects.filter(name="Global Supplies LLC").first()
+    if not vend1:
+        vend1 = Vendor.objects.create(name="Global Supplies LLC", email='sales@globalsupplies.com', phone='555-0100', address_line1='789 Warehouse Row', city='Industry City', property_account_payable=acc_map.get('210000'), property_account_receivable=acc_map.get('110000'))
+    
     print("9. Sample Partners Created.")
 
     # 10. Products
@@ -210,7 +195,63 @@ def seed_everything():
     FifoWarehouse.objects.get_or_create(warehouse_name='Main Depot', location='NY')
     print("11. FIFO Master Data Seeded.")
 
+    # 12. Aged Report Demo Data
+    create_sample_aged_entries(acc_map)
+    print("12. Aged Report Demo Data Seeded.")
+
     print("\n=== All Master Data Seeded Successfully ===")
+
+def create_sample_aged_entries(acc_map):
+    print("--- Generating Aged Report Demo Data ---")
+    from django.db.models import Q
+    today = datetime.date.today()
+    ar_acc = acc_map.get('110000')
+    ap_acc = acc_map.get('210000')
+    rev_acc = acc_map.get('400000')
+    exp_acc = acc_map.get('610000')
+    
+    sale_j = Journal.objects.filter(type='sale').first()
+    purc_j = Journal.objects.filter(type='purchase').first()
+    
+    if not sale_j or not purc_j:
+        print("Skipping aged data: Journals not found.")
+        return
+
+    partners = ["Global Solutions Ltd", "Modern Tech Corp", "Vintage Supplies", "Apex Logistics", "North Star Inc"]
+    partner_objs = {p: Customer.objects.get_or_create(name=p)[0] for p in partners}
+
+    def add_entry(partner, acc_main, acc_offset, journal, amount, days_ago, is_debit, ref):
+        entry_date = today - datetime.timedelta(days=days_ago)
+        entry_name = f"SEED/AGED/{journal.code}/{ref}"
+        if JournalEntry.objects.filter(name=entry_name).exists(): return
+        
+        entry = JournalEntry.objects.create(name=entry_name, date=entry_date, journal=journal, ref=ref, state='posted')
+        
+        # Main item
+        JournalItem.objects.create(
+            entry=entry, account=acc_main, partner=partner,
+            debit=amount if is_debit else 0,
+            credit=0 if is_debit else amount,
+            amount_residual=amount, reconciled=False,
+            label=f"Seed Aged Entry - {ref}"
+        )
+        # Offset
+        JournalItem.objects.create(
+            entry=entry, account=acc_offset,
+            debit=0 if is_debit else amount,
+            credit=amount if is_debit else 0,
+            label=f"Seed Aged Offset - {ref}"
+        )
+
+    # Invoices (Receivable)
+    add_entry(partner_objs["Global Solutions Ltd"], ar_acc, rev_acc, sale_j, Decimal('1250.00'), 2, True, "INV/2026/01")
+    add_entry(partner_objs["Vintage Supplies"], ar_acc, rev_acc, sale_j, Decimal('3200.00'), 7, True, "INV/2026/02")
+    add_entry(partner_objs["Apex Logistics"], ar_acc, rev_acc, sale_j, Decimal('15000.00'), 25, True, "INV/2026/03")
+    
+    # Bills (Payable)
+    add_entry(partner_objs["Vintage Supplies"], ap_acc, exp_acc, purc_j, Decimal('2200.00'), 3, False, "BILL/2026/01")
+    add_entry(partner_objs["Apex Logistics"], ap_acc, exp_acc, purc_j, Decimal('1100.00'), 6, False, "BILL/2026/02")
+    add_entry(partner_objs["Modern Tech Corp"], ap_acc, exp_acc, purc_j, Decimal('5500.00'), 18, False, "BILL/2026/03")
 
 if __name__ == "__main__":
     seed_everything()

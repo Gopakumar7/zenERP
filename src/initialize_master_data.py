@@ -4,14 +4,16 @@ import sys
 from decimal import Decimal
 
 # Setup Django Environment
-sys.path.append('c:\\Users\\krgop\\Documents\\ERP-Modules\\src')
+sys.path.append('src')
 os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'config.settings')
 django.setup()
 
-from accounts.models import Account, AccountType, Journal, Tax
+from accounts.models import Account, AccountType, Journal, Tax, JournalEntry, JournalItem
 from core.models import Sequence, CompanyConfiguration
 from inventory.models import Uom, StockLocation
 from finance.models import PaymentMethod
+from sales.models import Customer
+import datetime
 
 def create_master_data():
     print("=== Initializing Master Data ===")
@@ -87,13 +89,17 @@ def create_master_data():
         ('STK', 'Stock Journal', 'general', None, None),
     ]
     
+    sale_j_obj = None
+    purc_j_obj = None
     for code, name, j_type, def_dr, def_cr in journals:
-        Journal.objects.get_or_create(code=code, defaults={
+        j, created = Journal.objects.get_or_create(code=code, defaults={
             'name': name,
             'type': j_type,
             'default_debit_account': acc_map.get(def_dr),
             'default_credit_account': acc_map.get(def_cr)
         })
+        if code == 'INV': sale_j_obj = j
+        if code == 'BILL': purc_j_obj = j
     print("4. Journals Created.")
 
     # 5. Taxes
@@ -141,7 +147,55 @@ def create_master_data():
     PaymentMethod.objects.get_or_create(code="cash", defaults={'name': "Cash", 'type': 'cash', 'account': acc_map.get('101001')})
     print("8. Payment Methods Created.")
 
+    # 9. Sample Aged Report Data
+    create_sample_aged_entries(acc_map, sale_j_obj, purc_j_obj)
+    print("9. Sample Aged Report Data Created.")
+
     print("\n=== Master Data Initialization Complete ===")
+
+def create_sample_aged_entries(acc_map, sale_j, purc_j):
+    print("--- Generating Aged Report Demo Data ---")
+    today = datetime.date.today()
+    ar_acc = acc_map.get('110000')
+    ap_acc = acc_map.get('210000')
+    rev_acc = acc_map.get('400000')
+    exp_acc = acc_map.get('610000')
+
+    partners = ["Global Solutions Ltd", "Modern Tech Corp", "Vintage Supplies", "Apex Logistics", "North Star Inc"]
+    partner_objs = {p: Customer.objects.get_or_create(name=p)[0] for p in partners}
+
+    def add_entry(partner, acc_main, acc_offset, journal, amount, days_ago, is_debit, ref):
+        entry_date = today - datetime.timedelta(days=days_ago)
+        entry_name = f"SEED/{journal.code}/{ref}"
+        if JournalEntry.objects.filter(name=entry_name).exists(): return
+        
+        entry = JournalEntry.objects.create(name=entry_name, date=entry_date, journal=journal, ref=ref, state='posted')
+        
+        # Main item
+        JournalItem.objects.create(
+            entry=entry, account=acc_main, partner=partner,
+            debit=amount if is_debit else 0,
+            credit=0 if is_debit else amount,
+            amount_residual=amount, reconciled=False,
+            label=f"Seed Aged Entry - {ref}"
+        )
+        # Offset
+        JournalItem.objects.create(
+            entry=entry, account=acc_offset,
+            debit=0 if is_debit else amount,
+            credit=amount if is_debit else 0,
+            label=f"Seed Aged Offset - {ref}"
+        )
+
+    # Receivables
+    add_entry(partner_objs["Global Solutions Ltd"], ar_acc, rev_acc, sale_j, Decimal('1250.00'), 2, True, "INV/2026/001")
+    add_entry(partner_objs["Vintage Supplies"], ar_acc, rev_acc, sale_j, Decimal('3200.00'), 7, True, "INV/2026/003")
+    add_entry(partner_objs["Apex Logistics"], ar_acc, rev_acc, sale_j, Decimal('15000.00'), 25, True, "INV/2026/005")
+    
+    # Payables
+    add_entry(partner_objs["Vintage Supplies"], ap_acc, exp_acc, purc_j, Decimal('2200.00'), 3, False, "BILL/2026/001")
+    add_entry(partner_objs["Apex Logistics"], ap_acc, exp_acc, purc_j, Decimal('1100.00'), 6, False, "BILL/2026/002")
+    add_entry(partner_objs["Modern Tech Corp"], ap_acc, exp_acc, purc_j, Decimal('5500.00'), 18, False, "BILL/2026/003")
 
 if __name__ == "__main__":
     create_master_data()
