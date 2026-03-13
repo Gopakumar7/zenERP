@@ -53,11 +53,11 @@
 
 
 {% block userlinks %}
-<!-- Home -->
+<!-- Home Launcher -->
 <a href="/">Home</a> /
 
-<!-- Quick Actions (Admin Index) -->
-<a href="{% url 'admin:index' %}">Quick Actions</a> /
+<!-- Visual Reports -->
+<a href="/dashboard/">Visual Reports</a> /
 
 <!-- Change Password -->
 {% if user.has_usable_password %}
