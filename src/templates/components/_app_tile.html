@@ -1,0 +1,19 @@
+{% comment %}
+  Internal Component: App Tile (for portal.html)
+  Props:
+    - name: App name
+    - icon: Icon name (Lucide)
+    - color: Tailwind text color class
+    - url: Link destination (optional)
+{% endcomment %}
+<a href="{{ url|default:'#' }}" 
+   class="app-tile group flex flex-col items-center gap-3 transition-all hover:-translate-y-1"
+   data-app-name="{{ name }}">
+    <div class="w-16 h-16 sm:w-20 sm:h-20 bg-white rounded-2xl shadow-sm border border-gray-100 flex items-center justify-center transition-all group-hover:shadow-md group-hover:border-indigo-100 overflow-hidden relative">
+        <div class="absolute inset-0 bg-current opacity-5 group-hover:opacity-10 transition-opacity {{ color }}"></div>
+        <i data-lucide="{{ icon }}" class="w-8 h-8 sm:w-10 sm:h-10 {{ color }} relative z-10"></i>
+    </div>
+    <span class="text-sm font-semibold text-gray-600 group-hover:text-indigo-600 transition-colors text-center truncate w-full px-1">
+        {{ name }}
+    </span>
+</a>

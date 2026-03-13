@@ -39,7 +39,7 @@
     <link href="{% static 'css/mz-theme.css' %}?v=1.3" rel="stylesheet">
     <link href="{% static 'css/mindzen-ui.css' %}?v=1.3" rel="stylesheet">
     <!-- Component-Driven Design System -->
-    <link href="{% static 'css/design_system.css' %}?v=1.0" rel="stylesheet">
+    <link href="{% static 'css/design_system.css' %}?v=1.1" rel="stylesheet">
     <!-- <link href="{% static 'css/admin_sidebar_fix.css' %}" rel="stylesheet"> -->
     <style>
         /* CRITICAL: FIX PAGE FREEZE BY OVERRIDING TAILWIND */
@@ -65,12 +65,12 @@
         }
 
         #nav-sidebar-wrapper {
-            /* Keep Sidebar fixed width */
-            width: 320px !important;
+            width: 288px !important;
             flex-shrink: 0 !important;
             height: 100vh !important;
-            overflow-y: auto !important;
-            /* Scroll sidebar if needed */
+            overflow-y: hidden !important;
+            background: linear-gradient(90deg, #ffffff 0%, #BFDBFE 100%) !important;
+            border-right: none !important;
         }
 
         #main-content-wrapper {

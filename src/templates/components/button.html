@@ -1,20 +1,31 @@
-<!-- 
-  Reusable Component: Button 
-  Props: 
-    - url: The link destination (optional, defaults to #)
-    - type: The button type ('primary', 'secondary') (defaults to 'primary')
-    - label: Text to display inside the button
-    - icon: Font Awesome icon class (e.g. 'fas fa-key')
-    - is_submit: true if it's a form submit button (defaults to block)
--->
-{% if is_submit %}
-<button type="submit" class="mz-btn mz-btn--{{ type|default:'primary' }}">
-    {% if icon %}<i class="{{ icon }} mz-btn--icon"></i>{% endif %}
-    {{ label }}
-</button>
+{% comment %}
+  Reusable Component: Button
+  Props:
+    - label: Text to display (optional if icon only)
+    - url: Link for anchor tags (optional)
+    - variant: 'primary', 'secondary', 'destructive', 'ghost' (default: 'primary')
+    - size: 'sm', 'md', 'lg' (default: 'md')
+    - icon: Icon name (Lucide)
+    - icon_position: 'left', 'right' (default: 'left')
+    - is_submit: Boolean, true if type="submit"
+    - extra_class: Additional Tailwind classes
+    - id: HTML ID
+{% endcomment %}
+
+{% if variant == 'secondary' %}
+    {% with bg_class="bg-white text-gray-700 border border-gray-300 hover:bg-gray-50 shadow-sm" %}
+        {% include "components/_button_internal.html" %}
+    {% endwith %}
+{% elif variant == 'destructive' %}
+    {% with bg_class="bg-red-600 text-white hover:bg-red-700 shadow-sm" %}
+        {% include "components/_button_internal.html" %}
+    {% endwith %}
+{% elif variant == 'ghost' %}
+    {% with bg_class="bg-transparent text-gray-600 hover:bg-gray-100" %}
+        {% include "components/_button_internal.html" %}
+    {% endwith %}
 {% else %}
-<a href="{{ url|default:'#' }}" class="mz-btn mz-btn--{{ type|default:'primary' }}">
-    {% if icon %}<i class="{{ icon }} mz-btn--icon"></i>{% endif %}
-    {{ label }}
-</a>
+    {% with bg_class="bg-indigo-600 text-white hover:bg-indigo-700 shadow-sm shadow-indigo-200" %}
+        {% include "components/_button_internal.html" %}
+    {% endwith %}
 {% endif %}

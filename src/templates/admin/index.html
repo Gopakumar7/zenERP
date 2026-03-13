@@ -45,27 +45,6 @@
         width: 100%;
     }
 
-    .actionlist {
-        list-style: none;
-        padding: 0;
-        margin: 0;
-    }
-
-    .actionlist li {
-        padding: 8px 0;
-        border-bottom: 1px solid #f5f5f5;
-        font-size: 13px;
-        line-height: 1.4;
-    }
-
-    .actionlist li:last-child {
-        border-bottom: none;
-    }
-
-    .mini.quiet {
-        color: #888;
-        font-size: 11px;
-    }
 </style>
 <script>
     document.addEventListener("DOMContentLoaded", function () {
@@ -166,33 +145,60 @@
         <div class="mz-card" style="grid-area: actions;">
             <div class="mz-card__body">
                 <h2>{% trans 'Recent Actions' %}</h2>
-                {% comment %}
                 {% load log %}
                 {% get_admin_log 10 as admin_log for_user user %}
                 {% if admin_log %}
-                <ul class="actionlist">
+                <ul class="flex flex-col gap-1 p-0 m-0 list-none">
                     {% for entry in admin_log %}
-                    <li
-                        class="{% if entry.is_addition %}addlink{% endif %}{% if entry.is_change %}changelink{% endif %}{% if entry.is_deletion %}deletelink{% endif %}">
-                        {% if entry.is_deletion or not entry.get_admin_url %}
-                        <strong>{{ entry.object_repr }}</strong>
-                        {% else %}
-                        <a href="{{ entry.get_admin_url }}" style="font-weight: 500;">{{ entry.object_repr }}</a>
-                        {% endif %}
-                        <br>
-                        {% if entry.content_type %}
-                        <span class="mini quiet">{% filter capfirst %}{{ entry.content_type.name }}{% endfilter
-                            %}</span>
-                        {% else %}
-                        <span class="mini quiet">{% trans 'Unknown content' %}</span>
-                        {% endif %}
+                    <li class="flex items-start gap-3 p-3 rounded-xl hover:bg-gray-50 transition-all border-b border-gray-50 last:border-0 group">
+                        <div class="flex-shrink-0 mt-0.5">
+                            <div class="w-8 h-8 rounded-lg flex items-center justify-center {% if entry.is_addition %}bg-emerald-50 text-emerald-600{% elif entry.is_change %}bg-amber-50 text-amber-600{% else %}bg-rose-50 text-rose-600{% endif %}">
+                                {% if entry.is_addition %}
+                                    {% include "components/icon.html" with name="plus" size=14 %}
+                                {% elif entry.is_change %}
+                                    {% include "components/icon.html" with name="edit-2" size=14 %}
+                                {% elif entry.is_deletion %}
+                                    {% include "components/icon.html" with name="trash-2" size=14 %}
+                                {% else %}
+                                    {% include "components/icon.html" with name="activity" size=14 %}
+                                {% endif %}
+                            </div>
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <div class="flex items-center justify-between mb-0.5">
+                                {% if entry.is_deletion or not entry.get_admin_url %}
+                                <span class="text-sm font-bold text-gray-900 truncate">{{ entry.object_repr }}</span>
+                                {% else %}
+                                <a href="{{ entry.get_admin_url }}" class="text-sm font-bold text-gray-900 truncate hover:text-indigo-600 transition-colors">
+                                    {{ entry.object_repr }}
+                                </a>
+                                {% endif %}
+                            </div>
+                            <div class="flex items-center gap-2">
+                                {% if entry.content_type %}
+                                <span class="text-[10px] font-bold uppercase tracking-wider text-gray-400">
+                                    {{ entry.content_type.name|capfirst }}
+                                </span>
+                                {% else %}
+                                <span class="text-[10px] font-bold uppercase tracking-wider text-gray-400">
+                                    {% trans 'Activity' %}
+                                </span>
+                                {% endif %}
+                                <span class="w-1 h-1 rounded-full bg-gray-200"></span>
+                                <span class="text-[10px] text-gray-400 font-medium">{% if entry.is_addition %}Added{% elif entry.is_change %}Modified{% else %}Deleted{% endif %}</span>
+                            </div>
+                        </div>
                     </li>
                     {% endfor %}
                 </ul>
                 {% else %}
-                <p>{% trans 'None available' %}</p>
+                <div class="flex flex-col items-center justify-center py-12 text-center">
+                    <div class="w-12 h-12 rounded-full bg-gray-50 flex items-center justify-center text-gray-300 mb-3">
+                        {% include "components/icon.html" with name="history" size=24 %}
+                    </div>
+                    <p class="text-sm text-gray-400 font-medium">{% trans 'No recent activity found.' %}</p>
+                </div>
                 {% endif %}
-                {% endcomment %}
             </div>
         </div>
 

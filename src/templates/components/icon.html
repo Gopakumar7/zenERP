@@ -1,0 +1,10 @@
+{% comment %}
+  Reusable Component: Icon (Lucide based)
+  Props:
+    - name: The name of the icon (e.g. 'activity', 'user', 'settings')
+    - size: The size of the icon in pixels (optional, default: 20)
+    - class: Additional Tailwind classes (optional)
+{% endcomment %}
+<i data-lucide="{{ name }}" 
+   style="width: {{ size|default:20 }}px; height: {{ size|default:20 }}px;" 
+   class="inline-block {{ class }}"></i>

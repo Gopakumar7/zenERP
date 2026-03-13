@@ -1,3 +1,4 @@
+from django import forms
 from django.contrib import admin
 from django.db import models
 from django.forms import DateTimeInput
@@ -7,15 +8,16 @@ from .models import Vendor, PurchaseOrder, PurchaseOrderLine, GoodsReceipt
 class VendorAdmin(admin.ModelAdmin):
     list_display = ('name', 'vendor_code', 'phone', 'email', 'tax_number')
     search_fields = ('name', 'vendor_code')
+    readonly_fields = ('vendor_code',)
 
 class PurchaseOrderLineInline(admin.TabularInline):
     model = PurchaseOrderLine
     template = 'admin/edit_inline/erp_tabular.html'
     extra = 0
     min_num = 1
-    fields = ('product', 'quantity', 'uom', 'price_unit', 'subtotal')
-    readonly_fields = ('subtotal',)
-    autocomplete_fields = ('product',)
+    fields = ('product', 'quantity', 'uom', 'price_unit', 'taxes', 'subtotal', 'price_tax', 'price_total')
+    readonly_fields = ('subtotal', 'price_tax', 'price_total')
+    autocomplete_fields = ('product', 'taxes')
 
     def has_add_permission(self, request, obj):
         if obj and obj.state != 'draft': return False
@@ -45,9 +47,13 @@ create_grn.short_description = "Confirm Order & Create GRN"
 class PurchaseOrderAdmin(admin.ModelAdmin):
     list_display = ('name', 'vendor', 'date_order', 'amount_total', 'state')
     inlines = [PurchaseOrderLineInline]
-    inlines = [PurchaseOrderLineInline]
     actions = [create_grn, 'action_run_automation']
     readonly_fields = ('name', 'state', 'sent_date', 'sent_by')
+    autocomplete_fields = ['vendor']
+    
+    class Media:
+        css = {'all': ('purchase/css/purchase_admin_v2.css',)}
+        js = ('purchase/js/purchase_order_admin_v2.js',)
 
     def action_run_automation(self, request, queryset):
         from .services import run_reordering_check
@@ -65,6 +71,19 @@ class PurchaseOrderAdmin(admin.ModelAdmin):
     class Media:
         css = {'all': ('purchase/css/purchase_admin_v2.css',)}
         js = ('purchase/js/purchase_order_admin_v2.js',)
+
+    def render_change_form(self, request, context, add=False, change=False, form_url='', obj=None):
+        from accounts.models import Tax
+        from core.models import CompanyConfiguration
+        import json
+        from django.db.models import Q
+        taxes = Tax.objects.filter(Q(type_tax_use='purchase') | Q(type_tax_use='sale')).values('id', 'amount', 'amount_type', 'price_include')
+        tax_dict = {str(t['id']): {'amount': float(t['amount']), 'type': t['amount_type'], 'price_include': t['price_include']} for t in taxes}
+        config = CompanyConfiguration.get_solo()
+        context['erp_default_tax_id'] = config.default_purchase_tax_id
+        context['erp_tax_data'] = json.dumps(tax_dict)
+        context['erp_currency_symbol'] = config.currency_symbol
+        return super().render_change_form(request, context, add, change, form_url, obj)
 
     def get_urls(self):
         from django.urls import path
@@ -236,6 +255,7 @@ class VendorBillAdmin(admin.ModelAdmin):
     list_filter = ('state', 'date_bill')
     # inlines = [VendorBillLineInline] # User requested removal
     actions = ['action_post_bill', 'action_register_payment']
+    raw_id_fields = ['vendor', 'purchase_order']
     
     class Media:
         js = (
@@ -269,9 +289,9 @@ class PurchaseRequestLineInline(admin.TabularInline):
     template = 'admin/edit_inline/erp_tabular.html'
     extra = 0
     min_num = 1
-    fields = ('product', 'quantity', 'uom', 'price_unit', 'price_total')
-    readonly_fields = ('price_total',)
-    autocomplete_fields = ('product',)
+    fields = ('product', 'quantity', 'uom', 'price_unit', 'taxes', 'price_subtotal', 'price_tax', 'price_total')
+    readonly_fields = ('price_subtotal', 'price_tax', 'price_total')
+    autocomplete_fields = ('product', 'taxes')
 
     def get_extra(self, request, obj=None, **kwargs):
         # Controlled by FormSet
@@ -289,48 +309,76 @@ class PurchaseRequestLineInline(admin.TabularInline):
             invoice_id = request.GET.get('source_invoice')
             
             class PreFilledFormSet(FormSet):
-                 def __init__(self, *args, **kwargs):
-                     # Only allow pre-filling if form is UNBOUND (GET request)
-                     # If bound (POST), we want initial to be empty so has_changed() returns True.
-                     if not kwargs.get('data') and (not kwargs.get('instance') or not kwargs['instance'].pk):
-                         # Calculate Initial
-                         try:
-                             invoice = Invoice.objects.get(pk=invoice_id)
-                             initial_list = []
-                             for line in invoice.lines.all():
+                def __init__(self, *args, **kwargs):
+                    # Only allow pre-filling if form is UNBOUND (GET request)
+                    # If bound (POST), we want initial to be empty so has_changed() returns True.
+                    if not kwargs.get('data') and (not kwargs.get('instance') or not kwargs['instance'].pk):
+                        print(f"\n>>> LOGIC EXECUTED: PurchaseRequest Pre-filling Triggered (Source Invoice: {invoice_id})")
+                        # Calculate Initial
+                        try:
+                            invoice = Invoice.objects.get(pk=invoice_id)
+                            initial_list = []
+                            for line in invoice.lines.all():
                                 # if line.product.type != 'product': continue
                                 stock_qty = StockQuant.objects.filter(product=line.product, location__usage='internal').aggregate(Sum('quantity'))['quantity__sum'] or Decimal('0.0')
                                 needed = line.quantity - stock_qty
                                 if needed > 0:
+                                    # Prioritize Price & Tax Fetching
+                                    price = line.product.standard_price
+                                    from .models import get_default_purchase_tax
+                                    tax = get_default_purchase_tax()
+                                    
+                                    from .models import PurchaseOrderLine
+                                    last_line = PurchaseOrderLine.objects.filter(product=line.product).order_by('-id').first()
+                                    if last_line:
+                                        price = last_line.price_unit
+                                        tax = last_line.taxes_id
+                                        print(f"DEBUG ADMIN: Found Latest Purchase Price for {line.product.name}: {price}, Tax: {tax}")
+                                    else:
+                                        print(f"DEBUG ADMIN: No Previous Purchase for {line.product.name}, using Standard Price: {price}, Default Tax: {tax}")
+
                                     initial_list.append({
                                         'product': line.product,
                                         'quantity': needed,
                                         'uom': line.product.uom,
-                                        'price_unit': line.product.standard_price,
-                                        'price_total': needed * line.product.standard_price
+                                        'price_unit': price,
+                                        'taxes': tax,
+                                        'price_total': needed * price # Simplified, save() will recalculate
                                     })
-                             kwargs['initial'] = initial_list
-                             # CRITICAL: Set extra to len(initial) + 1
-                             # +1 is for the 'template' row required by erp_tabular.html logic
-                             self.extra = len(initial_list) + 1
-                         except Exception as e:
-                             print(f"Error pre-filling: {e}")
-                     super().__init__(*args, **kwargs)
+                            kwargs['initial'] = initial_list
+                            # CRITICAL: Set extra to 1
+                            # One extra form is needed for the 'template' row in erp_tabular.html
+                            self.extra = 1
+                        except Exception as e:
+                            print(f"Error pre-filling: {e}")
+                    super().__init__(*args, **kwargs)
 
             return PreFilledFormSet
         
         return FormSet
 
+class PurchaseRequestForm(forms.ModelForm):
+    date_request = forms.DateTimeField(
+        widget=forms.DateTimeInput(
+            attrs={'type': 'datetime-local'},
+            format='%Y-%m-%dT%H:%M'
+        ),
+        input_formats=['%Y-%m-%dT%H:%M', '%Y-%m-%d %H:%M:%S', '%Y-%m-%dT%H:%M:%S']
+    )
+
+    class Meta:
+        model = PurchaseRequest
+        fields = '__all__'
+
+
 @admin.register(PurchaseRequest)
 class PurchaseRequestAdmin(admin.ModelAdmin):
-    formfield_overrides = {
-        models.DateTimeField: {'widget': DateTimeInput(attrs={'type': 'datetime-local'}, format='%Y-%m-%dT%H:%M')},
-    }
+    form = PurchaseRequestForm
     list_display = ('name_display', 'vendor', 'date_request', 'amount_total', 'state')
     fields = ('name_display', 'vendor', 'vendor_reference', 'date_request', 'state', 'amount_total')
     inlines = [PurchaseRequestLineInline]
     readonly_fields = ('name_display', 'state', 'amount_total')
-    autocomplete_fields = ('vendor',)
+    autocomplete_fields = ['vendor']
     actions = ['action_post_request', 'action_pay_request']
 
     class Media:
@@ -341,6 +389,19 @@ class PurchaseRequestAdmin(admin.ModelAdmin):
             'admin/js/autocomplete.js',
             'purchase/js/purchase_order_admin_v2.js'
         )
+
+    def render_change_form(self, request, context, add=False, change=False, form_url='', obj=None):
+        from accounts.models import Tax
+        from core.models import CompanyConfiguration
+        import json
+        from django.db.models import Q
+        taxes = Tax.objects.filter(Q(type_tax_use='purchase') | Q(type_tax_use='sale')).values('id', 'amount', 'amount_type', 'price_include')
+        tax_dict = {str(t['id']): {'amount': float(t['amount']), 'type': t['amount_type'], 'price_include': t['price_include']} for t in taxes}
+        config = CompanyConfiguration.get_solo()
+        context['erp_default_tax_id'] = config.default_purchase_tax_id
+        context['erp_tax_data'] = json.dumps(tax_dict)
+        context['erp_currency_symbol'] = config.currency_symbol
+        return super().render_change_form(request, context, add, change, form_url, obj)
 
     def name_display(self, obj):
         if obj and obj.pk:

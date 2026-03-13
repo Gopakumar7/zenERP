@@ -40,11 +40,17 @@ def get_product_details(request, product_id):
         except (Uom.DoesNotExist, ValueError, TypeError):
             pass # Keep default price if error
 
+    # Fetch Stock Available (Reuse logic from get_stock_check)
+    from inventory.models import StockQuant
+    quants = StockQuant.objects.filter(product=product, location__usage='internal')
+    stock_available = quants.aggregate(Sum('quantity'))['quantity__sum'] or 0.0
+
     data = {
         'price': round(float(price), 2),
         'uom_id': product.uom.id if product.uom else None, # Default UoM for auto-select
         'uom_name': product.uom.name if product.uom else '',
-        'valid_uoms': [{'id': u.id, 'name': u.name} for u in product.uom.get_related_uoms()] if product.uom else []
+        'valid_uoms': [{'id': u.id, 'name': u.name} for u in product.uom.get_related_uoms()] if product.uom else [],
+        'stock_available': float(stock_available)
     }
     return JsonResponse(data)
 

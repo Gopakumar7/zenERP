@@ -3,6 +3,7 @@ console.log("%c SALES ADMIN JS v8.4 - SYNC & ALIGNMENT ACTIVE ", "background: #1
 
 (function ($) {
     const jq = (window.django && window.django.jQuery) || window.jQuery || $;
+    console.log('MindZen Admin JS v9.1 Loaded: Standardizing Href Sync Architecture');
     if (!jq) return;
 
     const currencySymbol = (window.MINDZEN_CONFIG && window.MINDZEN_CONFIG.currencySymbol) || '$';
@@ -15,6 +16,50 @@ console.log("%c SALES ADMIN JS v8.4 - SYNC & ALIGNMENT ACTIVE ", "background: #1
 
     jq(document).ready(function () {
         console.log("v8.5: Initializing Sync Guard (Loop-Safe)...");
+
+        // --- Proxy Field Generation (From Invoice logic) ---
+        const customerInput = document.getElementById('id_customer');
+        const nameInput = document.getElementById('id_customer_name');
+
+        if (customerInput && !document.getElementById('id_customer_proxy')) {
+            const proxyInput = document.createElement('input');
+            proxyInput.type = 'text';
+            proxyInput.id = 'id_customer_proxy';
+            proxyInput.className = 'vTextField';
+            proxyInput.readOnly = true;
+            proxyInput.style.cursor = 'pointer';
+            proxyInput.placeholder = 'Select Customer...';
+
+            customerInput.parentNode.insertBefore(proxyInput, customerInput);
+            customerInput.style.display = 'none';
+
+            function syncName() {
+                setTimeout(() => {
+                    const wrapper = customerInput.parentNode;
+                    const link = wrapper.querySelector('strong a') || wrapper.querySelector('strong');
+
+                    let nameText = '';
+                    if (link) nameText = link.innerText || link.textContent;
+
+                    if (nameText) {
+                        proxyInput.value = nameText.trim();
+                        if (nameInput) nameInput.value = nameText.trim();
+                        if (wrapper.querySelector('strong')) wrapper.querySelector('strong').style.display = 'none';
+                    } else if (!customerInput.value) {
+                        proxyInput.value = '';
+                        if (nameInput) nameInput.value = '';
+                    }
+                }, 300);
+            }
+
+            customerInput.addEventListener('change', syncName);
+            proxyInput.addEventListener('click', function () {
+                const magnifier = customerInput.parentNode.querySelector('.related-lookup');
+                if (magnifier) magnifier.click();
+            });
+            syncName();
+        }
+        // --------------------------------------------------
 
         debouncedScan();
 
@@ -102,23 +147,14 @@ console.log("%c SALES ADMIN JS v8.4 - SYNC & ALIGNMENT ACTIVE ", "background: #1
                     else if ($link.hasClass('change-related')) $link.html('<i class="fas fa-pencil-alt" style="color: #ffc107; font-size: 0.9em; opacity: 0.8;"></i>');
                     else if ($link.hasClass('delete-related')) $link.html('<i class="fas fa-trash" style="color: #dc3545; font-size: 0.9em; opacity: 0.8;"></i>');
                     else if ($link.hasClass('view-related')) $link.html('<i class="fas fa-eye" style="color: #17a2b8; font-size: 0.9em; opacity: 0.8;"></i>');
-
-                    $link.off('click').on('click', function (e) {
-                        e.preventDefault();
-                        if (window.showRelatedObjectPopup) {
-                            window.showRelatedObjectPopup(this);
-                        } else {
-                            window.open(this.href, '_blank', 'width=800,height=600,resizable=yes,scrollbars=yes');
-                        }
-                    });
                 });
 
                 // B. Inject Custom Tools (Product Only) - Reinject if missing
                 if ($cell.hasClass('field-product') && targetWrapper.find('.v83-icon-bar').length === 0) {
                     targetWrapper.append(`
                         <div class="v83-icon-bar">
-                            <span class="v83-icon-btn stock-icon" title="Check Stock"><i class="fas fa-boxes" style="font-size: 0.9em; opacity: 0.8;"></i></span>
-                            <span class="v83-icon-btn history-icon" title="Price History"><i class="fas fa-clock-rotate-left" style="font-size: 0.9em; opacity: 0.8;"></i></span>
+                            <span class="v83-icon-btn stock-icon" title="Check Stock"><i class="fas fa-boxes" style="font-size: 0.9em; opacity: 1;"></i></span>
+                            <span class="v83-icon-btn history-icon" title="Price History"><i class="fas fa-history" style="font-size: 0.9em; opacity: 1;"></i></span>
                         </div>
                     `);
                     updateIcons($row);
@@ -205,6 +241,62 @@ console.log("%c SALES ADMIN JS v8.4 - SYNC & ALIGNMENT ACTIVE ", "background: #1
         // Small delay to allow display:flex to apply before adding class for transition
         setTimeout(() => $modal.addClass('active'), 10);
     }
+
+    // --- NATIVE DJANGO POPUP POLYFILL (Perfect Href Rewriting) ---
+    // Django's native RelatedObjectLookups.js fails to update hrefs when Select2
+    // or custom HTML changes the DOM structure (siblings() fails). This explicitly updates the URLs 
+    // so Django's native popup engine functions perfectly.
+    function syncRelatedLinks($wrapper) {
+        const $select = $wrapper.find('select, input[type="hidden"]').first();
+        let val = $select.val();
+        if (val === '---------') val = '';
+
+        const $actionLinks = $wrapper.find('.change-related, .view-related, .delete-related');
+
+        if (val) {
+            $actionLinks.removeClass('related-widget-wrapper-link-disabled disabled')
+                .css({ 'opacity': '1', 'pointer-events': 'auto' })
+                .removeAttr('aria-disabled');
+
+            $actionLinks.each(function () {
+                const $link = jq(this);
+                const tpl = $link.attr('data-href-template');
+                if (tpl) {
+                    $link.attr('href', tpl.replace(/__(fk|prefix)__/, val));
+                } else {
+                    let h = $link.attr('href') || '';
+                    if (h && h !== '#') {
+                        h = h.replace(/__(fk|prefix)__/, val);
+                        h = h.replace(/\/\d+\/(change|delete|history)\//, '/' + val + '/$1/');
+                        $link.attr('href', h);
+                    }
+                }
+            });
+        } else {
+            $actionLinks.addClass('related-widget-wrapper-link-disabled disabled')
+                .css({ 'opacity': '0.3', 'pointer-events': 'none' })
+                .attr('aria-disabled', 'true')
+                .removeAttr('href');
+        }
+    }
+
+    jq(document).on('change', '.related-widget-wrapper select, .related-widget-wrapper input[type="hidden"]', function () {
+        syncRelatedLinks(jq(this).closest('.related-widget-wrapper, td'));
+    });
+
+    jq(document).ready(function () {
+        setTimeout(function () {
+            jq('.related-widget-wrapper select').each(function () {
+                syncRelatedLinks(jq(this).closest('.related-widget-wrapper, td'));
+            });
+        }, 100);
+
+        jq(document).on('formset:added', function (e) {
+            jq(e.target).find('.related-widget-wrapper select').each(function () {
+                syncRelatedLinks(jq(this).closest('.related-widget-wrapper, td'));
+            });
+        });
+    });
 
     // --- Implementation ---
     function handleProductChange($row, pid) {
@@ -368,6 +460,29 @@ console.log("%c SALES ADMIN JS v8.4 - SYNC & ALIGNMENT ACTIVE ", "background: #1
         }
     }
 
+    function handleProductChange($row, pid) {
+        if (!pid) { updateIcons($row); return; }
+        fetch(`/sales/product_details/${pid}/`).then(r => r.json()).then(data => {
+            const uom = $row.find('select[name*="uom"]');
+            if (uom.length) {
+                uom.empty().append(new Option('---------', ''));
+                if (data.valid_uoms) data.valid_uoms.forEach(u => uom.append(new Option(u.name, u.id)));
+                if (data.uom_id) uom.val(data.uom_id);
+                uom.trigger('change'); // FORCE WAKEUP FOR ICONS
+            }
+            $row.find('input[name*="price_unit"]').val(data.price);
+
+            // Wake up tax icons if they already have a default value
+            $row.find('select[name*="taxes"]').trigger('change');
+
+            calculateRowTotal($row);
+            updateIcons($row);
+        }).catch(e => {
+            console.error("Error fetching product details:", e);
+            updateIcons($row);
+        });
+    }
+
     function fetchPrice($row) {
         const p = $row.find('select[name*="product"]').val(), u = $row.find('select[name*="uom"]').val();
         if (p && u) fetch(`/sales/product_details/${p}/?uom_id=${u}`).then(r => r.json()).then(d => {
@@ -390,20 +505,24 @@ console.log("%c SALES ADMIN JS v8.4 - SYNC & ALIGNMENT ACTIVE ", "background: #1
         }
 
         const s = $row.find('.stock-icon'), h = $row.find('.history-icon');
-        const $change = $row.find('.change-related');
-        const $view = $row.find('.view-related');
+        // CRITICAL: Scope Edit and View icons STRICTLY to the product field to avoid breaking UOM / Tax icons!
+        const $change = $row.find('.field-product .change-related');
+        const $view = $row.find('.field-product .view-related');
 
         if (!pid) {
             s.css('color', '#ccc').off('click'); h.css('color', '#ccc').off('click');
-            $change.css({ 'pointer-events': 'none' }).removeAttr('href').find('i').css({ 'color': '#b0b0b0', 'opacity': '0.5' });
-            $view.css({ 'pointer-events': 'none' }).removeAttr('href').find('i').css({ 'color': '#b0b0b0', 'opacity': '0.5' });
+            $change.css({ 'pointer-events': 'none', 'opacity': '0.3' }).removeAttr('href').find('i').css({ 'color': '#b0b0b0' });
+            $view.css({ 'pointer-events': 'none', 'opacity': '0.3' }).removeAttr('href').find('i').css({ 'color': '#b0b0b0' });
             return;
         } else {
             const changeUrl = `/admin/inventory/product/${pid}/change/?_popup=1`;
             const viewUrl = `/admin/inventory/product/${pid}/change/?_popup=1`;
 
-            $change.attr('href', changeUrl).css({ 'pointer-events': 'auto' }).find('i').css({ 'color': '#ffc107', 'opacity': '1' });
-            $view.attr('href', viewUrl).css({ 'pointer-events': 'auto' }).find('i').css({ 'color': '#17a2b8', 'opacity': '1' });
+            // Completely restore opacity and functionality
+            $change.attr('href', changeUrl).css({ 'pointer-events': 'auto', 'opacity': '1' })
+                .removeClass('related-widget-wrapper-link-disabled').find('i').css({ 'color': '#ffc107', 'opacity': '1' });
+            $view.attr('href', viewUrl).css({ 'pointer-events': 'auto', 'opacity': '1' })
+                .removeClass('related-widget-wrapper-link-disabled').find('i').css({ 'color': '#17a2b8', 'opacity': '1' });
         }
 
         fetch(`/sales/api/stock_check/${pid}/`).then(r => r.json()).then(data => {

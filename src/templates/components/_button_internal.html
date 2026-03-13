@@ -1,0 +1,13 @@
+{% if size == 'sm' %}
+    {% with size_class="px-3 py-1.5 text-xs" icon_size=14 %}
+        {% include "components/_button_render.html" %}
+    {% endwith %}
+{% elif size == 'lg' %}
+    {% with size_class="px-6 py-3 text-base" icon_size=20 %}
+        {% include "components/_button_render.html" %}
+    {% endwith %}
+{% else %}
+    {% with size_class="px-4 py-2 text-sm" icon_size=18 %}
+        {% include "components/_button_render.html" %}
+    {% endwith %}
+{% endif %}

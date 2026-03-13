@@ -4,6 +4,13 @@
 {% block extrahead %}
 {{ block.super }}
 <script>
+    window.ERP_TAX_DATA = {{ erp_tax_data|safe|default:"{}" }};
+    window.MINDZEN_CONFIG = {
+        currencySymbol: "{{ erp_currency_symbol|default:'$' }}"
+    };
+    window.ERP_DEFAULT_TAX_ID = "{{ erp_default_tax_id|default:'' }}";
+</script>
+<script>
     document.addEventListener('DOMContentLoaded', function () {
         const submitRow = document.querySelector('.submit-row');
         if (submitRow) {

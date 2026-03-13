@@ -1,0 +1,50 @@
+{% comment %}
+  Reusable Component: Modal
+  Props:
+    - id: Unique modal ID
+    - title: Modal title
+    - size: 'sm', 'md', 'lg', 'xl' (default: 'md')
+  Blocks:
+    - body: Modal body content
+    - footer: Modal footer buttons
+{% endcomment %}
+<div id="{{ id }}" class="fixed inset-0 z-50 hidden overflow-y-auto" aria-labelledby="modal-title" role="dialog" aria-modal="true">
+    <!-- Overlay -->
+    <div class="fixed inset-0 bg-gray-900 bg-opacity-50 backdrop-blur-sm transition-opacity" onclick="closeModal('{{ id }}')"></div>
+
+    <div class="flex min-h-screen items-center justify-center p-4 text-center sm:p-0">
+        <div class="relative transform overflow-hidden rounded-2xl bg-white text-left shadow-2xl transition-all sm:my-8 sm:w-full 
+            {% if size == 'sm' %}sm:max-w-sm{% elif size == 'lg' %}sm:max-w-lg{% elif size == 'xl' %}sm:max-w-xl{% else %}sm:max-w-md{% endif %}">
+            
+            <!-- Header -->
+            <div class="bg-white px-6 py-4 border-b border-gray-100 flex items-center justify-between">
+                <h3 class="text-lg font-bold text-gray-900" id="modal-title">{{ title }}</h3>
+                <button type="button" class="text-gray-400 hover:text-gray-500 transition-colors" onclick="closeModal('{{ id }}')">
+                    <i data-lucide="x" class="w-6 h-6"></i>
+                </button>
+            </div>
+
+            <!-- Body -->
+            <div class="bg-white px-6 py-6">
+                {% block body %}{% endblock %}
+            </div>
+
+            <!-- Footer -->
+            <div class="bg-gray-50 px-6 py-4 flex flex-row-reverse gap-3 border-t border-gray-100">
+                {% block footer %}{% endblock %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function openModal(id) {
+        document.getElementById(id).classList.remove('hidden');
+        document.body.classList.add('overflow-hidden');
+        lucide.createIcons();
+    }
+    function closeModal(id) {
+        document.getElementById(id).classList.add('hidden');
+        document.body.classList.remove('overflow-hidden');
+    }
+</script>

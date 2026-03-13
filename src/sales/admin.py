@@ -81,6 +81,22 @@ class CustomerAdmin(admin.ModelAdmin):
     list_filter = ('customer_type',)
     readonly_fields = ('customer_code',)
     
+    def get_search_results(self, request, queryset, search_term):
+        from django.db.models import Q
+        use_distinct = False
+        if search_term:
+            import re
+            terms = re.split(r'[\s,]+', search_term)
+            for term in terms:
+                if not term: continue
+                query = Q(name__icontains=term) | \
+                        Q(customer_code__icontains=term) | \
+                        Q(phone__icontains=term) | \
+                        Q(email__icontains=term) | \
+                        Q(tax_number__icontains=term)
+                queryset = queryset.filter(query)
+        return queryset, use_distinct
+        
     fieldsets = (
         (None, {
             'fields': ('customer_code', 'name', 'phone', 'email', 'tax_number', 'customer_type', 'credit_limit', 'credit_days')
@@ -101,12 +117,55 @@ class CustomerAdmin(admin.ModelAdmin):
     class Media:
         js = ('sales/js/customer_admin.js',)
 
+from django import forms
+
+class SaleOrderForm(forms.ModelForm):
+    date_order = forms.DateTimeField(
+        widget=forms.DateTimeInput(
+            attrs={'type': 'datetime-local'},
+            format='%Y-%m-%dT%H:%M'
+        ),
+        input_formats=['%Y-%m-%dT%H:%M', '%Y-%m-%d %H:%M:%S', '%Y-%m-%d'],
+        required=True,
+    )
+    validity_date = forms.DateField(
+        widget=forms.DateInput(
+            attrs={'type': 'date'},
+            format='%Y-%m-%d'
+        ),
+        input_formats=['%Y-%m-%d', '%m/%d/%Y'],
+        required=False,
+    )
+    class Meta:
+        model = SaleOrder
+        fields = '__all__'
+
 @admin.register(SaleOrder)
 class SaleOrderAdmin(admin.ModelAdmin):
+    form = SaleOrderForm
     list_display = ('name', 'customer', 'date_order', 'display_amount_total', 'state')
     inlines = [OrderLineInline]
     readonly_fields = ('name', 'display_amount_total', 'state', 'date_order')
-    change_form_template = 'admin/sales/saleorder/change_form.html'
+    search_fields = ('name', 'customer__name', 'customer__customer_code', 'customer__phone', 'customer__email', 'customer__tax_number')
+    
+    def get_search_results(self, request, queryset, search_term):
+        from django.db.models import Q
+        use_distinct = False
+        if search_term:
+            import re
+            terms = re.split(r'[\s,]+', search_term)
+            for term in terms:
+                if not term: continue
+                query = Q(name__icontains=term) | \
+                        Q(customer__name__icontains=term) | \
+                        Q(customer__customer_code__icontains=term) | \
+                        Q(customer__phone__icontains=term) | \
+                        Q(customer__email__icontains=term) | \
+                        Q(customer__tax_number__icontains=term)
+                queryset = queryset.filter(query)
+        return queryset, use_distinct
+
+    change_form_template = 'admin/sales/invoice/change_form.html'
     
     fieldsets = (
         ("Customer Details", {
@@ -124,21 +183,30 @@ class SaleOrderAdmin(admin.ModelAdmin):
     )
 
     class Media:
-        js = ('sales/js/sales_order_admin_v2.js',)
-        css = {'all': ('sales/css/sales_admin_v2.css',)}
+        js = (
+            'admin/js/vendor/select2/select2.full.js',
+            'admin/js/jquery.init.js',
+            'admin/js/autocomplete.js',
+            'sales/js/sales_order_admin_v10.js'
+        )
+        css = {
+            'all': ('admin/css/autocomplete.css', 'sales/css/sales_admin_v2.css')
+        }
 
-    autocomplete_fields = ['customer']
+    raw_id_fields = ['customer']
 
     def display_amount_total(self, obj):
         return format_currency(obj.amount_total)
     display_amount_total.short_description = 'Total'
 
     def render_change_form(self, request, context, add=False, change=False, form_url='', obj=None):
+        print("\n[MindZen] RENDERING SALE ORDER ADMIN - TEMPLATE: admin/sales/saleorder/change_form.html")
         taxes = Tax.objects.filter(type_tax_use='sale').values('id', 'amount', 'amount_type', 'price_include')
         tax_dict = {str(t['id']): {'amount': float(t['amount']), 'type': t['amount_type'], 'price_include': t['price_include']} for t in taxes}
         config = CompanyConfiguration.get_solo()
         context['erp_default_tax_id'] = config.default_sale_tax_id
         context['erp_tax_data'] = json.dumps(tax_dict)
+        context['erp_currency_symbol'] = config.currency_symbol
         return super().render_change_form(request, context, add, change, form_url, obj)
 
     def get_readonly_fields(self, request, obj=None):
@@ -189,92 +257,11 @@ class InvoiceAdmin(admin.ModelAdmin):
     list_display = ('name', 'customer', 'date_invoice', 'display_amount_total', 'state')
     inlines = [InvoiceLineInline]
     readonly_fields = ('name', 'state', 'amount_total', 'date_invoice')
-    actions = ['create_purchase_request']
-
-    class Media:
-        js = ('sales/js/sales_order_admin_v2.js',)
-        css = {'all': ('sales/css/sales_admin_v2.css',)}
-
-    def render_change_form(self, request, context, add=False, change=False, form_url='', obj=None):
-        taxes = Tax.objects.filter(type_tax_use='sale').values('id', 'amount', 'amount_type', 'price_include')
-        tax_dict = {str(t['id']): {'amount': float(t['amount']), 'type': t['amount_type'], 'price_include': t['price_include']} for t in taxes}
-        config = CompanyConfiguration.get_solo()
-        context['erp_default_tax_id'] = config.default_sale_tax_id
-        context['erp_tax_data'] = json.dumps(tax_dict)
-        context['erp_currency_symbol'] = config.currency_symbol
-        return super().render_change_form(request, context, add=add, change=change, form_url=form_url, obj=obj)
-
-    def create_purchase_request(self, request, queryset):
-        from purchase.models import PurchaseRequest, PurchaseRequestLine, Vendor
-        from inventory.models import StockQuant, ReorderingRule
-        from django.db.models import Sum
-        from decimal import Decimal
-        
-        created_count = 0
-        
-        for invoice in queryset:
-            # Group needs by Vendor
-            # Vendor -> [ (Product, Qty) ]
-            needs_by_vendor = {}
-            
-            for line in invoice.lines.all():
-                # if line.product.type != 'product': continue # Allow consu/service
-                
-                # 1. Calculate Shortage
-                # Stock Count (Internal)
-                stock_qty = StockQuant.objects.filter(
-                    product=line.product, 
-                    location__usage='internal'
-                ).aggregate(Sum('quantity'))['quantity__sum'] or Decimal('0.0')
-                
-                qty_needed = line.quantity
-                qty_to_order = qty_needed - stock_qty
-                
-                if qty_to_order > 0:
-                     # 2. Find Vendor
-                     # Try ReorderingRule first
-                     rule = ReorderingRule.objects.filter(product=line.product, vendor__isnull=False).first()
-                     vendor = rule.vendor if rule else Vendor.objects.first()
-                     
-                     if not vendor:
-                         self.message_user(request, f"Skipping {line.product.name}: No Vendor found/defined.", level='warning')
-                         continue
-                         
-                     if vendor not in needs_by_vendor:
-                         needs_by_vendor[vendor] = []
-                     needs_by_vendor[vendor].append( (line.product, qty_to_order) )
-            
-            # 3. Create Requests
-            for vendor, items in needs_by_vendor.items():
-                 pr = PurchaseRequest.objects.create(
-                     vendor=vendor,
-                     vendor_reference=f"From Invoice {invoice.name}",
-                     date_request=timezone.now(),
-                     state='draft'
-                 )
-                 for product, qty in items:
-                      # Check if line exists (aggregate if duplicates in invoice)
-                      # Simplified: Just add line
-                      PurchaseRequestLine.objects.create(
-                          request=pr,
-                          product=product,
-                          quantity=qty,
-                          uom=product.uom,
-                          price_unit=product.standard_price, # Estimated cost
-                          price_total=qty * product.standard_price
-                      )
-                 pr.save() # Recalculate total
-                 created_count += 1
-                 
-        if created_count > 0:
-            self.message_user(request, f"Created {created_count} Purchase Requests.")
-        else:
-             self.message_user(request, "No Purchase Requests created (Stock sufficient or no Vendor).", level='info')
-    create_purchase_request.short_description = "Create Purchase Request (Shortage)"
-    create_purchase_request.short_description = "Create Purchase Request (Shortage)"
-    # autocomplete_fields = ['customer'] # Disabled to use raw_id_fields for Advanced Search UI
-    autocomplete_fields = []
+    search_fields = ('name', 'customer__name', 'customer__customer_code', 'customer__phone', 'customer__email', 'customer__tax_number')
+    actions = ['create_purchase_request_list']
     raw_id_fields = ['customer']
+    change_form_template = 'admin/sales/invoice/change_form.html'
+
     fieldsets = (
         (None, {
             'fields': (
@@ -291,27 +278,52 @@ class InvoiceAdmin(admin.ModelAdmin):
             'classes': ('collapse',),
         }),
     )
-    change_form_template = 'admin/sales/invoice/invoice_change_form_v2.html'
-    
+
     class Media:
-        js = ('sales/js/sales_order_admin_v2.js', 'sales/js/invoice_updates.js')
-        css = {'all': ('sales/css/sales_admin_v2.css',)}
+        js = (
+            'admin/js/vendor/select2/select2.full.js',
+            'admin/js/jquery.init.js',
+            'admin/js/autocomplete.js',
+            'sales/js/sales_order_admin_v10.js',
+        )
+        css = {
+            'all': ('admin/css/autocomplete.css', 'sales/css/sales_admin_v2.css')
+        }
+
+    def get_search_results(self, request, queryset, search_term):
+        from django.db.models import Q
+        use_distinct = False
+        if search_term:
+            import re
+            terms = re.split(r'[\s,]+', search_term)
+            for term in terms:
+                if not term: continue
+                query = Q(name__icontains=term) | \
+                        Q(customer__name__icontains=term) | \
+                        Q(customer__customer_code__icontains=term) | \
+                        Q(customer__phone__icontains=term) | \
+                        Q(customer__email__icontains=term) | \
+                        Q(customer__tax_number__icontains=term)
+                queryset = queryset.filter(query)
+        return queryset, use_distinct
 
     def display_amount_total(self, obj):
         return format_currency(obj.amount_total)
     display_amount_total.short_description = 'Total'
 
     def render_change_form(self, request, context, add=False, change=False, form_url='', obj=None):
+        print("\n[MindZen] RENDERING INVOICE ADMIN - TEMPLATE: admin/sales/invoice/change_form.html")
         taxes = Tax.objects.filter(type_tax_use='sale').values('id', 'amount', 'amount_type', 'price_include')
         tax_dict = {str(t['id']): {'amount': float(t['amount']), 'type': t['amount_type'], 'price_include': t['price_include']} for t in taxes}
         config = CompanyConfiguration.get_solo()
         context['erp_default_tax_id'] = config.default_sale_tax_id
         context['erp_tax_data'] = json.dumps(tax_dict)
-        return super().render_change_form(request, context, add, change, form_url, obj)
+        context['erp_currency_symbol'] = config.currency_symbol
+        return super().render_change_form(request, context, add=add, change=change, form_url=form_url, obj=obj)
 
     def get_readonly_fields(self, request, obj=None):
         if obj and obj.state != 'draft':
-            return [f.name for f in self.model._meta.fields] + ['customer_name'] # Add extra fields not in model fields list if needed
+            return [f.name for f in self.model._meta.fields] + ['customer_name']
         return self.readonly_fields
 
     def get_urls(self):
@@ -328,74 +340,57 @@ class InvoiceAdmin(admin.ModelAdmin):
             elif action == 'pay':
                 obj.register_payment()
                 messages.success(request, f"Invoice {obj.name} Paid.")
-            
             elif action == 'print':
                 return render(request, 'sales/invoice_print.html', {'invoice': obj})
-            
             elif action == 'create_pr':
-                 # Reused logic from list action, but for single object
-                 from purchase.models import PurchaseRequest, PurchaseRequestLine, Vendor
-                 from inventory.models import StockQuant, ReorderingRule
-                 from django.db.models import Sum
-                 from decimal import Decimal
-                 
-                 needs_by_vendor = {}
-                 products_processed = 0
-                 
-                 for line in obj.lines.all():
-                    # if line.product.type != 'product': continue
-                    products_processed += 1
-                    
-                    stock_qty = StockQuant.objects.filter(
-                        product=line.product, 
-                        location__usage='internal'
-                    ).aggregate(Sum('quantity'))['quantity__sum'] or Decimal('0.0')
-                    
-                    qty_needed = line.quantity
-                    qty_to_order = qty_needed - stock_qty
-                    
-                    if qty_to_order > 0:
-                         rule = ReorderingRule.objects.filter(product=line.product, vendor__isnull=False).first()
-                         vendor = rule.vendor if rule else Vendor.objects.first()
-                         
-                         if not vendor:
-                             messages.warning(request, f"Skipping {line.product.name}: No Vendor found.")
-                             continue
-                             
-                         if vendor not in needs_by_vendor:
-                             needs_by_vendor[vendor] = []
-                         needs_by_vendor[vendor].append( (line.product, qty_to_order) )
-                 
-                 created_count = 0
-                 for vendor, items in needs_by_vendor.items():
-                     pr = PurchaseRequest.objects.create(
-                         vendor=vendor,
-                         vendor_reference=f"From Invoice {obj.name}",
-                         date_request=timezone.now(),
-                         state='draft'
-                     )
-                     for product, qty in items:
-                          PurchaseRequestLine.objects.create(
-                              request=pr,
-                              product=product,
-                              quantity=qty,
-                              uom=product.uom,
-                              price_unit=product.standard_price,
-                              price_total=qty * product.standard_price
-                          )
-                     pr.save()
-                     created_count += 1
-                 
-                 if created_count > 0:
-                     messages.success(request, f"Created {created_count} Purchase Request(s).")
-                 elif products_processed > 0:
-                     messages.info(request, "Stock sufficient. No Purchase Request needed.")
-                 else:
-                     messages.warning(request, "No storable products found.")
-
+                 self.create_pr_internal(request, obj)
         except ValueError as e:
             messages.error(request, str(e))
         except Exception as e:
             messages.error(request, f"An unexpected error occurred: {str(e)}")
-            
         return redirect('admin:sales_invoice_change', object_id)
+
+    def create_purchase_request_list(self, request, queryset):
+        created_count = 0
+        for invoice in queryset:
+            self.create_pr_internal(request, invoice)
+            created_count += 1
+        if created_count > 0:
+            self.message_user(request, f"Processed {created_count} Invoices for Purchase Requests.")
+    create_purchase_request_list.short_description = "Create Purchase Request (Shortage)"
+
+    def create_pr_internal(self, request, invoice):
+        from purchase.models import PurchaseRequest, PurchaseRequestLine, Vendor
+        from inventory.models import StockQuant, ReorderingRule
+        from django.db.models import Sum
+        from decimal import Decimal
+        
+        needs_by_vendor = {}
+        for line in invoice.lines.all():
+            stock_qty = StockQuant.objects.filter(product=line.product, location__usage='internal').aggregate(Sum('quantity'))['quantity__sum'] or Decimal('0.0')
+            qty_needed = line.quantity
+            qty_to_order = qty_needed - stock_qty
+            if qty_to_order > 0:
+                 rule = ReorderingRule.objects.filter(product=line.product, vendor__isnull=False).first()
+                 vendor = rule.vendor if rule else Vendor.objects.first()
+                 if not vendor:
+                     messages.warning(request, f"Skipping {line.product.name}: No Vendor found.")
+                     continue
+                 if vendor not in needs_by_vendor:
+                     needs_by_vendor[vendor] = []
+                 needs_by_vendor[vendor].append( (line.product, qty_to_order) )
+        
+        for vendor, items in needs_by_vendor.items():
+            pr = PurchaseRequest.objects.create(
+                vendor=vendor,
+                vendor_reference=f"From Invoice {invoice.name}",
+                date_request=timezone.now(),
+                state='draft'
+            )
+            for product, qty in items:
+                PurchaseRequestLine.objects.create(
+                    request=pr, product=product, quantity=qty, uom=product.uom,
+                    price_unit=product.standard_price, price_total=qty * product.standard_price
+                )
+            pr.save()
+            messages.success(request, f"Created Purchase Request for {vendor.name}")

@@ -310,9 +310,7 @@ body {
 }
 
 /* Hard reset for hidden administrative fields */
-.vForeignKeyRawIdAdminField,
-input[style*="display: none"],
-input[style*="display:none"],
+/* Removed aggressive [style*="display: none"] to avoid breaking Django widgets */
 input[type="hidden"] {
     display: none !important;
 }

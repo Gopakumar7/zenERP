@@ -88,17 +88,31 @@
         // 1. Initial Render
         const currentQuery = hiddenInput.value.trim();
         if (currentQuery) {
-            const terms = currentQuery.split(/\s+/); // Split by whitespace
+            const terms = currentQuery.split(/[\s,]+/);
             terms.forEach(term => {
                 if (term) createChip(term);
             });
         }
 
+        // Return current active terms
+        function getExistingTerms() {
+            const chips = container.querySelectorAll('.search-tag .term-text');
+            const terms = [];
+            for (let i = 0; i < chips.length; i++) {
+                if (chips[i].textContent) terms.push(chips[i].textContent.trim());
+            }
+            return terms;
+        }
+
         // 2. Chip Creation Logic
         function createChip(term) {
+            term = term.trim();
+            // Prevent duplicates
+            if (getExistingTerms().includes(term)) return;
+
             const chip = document.createElement('span');
             chip.className = 'search-tag';
-            // Store text in a specific span for easy retrieval, preventing 'x' mixup
+
             const textSpan = document.createElement('span');
             textSpan.textContent = term;
             textSpan.className = 'term-text';
@@ -106,7 +120,8 @@
             const remove = document.createElement('span');
             remove.className = 'search-tag-remove';
             remove.innerHTML = '&times;';
-            remove.onclick = function () {
+            remove.onclick = function (e) {
+                e.preventDefault();
                 container.removeChild(chip);
                 updateHiddenInputAndSubmit();
             };
@@ -122,18 +137,16 @@
                 e.preventDefault();
                 const val = this.value.trim();
                 if (val) {
-                    // Split input by space to create multiple tags if parsed
-                    const newTerms = val.split(/\s+/);
+                    const newTerms = val.split(/[\s,]+/);
                     newTerms.forEach(t => { if (t) createChip(t); });
 
                     this.value = '';
                     updateHiddenInputAndSubmit();
                 } else {
-                    // If empty and Enter pressed, just submit (refresh)
-                    form.submit();
+                    // Update before generic submit just in case
+                    updateHiddenInputAndSubmit();
                 }
             }
-            // Optional: Backspace to remove last tag
             if (e.key === 'Backspace' && this.value === '') {
                 const chips = container.querySelectorAll('.search-tag');
                 if (chips.length > 0) {
@@ -146,24 +159,21 @@
 
         // 4. Update Hidden Input & Submit
         function updateHiddenInputAndSubmit() {
-            const chips = container.querySelectorAll('.search-tag .term-text');
-            const terms = Array.from(chips).map(c => c.textContent);
-            hiddenInput.value = terms.join(' ');
+            hiddenInput.value = getExistingTerms().join(' ');
             form.submit();
         }
 
         // 5. Intercept Form Submit (e.g. if user clicks Search button)
         form.addEventListener('submit', function (e) {
-            // Ensure hidden input is up to date with any text left in visible input?
-            // Usually standard behavior is to search what's in the box. 
-            // If user typed "foo" but didn't hit enter, and clicked Search button:
             const val = visibleInput.value.trim();
             if (val) {
                 e.preventDefault(); // Stop default submit
-                const newTerms = val.split(/\s+/);
+                const newTerms = val.split(/[\s,]+/);
                 newTerms.forEach(t => { if (t) createChip(t); });
                 visibleInput.value = '';
                 updateHiddenInputAndSubmit();
+            } else {
+                hiddenInput.value = getExistingTerms().join(' ');
             }
         });
     });

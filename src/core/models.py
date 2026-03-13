@@ -109,6 +109,7 @@ class CompanyConfiguration(models.Model):
         # This improves UX so user doesn't have to set it manually twice
         if self.tax_name:
             should_reset = False
+            target_tax = None
             if not self.default_sale_tax:
                 should_reset = True
             elif self.default_sale_tax.tax_scope and self.default_sale_tax.tax_scope != self.tax_name:

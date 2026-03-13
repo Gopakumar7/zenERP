@@ -1,0 +1,38 @@
+{% comment %}
+  Reusable Component: Data Table
+  Props:
+    - headers: List of column headers
+    - rows: List of items/rows
+    - extra_class: Additional class for the table container
+  Blocks:
+    - row: Content for each row item
+{% endcomment %}
+<div class="overflow-x-auto rounded-xl border border-gray-200 bg-white {{ extra_class }}">
+    <table class="min-w-full divide-y divide-gray-200">
+        <thead class="bg-gray-50">
+            <tr>
+                {% for header in headers %}
+                <th scope="col" class="px-6 py-3.5 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">
+                    {{ header }}
+                </th>
+                {% endfor %}
+            </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-200 bg-white">
+            {% for row in rows %}
+                <tr class="hover:bg-gray-50 transition-colors">
+                    {% block row_content %}{% endblock %}
+                </tr>
+            {% empty %}
+                <tr>
+                    <td colspan="{{ headers|length }}" class="px-6 py-12 text-center">
+                        <div class="flex flex-col items-center gap-2">
+                            <i data-lucide="database" class="w-10 h-10 text-gray-300"></i>
+                            <p class="text-sm text-gray-500">No data found</p>
+                        </div>
+                    </td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>

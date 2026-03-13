@@ -1,0 +1,46 @@
+<div class="relative overflow-hidden rounded-3xl p-6 shadow-lg {{ bg }} {{ shadow }} transition-all hover:-translate-y-1">
+    <!-- Decoration -->
+    <div class="absolute -right-4 -bottom-4 opacity-10 rotate-12">
+        {% include "components/icon.html" with name=icon size=120 %}
+    </div>
+    
+    <div class="relative z-10 flex flex-col h-full">
+        <div class="flex justify-between items-start mb-4">
+            <div class="w-11 h-11 rounded-xl {{ icon_bg }} backdrop-blur-md flex items-center justify-center text-white border border-white/20">
+                {% include "components/icon.html" with name=icon size=20 %}
+            </div>
+        </div>
+        
+        <h3 class="text-xs font-bold uppercase tracking-widest {{ text }} opacity-80 mb-1">{{ title }}</h3>
+        
+        <div class="flex items-baseline gap-2 mb-2">
+            <span class="text-3xl font-extrabold text-white tracking-tight">
+                {% if currency %}{{ currency }}{% endif %}{{ value|floatformat:0 }}
+            </span>
+            {% if extra_label %}
+                <span class="text-xs font-black bg-black/10 px-1.5 py-0.5 rounded text-white/90">{{ extra_label }}</span>
+            {% endif %}
+        </div>
+        
+        <div class="mt-auto pt-4 flex items-center gap-2">
+            {% if alert %}
+                <div class="flex items-center gap-1.5 px-2 py-1 bg-white/20 backdrop-blur-sm rounded-lg text-[10px] font-bold text-white">
+                    {% include "components/icon.html" with name="alert-circle" size=12 %}
+                    {{ alert }}
+                </div>
+            {% elif growth is not None %}
+                <div class="flex items-center gap-1.5 px-2 py-1 {{ trend_bg }} backdrop-blur-sm rounded-lg text-[10px] font-bold text-white">
+                    {% if growth > 0 %}
+                        {% include "components/icon.html" with name="arrow-up" size=12 %}
+                    {% elif growth < 0 %}
+                        {% include "components/icon.html" with name="arrow-down" size=12 %}
+                    {% else %}
+                        {% include "components/icon.html" with name="minus" size=12 %}
+                    {% endif %}
+                    {{ growth|stringformat:"s"|cut:"-" }}%
+                </div>
+                <span class="text-[10px] {{ text }} opacity-70 font-medium">vs prior period</span>
+            {% endif %}
+        </div>
+    </div>
+</div>

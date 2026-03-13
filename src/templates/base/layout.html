@@ -1,0 +1,257 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en" class="h-full bg-gray-50">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}MindZ ERP{% endblock %}</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <style type="text/tailwindcss">
+        @layer components {
+            .mz-sidebar-item {
+                @apply flex items-center gap-3 px-3 py-2 text-sm font-medium rounded-lg transition-colors;
+            }
+            .mz-sidebar-item-active {
+                @apply bg-indigo-50 text-indigo-700;
+            }
+            .mz-sidebar-item-inactive {
+                @apply text-gray-700 hover:bg-gray-100;
+            }
+        }
+    </style>
+    
+    <style>
+        /* Premium Sidebar Specifics */
+        .mz-sidebar-premium {
+            background: linear-gradient(90deg, #ffffff 0%, #BFDBFE 100%) !important;
+            border-right: none !important;
+        }
+
+        .mz-sidebar-logo {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 32px;
+        }
+
+        .mz-profile-card {
+            background: white;
+            border-radius: 20px;
+            padding: 12px 16px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.03);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 32px;
+        }
+
+        .mz-profile-avatar {
+            width: 44px;
+            height: 44px;
+            background: #F3F4F6;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #6366F1;
+            border: 1.5px solid #F3F4F6;
+            font-weight: 700;
+        }
+
+        .mz-profile-info .name {
+            font-size: 15px;
+            font-weight: 700;
+            color: #111827;
+            margin-bottom: 1px;
+            line-height: normal;
+        }
+
+        .mz-profile-info .status {
+            font-size: 11px;
+            color: #9CA3AF;
+            font-weight: 500;
+            line-height: normal;
+        }
+
+        .mz-nav-label {
+            font-size: 11px;
+            font-weight: 800;
+            color: #1F2937;
+            letter-spacing: 0.1em;
+            margin: 24px 0 16px 8px;
+            text-transform: uppercase;
+        }
+
+        .mz-sidebar-item-premium {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 12px 14px;
+            border-radius: 14px;
+            font-size: 15px;
+            font-weight: 600;
+            color: #4B5563;
+            transition: all 0.2s;
+            text-decoration: none !important;
+        }
+
+        .mz-sidebar-item-premium:hover {
+            color: #2563EB;
+            background: rgba(255, 255, 255, 0.4);
+        }
+
+        .mz-nav-bullet {
+            width: 7px;
+            height: 7px;
+            background: #D1D5DB;
+            border-radius: 50%;
+            transition: background 0.2s;
+            flex-shrink: 0;
+        }
+
+        .mz-sidebar-item-premium:hover .mz-nav-bullet {
+            background: #3B82F6;
+        }
+
+        .mz-sidebar-item-premium.active {
+            color: #2563EB;
+            background: rgba(255, 255, 255, 0.6);
+        }
+
+        .mz-sidebar-item-premium.active .mz-nav-bullet {
+            background: #3B82F6;
+        }
+
+        .mz-upgrade-card {
+            background: #111827;
+            border-radius: 20px;
+            padding: 24px;
+            margin-top: auto;
+            color: white;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .mz-upgrade-card .icon-circle {
+            width: 40px;
+            height: 40px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 16px;
+            color: #FBBF24;
+        }
+
+        .mz-upgrade-card h4 {
+            font-size: 15px;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+
+        .mz-upgrade-card p {
+            font-size: 11px;
+            color: #9CA3AF;
+            line-height: 1.5;
+            margin-bottom: 16px;
+        }
+
+        .mz-upgrade-btn {
+            background: #6366F1;
+            color: white !important;
+            font-weight: 700;
+            font-size: 13px;
+            padding: 10px;
+            width: 100%;
+            border-radius: 12px;
+            text-align: center;
+            transition: background 0.2s;
+            display: block;
+            text-decoration: none !important;
+        }
+
+        .mz-upgrade-btn:hover {
+            background: #4F46E5;
+        }
+    </style>
+    
+    {% block extra_head %}{% endblock %}
+</head>
+<body class="h-full overflow-hidden flex flex-col">
+
+    <!-- Header (Hidden in new Premium UI if desired, but keeping minimal for top search) -->
+    <header class="bg-white border-b border-gray-200 h-16 flex-shrink-0 flex items-center justify-between px-4 sm:px-6 lg:px-8 z-10">
+        <div class="flex items-center gap-4">
+            <button type="button" class="lg:hidden p-2 text-gray-500 hover:bg-gray-100 rounded-md">
+                <i data-lucide="menu" class="w-6 h-6"></i>
+            </button>
+            <div class="flex items-center gap-2">
+                <span class="text-xl font-bold text-indigo-600">MindZ</span>
+                <span class="text-sm text-gray-500 font-medium px-2 py-0.5 bg-gray-100 rounded-md">ERP</span>
+            </div>
+        </div>
+        
+        <div class="flex items-center gap-3">
+            <!-- Quick Actions -->
+            <div class="flex items-center gap-2 mr-2">
+                <a href="/dashboard/" class="w-10 h-10 bg-white rounded-xl shadow-sm border border-gray-100 flex items-center justify-center text-gray-500 hover:text-indigo-600 hover:shadow-md transition-all" title="Home">
+                    {% include "components/icon.html" with name="home" size=18 %}
+                </a>
+                <a href="/" class="w-10 h-10 bg-white rounded-xl shadow-sm border border-gray-100 flex items-center justify-center text-gray-500 hover:text-indigo-600 hover:shadow-md transition-all" title="Apps">
+                    {% include "components/icon.html" with name="layout-grid" size=18 %}
+                </a>
+                <button class="relative w-10 h-10 bg-white rounded-xl shadow-sm border border-gray-100 flex items-center justify-center text-gray-500 hover:text-indigo-600 hover:shadow-md transition-all" title="Notifications">
+                    {% include "components/icon.html" with name="bell" size=18 %}
+                    <span class="absolute top-2.5 right-2.5 w-2 h-2 bg-red-500 rounded-full border-2 border-white"></span>
+                </button>
+                <a href="/admin/" class="w-10 h-10 bg-white rounded-xl shadow-sm border border-gray-100 flex items-center justify-center text-gray-500 hover:text-indigo-600 hover:shadow-md transition-all" title="Settings">
+                    {% include "components/icon.html" with name="settings" size=18 %}
+                </a>
+                <form method="post" action="{% url 'admin:logout' %}" class="m-0">
+                    {% csrf_token %}
+                    <button type="submit" class="w-10 h-10 bg-white rounded-xl shadow-sm border border-gray-100 flex items-center justify-center text-gray-400 hover:text-red-600 hover:shadow-md transition-all" title="Logout">
+                        {% include "components/icon.html" with name="log-out" size=18 %}
+                    </button>
+                </form>
+            </div>
+
+            {% block header_actions %}{% endblock %}
+            
+            <div class="h-8 w-px bg-gray-100 mx-1"></div>
+            
+            <div class="flex items-center gap-3 pl-2">
+                <div class="flex flex-col items-end hidden sm:flex">
+                    <span class="text-sm font-bold text-gray-900 leading-none mb-1">{{ user.username|capfirst }}</span>
+                    <span class="text-[10px] font-bold text-gray-400 uppercase tracking-wider">Administrator</span>
+                </div>
+                <div class="h-10 w-10 rounded-full bg-gradient-to-tr from-indigo-500 to-purple-500 flex items-center justify-center text-white font-bold border-2 border-white shadow-sm transition-transform hover:scale-105 cursor-pointer">
+                    {{ user.username|first|upper }}
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <div class="flex flex-1 overflow-hidden">
+        <!-- Sidebar — using the same nav_sidebar used across Admin pages -->
+        <aside class="hidden lg:flex lg:w-72 flex-col mz-sidebar-premium overflow-y-auto" style="background: linear-gradient(90deg, #ffffff 0%, #BFDBFE 100%); border-right: none;">
+            {% include 'admin/nav_sidebar.html' %}
+        </aside>
+
+        <!-- Main Workspace -->
+        <main class="flex-1 relative overflow-y-auto bg-gray-50 p-4 sm:p-6 lg:p-8">
+            {% block content %}{% endblock %}
+        </main>
+    </div>
+
+    <script>
+        lucide.createIcons();
+    </script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

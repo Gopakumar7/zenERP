@@ -15,19 +15,63 @@ def get_product_cost(request, product_id):
     """
     product = get_object_or_404(Product, pk=product_id)
     
-    # 1. Calculate Cost based on requested UoM
-    cost = product.standard_price
+    # 1. Prioritize Price Fetching
+    # A. Check for Vendor-Specific Price (ProductSupplierInfo)
+    vendor_id = request.GET.get('vendor_id')
+    price = None
+    tax_id = None
+    tax_name = None
+    
+    print(f"\n>>> LOGIC EXECUTED: get_product_cost API CALLED")
+    print(f"DEBUG: product_id={product_id}, vendor_id={vendor_id}")
+    
+    # 1. Price Source: Vendor Specific
+    if vendor_id:
+        from inventory.models import ProductSupplierInfo
+        supplier_info = ProductSupplierInfo.objects.filter(product=product, vendor_id=vendor_id).first()
+        if supplier_info:
+            price = supplier_info.price
+            print(f"DEBUG: Found Vendor-Specific Price: {price}")
+
+    # 2. Tax & Price Source: Latest Purchase
+    from .models import PurchaseOrderLine
+    last_line = PurchaseOrderLine.objects.filter(product=product).order_by('-id').first()
+    if last_line:
+        tax_id = last_line.taxes_id
+        if last_line.taxes:
+            tax_name = last_line.taxes.name
+        if price is None:
+            price = last_line.price_unit
+            print(f"DEBUG: Found Latest Purchase Price: {price}")
+        print(f"DEBUG: Found Latest Purchase Tax ID: {tax_id} ({tax_name})")
+            
+    # 3. Fallback: Standard Price & Default Tax
+    if price is None:
+        price = product.standard_price
+        print(f"DEBUG: Fallback to Product Standard Price: {price}")
+    
+    if tax_id is None:
+        from .models import get_default_purchase_tax
+        tax_id = get_default_purchase_tax()
+        if tax_id:
+            from accounts.models import Tax
+            t_obj = Tax.objects.filter(pk=tax_id).first()
+            if t_obj:
+                tax_name = t_obj.name
+        print(f"DEBUG: Fallback to Default Purchase Tax: {tax_id} ({tax_name})")
+        
+    cost = price
     uom_id = request.GET.get('uom_id')
     
     if uom_id:
         try:
             from inventory.models import Uom
             selected_uom = Uom.objects.get(pk=uom_id)
-            # Logic: Cost * (Target Ratio / Base Ratio)
-            base_ratio = product.uom.ratio if product.uom else 1.0
+            # Logic: Price * (Target Ratio / Base Ratio)
+            base_ratio = product.uom.ratio if product.uom else Decimal('1.0')
             target_ratio = selected_uom.ratio
             if base_ratio > 0:
-                cost = (product.standard_price * (target_ratio / base_ratio))
+                cost = (price * (target_ratio / base_ratio))
         except (Uom.DoesNotExist, ValueError):
             pass
 
@@ -37,9 +81,12 @@ def get_product_cost(request, product_id):
         related = product.uom.get_related_uoms()
         valid_uoms = [{'id': u.id, 'name': u.name} for u in related]
 
+    print(f"DEBUG: Final Price Determined: {cost}")
     return JsonResponse({
         'cost': round(float(cost), 2),
         'uom_id': product.uom.id if product.uom else None,
+        'tax_id': tax_id,
+        'tax_name': tax_name,
         'valid_uoms': valid_uoms
     })
 

@@ -3,7 +3,11 @@ from inventory.models import Product, StockLocation, Uom, StockMove, StockQuant
 from django.utils import timezone
 from decimal import Decimal
 from simple_history.models import HistoricalRecords
-from simple_history.models import HistoricalRecords
+
+def get_default_purchase_tax():
+    from core.models import CompanyConfiguration
+    config = CompanyConfiguration.get_solo()
+    return config.default_purchase_tax_id
 
 def _get_default_vendor_payable_account():
     from accounts.models import Account
@@ -41,7 +45,8 @@ class Vendor(models.Model):
 
     def save(self, *args, **kwargs):
         if not self.vendor_code:
-             self.vendor_code = f"VEND/{timezone.now().year}/{str(Vendor.objects.count() + 1).zfill(4)}"
+             from core.models import Sequence
+             self.vendor_code = Sequence.next_code('purchase.vendor')
         super().save(*args, **kwargs)
 
     def __str__(self):
@@ -78,7 +83,8 @@ class PurchaseOrder(models.Model):
             # Better: Order Save calculates total.
             
             # Simple Sum
-            total = sum(line.subtotal for line in self.lines.all())
+            # Patterns: Calculate from lines price_total
+            total = sum(line.price_total for line in self.lines.all())
             self.amount_total = total
             
         if self.name == "New":
@@ -97,7 +103,35 @@ class PurchaseOrderLine(models.Model):
     quantity = models.PositiveIntegerField(default=1)
     uom = models.ForeignKey(Uom, on_delete=models.SET_NULL, null=True, blank=True)
     price_unit = models.DecimalField(max_digits=10, decimal_places=2, default=Decimal('0.0'))
-    subtotal = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal('0.0'))
+    taxes = models.ForeignKey('accounts.Tax', on_delete=models.SET_NULL, null=True, blank=True, verbose_name="Tax", default=get_default_purchase_tax)
+    
+    subtotal = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal('0.0'), verbose_name="Subtotal (Excl. Tax)")
+    price_tax = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal('0.0'), verbose_name="Tax Amount")
+    price_total = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal('0.0'), verbose_name="Total (Incl. Tax)")
+
+    def calculate_total(self):
+        """
+        Compute tax amount based on selected taxes.
+        """
+        base_amount = self.quantity * self.price_unit
+        tax_amount = Decimal('0.0')
+        
+        if self.taxes:
+            tax = self.taxes
+            if tax.amount_type == 'percent':
+                if not tax.price_include:
+                     tax_amount += base_amount * (tax.amount / Decimal('100.0'))
+                else:
+                     base_excl = base_amount / (Decimal(1) + (tax.amount / Decimal('100.0')))
+                     split_tax = base_amount - base_excl
+                     tax_amount += split_tax
+                     base_amount = base_excl
+            elif tax.amount_type == 'fixed':
+                tax_amount += tax.amount * self.quantity
+        
+        self.price_tax = tax_amount
+        self.subtotal = base_amount 
+        self.price_total = self.subtotal + self.price_tax
 
     def save(self, *args, **kwargs):
         if not self.uom:
@@ -108,13 +142,10 @@ class PurchaseOrderLine(models.Model):
         if self.price_unit == 0 and self.product:
             self.price_unit = self.product.standard_price
             
-        self.subtotal = self.quantity * self.price_unit
+        self.calculate_total()
         super().save(*args, **kwargs)
         
         # Trigger Parent Update
-        # We need to save the parent *without* recursion. 
-        # But parent.save() calculates total from DB lines. This line IS in DB now.
-        # So parent.save() is safe IF parent.save() doesn't save lines.
         self.order.save()
 
 class GoodsReceipt(models.Model):
@@ -490,14 +521,13 @@ class PurchaseRequest(models.Model):
 
     def save(self, *args, **kwargs):
         if self.name == "New":
-            from core.models import Sequence
-            # Custom sequence or reuse Purchase sequence?
-            # Let's use simple PREQ convention for now since Sequence model might need seeding
-            # Or use 'purchase.request' sequence code
+            from django.utils import timezone
             year = timezone.now().year
             count = PurchaseRequest.objects.count() + 1
             self.name = f"PREQ/{year}/{str(count).zfill(4)}"
             
+        # Re-calculate total if lines exist (even for new objects if lines were added before first save, 
+        # though usually lines are added after PR creation)
         if self.pk:
             total = Decimal('0.0')
             for line in self.lines.all():
@@ -576,9 +606,10 @@ class PurchaseRequest(models.Model):
                 )
                 
                 entry.state = 'posted'
-                entry.save()
-        except ValueError:
-            pass
+            entry.save()
+        except ValueError as e:
+            # Re-raise or handle properly instead of silent pass
+            raise ValueError(f"Accounting Error: {str(e)}")
         
         # 2. --- Stock Moves ---
         from inventory.models import StockMove, StockLocation
@@ -645,11 +676,35 @@ class PurchaseRequestLine(models.Model):
     quantity = models.PositiveIntegerField(default=1)
     uom = models.ForeignKey(Uom, on_delete=models.SET_NULL, null=True, blank=True)
     price_unit = models.DecimalField(max_digits=10, decimal_places=2, default=Decimal('0.0'))
+    taxes = models.ForeignKey('accounts.Tax', on_delete=models.SET_NULL, null=True, blank=True, verbose_name="Tax", default=get_default_purchase_tax)
     
-    price_total = models.DecimalField(max_digits=12, decimal_places=2, default=0.00)
+    price_subtotal = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal('0.0'), verbose_name="Subtotal (Excl. Tax)")
+    price_tax = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal('0.0'), verbose_name="Tax Amount")
+    price_total = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal('0.0'), verbose_name="Total (Incl. Tax)")
 
     def calculate_total(self):
-        self.price_total = self.quantity * self.price_unit
+        """
+        Compute tax amount based on selected taxes.
+        """
+        base_amount = self.quantity * self.price_unit
+        tax_amount = Decimal('0.0')
+        
+        if self.taxes:
+            tax = self.taxes
+            if tax.amount_type == 'percent':
+                if not tax.price_include:
+                     tax_amount += base_amount * (tax.amount / Decimal('100.0'))
+                else:
+                     base_excl = base_amount / (Decimal(1) + (tax.amount / Decimal('100.0')))
+                     split_tax = base_amount - base_excl
+                     tax_amount += split_tax
+                     base_amount = base_excl
+            elif tax.amount_type == 'fixed':
+                tax_amount += tax.amount * self.quantity
+        
+        self.price_tax = tax_amount
+        self.price_subtotal = base_amount 
+        self.price_total = self.price_subtotal + self.price_tax
 
     def save(self, *args, **kwargs):
         if not self.uom:
@@ -658,4 +713,8 @@ class PurchaseRequestLine(models.Model):
             
         self.calculate_total()
         super().save(*args, **kwargs)
+        
+        # Trigger parent re-calculation
+        if self.request:
+            self.request.save()
 

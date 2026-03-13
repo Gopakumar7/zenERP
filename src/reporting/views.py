@@ -2,6 +2,7 @@ from django.views.generic import TemplateView
 from django.contrib import admin
 from django.db.models import Sum
 from django.db.models.functions import TruncMonth, ExtractYear
+from django.utils import timezone as tz
 import json
 import datetime
 import calendar
@@ -141,14 +142,18 @@ class DashboardView(TemplateView):
         
         profit_growth = calc_growth(gross_profit, prior_gross_profit)
 
-        # Orders
+        # Orders — use aware datetimes for DateTimeField comparisons
+        def to_aware(d):
+            """Convert a date to a timezone-aware datetime at midnight."""
+            return tz.make_aware(datetime.datetime.combine(d, datetime.time.min))
+
         kpi_orders = SaleOrder.objects.filter(
-            date_order__gte=date_start, date_order__lte=date_end,
+            date_order__gte=to_aware(date_start), date_order__lte=to_aware(date_end),
             state__in=['sale', 'done']
         ).count()
         
         prior_orders = SaleOrder.objects.filter(
-            date_order__gte=prior_start, date_order__lte=prior_end,
+            date_order__gte=to_aware(prior_start), date_order__lte=to_aware(prior_end),
             state__in=['sale', 'done']
         ).count()
         

@@ -1,0 +1,27 @@
+{% with base_classes="inline-flex items-center justify-center font-semibold rounded-lg transition-all active:scale-95 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 gap-2" %}
+{% if url and not is_submit %}
+<a href="{{ url }}" 
+   {% if id %}id="{{ id }}"{% endif %}
+   class="{{ base_classes }} {{ size_class }} {{ bg_class }} {{ extra_class }}">
+    {% if icon and icon_position != 'right' %}
+        {% include "components/icon.html" with name=icon size=icon_size %}
+    {% endif %}
+    {{ label }}
+    {% if icon and icon_position == 'right' %}
+        {% include "components/icon.html" with name=icon size=icon_size %}
+    {% endif %}
+</a>
+{% else %}
+<button type="{% if is_submit %}submit{% else %}button{% endif %}" 
+        {% if id %}id="{{ id }}"{% endif %}
+        class="{{ base_classes }} {{ size_class }} {{ bg_class }} {{ extra_class }}">
+    {% if icon and icon_position != 'right' %}
+        {% include "components/icon.html" with name=icon size=icon_size %}
+    {% endif %}
+    {% if label %}{{ label }}{% endif %}
+    {% if icon and icon_position == 'right' %}
+        {% include "components/icon.html" with name=icon size=icon_size %}
+    {% endif %}
+</button>
+{% endif %}
+{% endwith %}

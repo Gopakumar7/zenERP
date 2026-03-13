@@ -2,6 +2,7 @@
 
 (function ($) {
     const jq = (window.django && window.django.jQuery) || window.jQuery || $;
+    console.log('MindZen Admin JS v9.1 Loaded: Standardizing Href Sync Architecture');
     if (!jq) return;
 
     const currencySymbol = (window.MINDZEN_CONFIG && window.MINDZEN_CONFIG.currencySymbol) || '$';
@@ -88,16 +89,6 @@
                     else if ($link.hasClass('change-related')) $link.html('<i class="fas fa-pencil-alt" style="color: #b0b0b0; font-size: 0.9em; opacity: 0.8;"></i>');
                     else if ($link.hasClass('delete-related')) $link.html('<i class="fas fa-trash" style="color: #e57373; font-size: 0.9em; opacity: 0.8;"></i>');
                     else if ($link.hasClass('view-related')) $link.html('<i class="fas fa-eye" style="color: #b0b0b0; font-size: 0.9em; opacity: 0.8;"></i>');
-
-                    // Re-bind the click event manually since moving the element strips Django's delegation in some versions
-                    $link.on('click', function (e) {
-                        e.preventDefault();
-                        if (window.showRelatedObjectPopup) {
-                            window.showRelatedObjectPopup(this);
-                        } else {
-                            window.open(this.href, '_blank', 'width=800,height=600,resizable=yes,scrollbars=yes');
-                        }
-                    });
                 });
                 if ($djangoIcons.length) $bar.append($djangoIcons);
 
@@ -125,11 +116,11 @@
         fetchPrice(jq(this).closest('.form-row'));
     });
 
-    jq(document).on('input change', 'input[name*="quantity"], input[name*="price_unit"]', function () {
-        if (jq(this).is(':focus')) calculateRowTotal(jq(this).closest('.form-row'));
+    jq(document).on('input change', 'input[name*="quantity"], input[name*="price_unit"], select[name*="taxes"]', function () {
+        calculateRowTotal(jq(this).closest('.form-row'));
     });
 
-    jq(document).on('change', 'input[name*="subtotal"], input[name*="price_total"]', function () {
+    jq(document).on('change', 'input[name*="subtotal"], input[name*="price_total"], input[name*="price_subtotal"]', function () {
         calculateReverseFromTotal(jq(this).closest('.form-row'), jq(this));
     });
 
@@ -138,36 +129,152 @@
         if (data && window.showMindzenModal) window.showMindzenModal('Stock Check: ' + data.name, `Available: ${data.available}\nNet: ${data.net}\n\nLocations:\n${data.locations.map(l => `- ${l.location__name}: ${l.quantity}`).join('\n')}`);
     });
 
+    // --- NATIVE DJANGO POPUP POLYFILL (Perfect Href Rewriting) ---
+    // Django's native RelatedObjectLookups.js fails to update hrefs when Select2
+    // or custom HTML changes the DOM structure (siblings() fails). This explicitly updates the URLs 
+    // so Django's native popup engine functions perfectly.
+    function syncRelatedLinks($wrapper) {
+        const $select = $wrapper.find('select, input[type="hidden"]').first();
+        let val = $select.val();
+        if (val === '---------') val = '';
+
+        const $actionLinks = $wrapper.find('.change-related, .view-related, .delete-related');
+
+        if (val) {
+            $actionLinks.removeClass('related-widget-wrapper-link-disabled disabled')
+                .css({ 'opacity': '1', 'pointer-events': 'auto' })
+                .removeAttr('aria-disabled');
+
+            $actionLinks.each(function () {
+                const $link = jq(this);
+                const tpl = $link.attr('data-href-template');
+                if (tpl) {
+                    $link.attr('href', tpl.replace(/__(fk|prefix)__/, val));
+                } else {
+                    let h = $link.attr('href') || '';
+                    if (h && h !== '#') {
+                        h = h.replace(/__(fk|prefix)__/, val);
+                        h = h.replace(/\/\d+\/(change|delete|history)\//, '/' + val + '/$1/');
+                        $link.attr('href', h);
+                    }
+                }
+            });
+        } else {
+            $actionLinks.addClass('related-widget-wrapper-link-disabled disabled')
+                .css({ 'opacity': '0.3', 'pointer-events': 'none' })
+                .attr('aria-disabled', 'true')
+                .removeAttr('href');
+        }
+    }
+
+    jq(document).on('change', '.related-widget-wrapper select, .related-widget-wrapper input[type="hidden"]', function () {
+        syncRelatedLinks(jq(this).closest('.related-widget-wrapper, td'));
+    });
+
+    jq(document).ready(function () {
+        setTimeout(function () {
+            jq('.related-widget-wrapper select').each(function () {
+                syncRelatedLinks(jq(this).closest('.related-widget-wrapper, td'));
+            });
+        }, 100);
+
+        jq(document).on('formset:added', function (e) {
+            jq(e.target).find('.related-widget-wrapper select').each(function () {
+                syncRelatedLinks(jq(this).closest('.related-widget-wrapper, td'));
+            });
+        });
+    });
+
     // --- Implementation ---
     function handleProductChange($row, pid) {
         if (!pid) { updateIcons($row); return; }
+        const vendorId = jq('#id_vendor').val();
+        let url = `/purchase/api/product_cost/${pid}/`;
+        if (vendorId) url += `?vendor_id=${vendorId}`;
+
+        console.log(`[MZ] PID ${pid} (Vendor: ${vendorId}) URL: ${url}`);
+
         // Use purchase API to get Cost and UoMs
-        fetch(`/purchase/api/product_cost/${pid}/`).then(r => r.json()).then(data => {
-            const uom = $row.find('select[name*="uom"]');
+        fetch(url).then(r => r.json()).then(data => {
+            console.log('[MZ] Data:', data);
+            const uom = $row.find('select[name*="-uom"]');
             if (uom.length) {
+                console.log('[MZ] Populating UoM dropdown');
                 uom.empty().append(new Option('---------', ''));
                 if (data.valid_uoms) data.valid_uoms.forEach(u => uom.append(new Option(u.name, u.id)));
                 if (data.uom_id) uom.val(data.uom_id);
+                // Delay Select2 trigger slightly for DOM stability
+                setTimeout(() => uom.trigger('change').trigger('change.select2').trigger('select2:select'), 50);
             }
 
             // Set price directly and recalculate to save a second network call
-            $row.find('input[name*="price_unit"]').val(data.cost);
-            calculateRowTotal($row);
+            const $price = $row.find('input[name*="-price_unit"]');
+            if ($price.length) {
+                console.log(`[MZ] Setting price to ${data.cost} for`, $price.attr('name'));
+                $price.val(data.cost);
+            }
 
+            // Autopopulate Tax
+            if (data.tax_id !== undefined && data.tax_id !== null) {
+                const $taxSelect = $row.find('select[name*="-taxes"]');
+                if ($taxSelect.length) {
+                    // For Autocomplete/Select2: If option doesn't exist, create it
+                    if ($taxSelect.find(`option[value="${data.tax_id}"]`).length === 0 && data.tax_name) {
+                        const newOption = new Option(data.tax_name, data.tax_id, true, true);
+                        $taxSelect.append(newOption).trigger('change');
+                    } else {
+                        $taxSelect.val(data.tax_id).trigger('change.select2').trigger('change');
+                    }
+                    console.log(`[MZ] Setting tax to ${data.tax_id} (${data.tax_name})`);
+                }
+            } else {
+                // Wake up tax icons if no specific tax but default exists
+                $row.find('select[name*="-taxes"]').trigger('change');
+            }
+
+            calculateRowTotal($row);
             updateIcons($row);
-        });
+        }).catch(err => console.error('[MZ] Fetch Error:', err));
     }
 
     function calculateRowTotal($row) {
         const qty = parseFloat($row.find('input[name*="-quantity"]').val()) || 0;
         const prc = parseFloat($row.find('input[name*="-price_unit"]').val()) || 0;
-        let sub = (qty * prc);
+        let sub = (qty * prc), tax = 0;
 
-        const $subInput = $row.find('input[name*="subtotal"], input[name*="price_total"]');
-        const $subText = $row.find('.field-subtotal p, .field-price_total p, .field-subtotal .readonly, .field-price_total .readonly');
+        let txids = $row.find('select[name*="taxes"]').val();
+        if (txids && window.ERP_TAX_DATA) {
+            if (!Array.isArray(txids)) txids = [txids];
+            txids.forEach(txid => {
+                const t = window.ERP_TAX_DATA[txid];
+                if (t) {
+                    const amt = parseFloat(t.amount);
+                    if (t.type === 'percent' || t.amount_type === 'percent') {
+                        if (t.price_include) {
+                            const b = sub / (1 + (amt / 100));
+                            tax += (sub - b);
+                            sub = b;
+                        } else {
+                            tax += sub * (amt / 100);
+                        }
+                    } else if (t.type === 'fixed' || t.amount_type === 'fixed') {
+                        tax += amt * qty;
+                    }
+                }
+            });
+        }
 
-        if ($subInput.length && !$subInput.is(':focus')) $subInput.val(sub.toFixed(2));
-        $subText.text(sub.toFixed(2) + ' ' + currencySymbol);
+        const $subCell = $row.find('.field-subtotal, .field-price_subtotal');
+        if ($subCell.find('p').length) $subCell.find('p').text(sub.toFixed(2) + ' ' + currencySymbol);
+        else if ($subCell.find('input').length) $subCell.find('input').val(sub.toFixed(2));
+
+        const $taxCell = $row.find('.field-price_tax, .field-tax_amount');
+        if ($taxCell.find('p').length) $taxCell.find('p').text(tax.toFixed(2) + ' ' + currencySymbol);
+        else if ($taxCell.find('input').length) $taxCell.find('input').val(tax.toFixed(2));
+
+        const $totalCell = $row.find('.field-price_total, .field-total_amount');
+        if ($totalCell.find('p').length) $totalCell.find('p').text((sub + tax).toFixed(2) + ' ' + currencySymbol);
+        else if ($totalCell.find('input').length) $totalCell.find('input').val((sub + tax).toFixed(2));
 
         updateGrandTotal();
     }
@@ -182,45 +289,80 @@
     }
 
     function updateGrandTotal() {
-        let total = 0;
+        let grand_total = 0;
         jq('.form-row').not('.empty-form').each(function () {
-            const qty = parseFloat(jq(this).find('input[name*="-quantity"]').val()) || 0;
-            const prc = parseFloat(jq(this).find('input[name*="-price_unit"]').val()) || 0;
-            total += (qty * prc);
+            const $r = jq(this);
+            const qty = parseFloat($r.find('input[name*="-quantity"]').val()) || 0;
+            const prc = parseFloat($r.find('input[name*="-price_unit"]').val()) || 0;
+            let sub = (qty * prc), tax = 0;
+
+            let txids = $r.find('select[name*="taxes"]').val();
+            if (txids && window.ERP_TAX_DATA) {
+                if (!Array.isArray(txids)) txids = [txids];
+                txids.forEach(txid => {
+                    const t = window.ERP_TAX_DATA[txid];
+                    if (t) {
+                        const amt = parseFloat(t.amount);
+                        if (t.type === 'percent' || t.amount_type === 'percent') {
+                            if (t.price_include) {
+                                // Inclusive tax doesn't change grand total if sub was already base
+                                // But here sub = qty * prc (which might be gross or net)
+                                // If base is gross, we need to split.
+                                // Logic from sales_order_admin_v10.js:
+                                const b = sub / (1 + (amt / 100));
+                                tax += (sub - b);
+                                sub = b;
+                            } else {
+                                tax += sub * (amt / 100);
+                            }
+                        } else if (t.type === 'fixed' || t.amount_type === 'fixed') {
+                            tax += amt * qty;
+                        }
+                    }
+                });
+            }
+            grand_total += (sub + tax);
         });
-        const target = jq('#id_amount_total, .field-amount_total .readonly');
+        const target = jq('#id_amount_total, .field-amount_total .readonly, .field-amount_total p');
         if (target.length) {
-            const displayStr = total.toFixed(2) + ' ' + currencySymbol;
-            if (target.is('input')) target.val(total.toFixed(2));
+            const displayStr = grand_total.toFixed(2) + ' ' + currencySymbol;
+            if (target.is('input')) target.val(grand_total.toFixed(2));
             else target.text(displayStr);
         }
     }
 
     function fetchPrice($row) {
-        const p = $row.find('select[name*="product"]').val(), u = $row.find('select[name*="uom"]').val();
-        if (p && u) fetch(`/purchase/api/product_cost/${p}/?uom_id=${u}`).then(r => r.json()).then(d => {
-            $row.find('input[name*="price_unit"]').val(d.cost);
-            calculateRowTotal($row);
-        });
+        const p = $row.find('select[name*="-product"]').val(), u = $row.find('select[name*="-uom"]').val();
+        const vendorId = jq('#id_vendor').val();
+        if (p && u) {
+            let url = `/purchase/api/product_cost/${p}/?uom_id=${u}`;
+            if (vendorId) url += `&vendor_id=${vendorId}`;
+            fetch(url).then(r => r.json()).then(d => {
+                $row.find('input[name*="-price_unit"]').val(d.cost);
+                calculateRowTotal($row);
+            }).catch(err => console.error('Error fetching price on UoM change:', err));
+        }
     }
 
     function updateIcons($row) {
         const pid = $row.find('select[name*="product"]').val(), s = $row.find('.stock-icon');
-        const $change = $row.find('.change-related');
-        const $view = $row.find('.view-related');
+        const $change = $row.find('.field-product .change-related');
+        const $view = $row.find('.field-product .view-related');
 
         if (!pid) {
             s.css('color', '#ccc');
-            $change.css({ 'pointer-events': 'none' }).removeAttr('href').find('i').css({ 'color': '#b0b0b0', 'opacity': '0.5' });
-            $view.css({ 'pointer-events': 'none' }).removeAttr('href').find('i').css({ 'color': '#b0b0b0', 'opacity': '0.5' });
+            $change.css({ 'pointer-events': 'none', 'opacity': '0.3' }).removeAttr('href').find('i').css({ 'color': '#b0b0b0' });
+            $view.css({ 'pointer-events': 'none', 'opacity': '0.3' }).removeAttr('href').find('i').css({ 'color': '#b0b0b0' });
             return;
         } else {
             // Reconstruct Django Admin URL dynamically for selected product
             const changeUrl = `/admin/inventory/product/${pid}/change/?_popup=1`;
             const viewUrl = `/admin/inventory/product/${pid}/change/?_popup=1`;
 
-            $change.attr('href', changeUrl).css({ 'pointer-events': 'auto' }).find('i').css({ 'color': '#ffc107', 'opacity': '1' });
-            $view.attr('href', viewUrl).css({ 'pointer-events': 'auto' }).find('i').css({ 'color': '#17a2b8', 'opacity': '1' });
+            $change.attr('href', changeUrl).css({ 'pointer-events': 'auto', 'opacity': '1' })
+                .removeClass('related-widget-wrapper-link-disabled').find('i').css({ 'color': '#ffc107', 'opacity': '1' });
+            $view.attr('href', viewUrl).css({ 'pointer-events': 'auto', 'opacity': '1' })
+                .removeClass('related-widget-wrapper-link-disabled').find('i').css({ 'color': '#17a2b8', 'opacity': '1' });
         }
 
         // Use the sales stock_check API as it just queries inventory

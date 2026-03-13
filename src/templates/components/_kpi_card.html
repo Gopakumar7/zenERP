@@ -1,0 +1,30 @@
+{% comment %}
+  Internal Component: KPI Card (for dashboard.html)
+  Props:
+    - title: Card title
+    - value: Main value
+    - currency: Currency symbol (optional)
+    - growth: Percentage growth (optional)
+    - icon: Icon name (Lucide)
+    - color: 'indigo', 'emerald', 'purple', 'rose'
+    - extra_label: Additional label next to value (optional)
+    - alert: Alert text (optional)
+{% endcomment %}
+
+{% if color == 'emerald' %}
+    {% with bg="bg-emerald-600" text="text-emerald-50" icon_bg="bg-white/20" trend_bg="bg-emerald-700/40" shadow="shadow-emerald-200" %}
+        {% include "components/_kpi_card_render.html" %}
+    {% endwith %}
+{% elif color == 'purple' %}
+    {% with bg="bg-purple-600" text="text-purple-50" icon_bg="bg-white/20" trend_bg="bg-purple-700/40" shadow="shadow-purple-200" %}
+        {% include "components/_kpi_card_render.html" %}
+    {% endwith %}
+{% elif color == 'rose' %}
+    {% with bg="bg-rose-600" text="text-rose-50" icon_bg="bg-white/20" trend_bg="bg-rose-700/40" shadow="shadow-rose-200" %}
+        {% include "components/_kpi_card_render.html" %}
+    {% endwith %}
+{% else %}
+    {% with bg="bg-indigo-600" text="text-indigo-50" icon_bg="bg-white/20" trend_bg="bg-indigo-700/40" shadow="shadow-indigo-200" %}
+        {% include "components/_kpi_card_render.html" %}
+    {% endwith %}
+{% endif %}

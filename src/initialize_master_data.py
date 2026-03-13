@@ -127,6 +127,7 @@ def create_master_data():
         ('account.invoice', 'Customer Invoice', 'INV/%(year)s/'),
         ('account.bill', 'Vendor Bill', 'BILL/%(year)s/'),
         ('stock.picking', 'Stock Picking', 'WH/%(year)s/'),
+        ('purchase.vendor', 'Vendor', 'VEND/%(year)s/'),
     ]
     for code, name, prefix in seqs:
         Sequence.objects.get_or_create(code=code, defaults={

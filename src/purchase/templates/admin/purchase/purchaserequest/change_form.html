@@ -1,5 +1,15 @@
 {% extends "admin/change_form.html" %}
 
+{% block extrahead %}
+{{ block.super }}
+<script>
+    window.ERP_TAX_DATA = {{ erp_tax_data|safe|default:"{}" }};
+    window.MINDZEN_CONFIG = {
+        currencySymbol: "{{ erp_currency_symbol|default:'$' }}"
+    };
+    window.ERP_DEFAULT_TAX_ID = "{{ erp_default_tax_id|default:'' }}";
+</script>
+
 {% block extrastyle %}
 {{ block.super }}
 <style>
@@ -206,8 +216,6 @@
 </script>
 {% endblock %}
 
-{% block extrahead %}
-{{ block.super }}
 <script>
     document.addEventListener('DOMContentLoaded', function () {
         const submitRow = document.querySelector('.submit-row');
@@ -274,6 +282,7 @@
         }
     });
 </script>
+{% endblock %}
 
 {% block object-tools-items %}
 {{ block.super }}
@@ -283,5 +292,4 @@
         Request</a>
 </li>
 {% endif %}
-{% endblock %}
-{% endblock %}
+{% endblock %}
