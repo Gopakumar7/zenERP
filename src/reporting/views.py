@@ -63,6 +63,7 @@ class ReportingDateMixin:
                 prior_end = datetime.date(today.year - 1, today.month, 28)
                 
         return {
+            'today': today,
             'timeframe': timeframe,
             'date_start': date_start,
             'date_end': date_end,
@@ -99,6 +100,7 @@ class DashboardView(ReportingDateMixin, TemplateView):
         dates = self.get_reporting_context()
         context.update(dates)
         
+        today = dates['today']
         date_start = dates['date_start']
         date_end = dates['date_end']
         prior_start = dates['prior_start']
