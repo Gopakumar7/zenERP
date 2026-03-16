@@ -51,7 +51,7 @@ table.erp-tabular td {
 /* --- Calibrated Column Widths --- */
 table.erp-tabular .column-product,
 table.erp-tabular .field-product {
-    width: 250px;
+    width: 200px;
 }
 
 table.erp-tabular .column-quantity,
@@ -66,14 +66,29 @@ table.erp-tabular .field-uom {
 
 table.erp-tabular .column-price_unit,
 table.erp-tabular .field-price_unit {
-    width: 110px;
+    width: 130px;
+}
+
+table.erp-tabular .column-tax,
+table.erp-tabular .field-tax,
+table.erp-tabular .column-taxes,
+table.erp-tabular .field-taxes {
+    width: 150px;
 }
 
 table.erp-tabular .column-price_subtotal,
 table.erp-tabular .field-price_subtotal,
 table.erp-tabular .column-subtotal,
 table.erp-tabular .field-subtotal {
-    width: 140px;
+    width: 130px;
+    text-align: right;
+}
+
+table.erp-tabular .column-price_tax,
+table.erp-tabular .field-price_tax,
+table.erp-tabular .column-tax_amount,
+table.erp-tabular .field-tax_amount {
+    width: 110px;
     text-align: right;
 }
 
@@ -98,6 +113,52 @@ td.delete a {
     margin-top: 6px;
     display: inline-block;
     vertical-align: middle !important;
+}
+
+/* Tightened Inter-field Spacing */
+table.erp-tabular td,
+table.erp-tabular th {
+    padding-left: 6px !important;
+    padding-right: 6px !important;
+}
+
+/* CRITICAL: Prevent only primary inputs from overlapping; icons should be narrow */
+table.erp-tabular td input:not([type="checkbox"]),
+table.erp-tabular td select,
+table.erp-tabular td .select2-container,
+table.erp-tabular td .related-widget-wrapper>select,
+table.erp-tabular td p:not(.v83-icon-btn),
+table.erp-tabular td a:not(.v83-icon-btn):not(.inline-deletelink):not(.related-widget-wrapper-link) {
+    width: 100% !important;
+    box-sizing: border-box !important;
+    max-width: 100% !important;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: inline-block;
+    vertical-align: middle;
+}
+
+/* Icons stay narrow and inline */
+.related-widget-wrapper-link,
+.v83-icon-btn {
+    width: auto !important;
+    flex: 0 0 auto !important;
+    display: inline-flex !important;
+}
+
+table.erp-tabular td p {
+    margin: 0 !important;
+    padding: 4px 0 !important;
+}
+
+table.erp-tabular td .select2-container .select2-selection {
+    width: 100% !important;
+    box-sizing: border-box !important;
+}
+
+/* Readonly Vertical Alignment Fix */
+.v83-unified-wrapper {
+    min-height: 32px;
 }
 
 /* Fix Header Overlap */

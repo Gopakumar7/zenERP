@@ -141,12 +141,21 @@ class JournalItem(models.Model):
     debit = models.DecimalField(max_digits=12, decimal_places=2, default=0.0)
     credit = models.DecimalField(max_digits=12, decimal_places=2, default=0.0)
     
-    # Partner/Customer link is crucial for AP/AR
+    # Partner link is crucial for AP/AR
     partner = models.ForeignKey('sales.Customer', on_delete=models.SET_NULL, null=True, blank=True)
+    vendor = models.ForeignKey('purchase.Vendor', on_delete=models.SET_NULL, null=True, blank=True)
     
     # For reconciliation later
     reconciled = models.BooleanField(default=False)
     amount_residual = models.DecimalField(max_digits=12, decimal_places=2, default=0.00, help_text="Amount still due")
+
+    def save(self, *args, **kwargs):
+        if not self.pk and self.account.account_type.type in ['receivable', 'payable']:
+            if self.debit > 0:
+                self.amount_residual = self.debit
+            elif self.credit > 0:
+                self.amount_residual = self.credit
+        super().save(*args, **kwargs)
 
     def __str__(self):
         return f"{self.account.code}: {self.debit or self.credit}"

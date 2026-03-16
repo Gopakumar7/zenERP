@@ -187,6 +187,7 @@ class SaleOrder(models.Model):
                      if not cust_loc: cust_loc = StockLocation.objects.create(name="Customers", usage="customer")
                      
                      if stock_loc:
+                        for line in self.lines.all():
                             if line.product.type == 'product':
                                 StockMove.objects.create(
                                     name=f"{self.name}: {line.product.name}",
@@ -197,7 +198,76 @@ class SaleOrder(models.Model):
                                     location_dest=cust_loc,
                                     state='draft', # Immediate Delivery
                                 ).process()
+                 # --- Accounting Entry creation ---
+                 self._create_accounting_entry()
+
         super().save(*args, **kwargs)
+
+    def _create_accounting_entry(self):
+        """
+        Create Journal Entry when Sales Order is confirmed (v10.14).
+        Ensures confirmed orders appear in Aged Receivables.
+        """
+        from accounts.models import Account, Journal, JournalEntry, JournalItem
+        
+        # 1. Identification of Accounts
+        receivable_acct = Account.objects.filter(account_type__type='receivable').first()
+        if not receivable_acct:
+            return # Silent fail or log error
+            
+        journal = Journal.objects.filter(type='sale').first()
+        if not journal:
+            return
+            
+        # Check if entry already exists to avoid duplicates
+        if JournalEntry.objects.filter(ref=self.name).exists():
+            return
+
+        # 2. Create Header
+        entry = JournalEntry.objects.create(
+            date=timezone.now(),
+            journal=journal,
+            ref=self.name,
+            name=f"ORD/{self.name}",
+            state='posted'
+        )
+
+        total_lines_amount = Decimal('0.0')
+
+        # 3. Create Items
+        for line in self.lines.all():
+            product = line.product
+            income_acct = product.property_account_income
+            if income_acct:
+                JournalItem.objects.create(
+                    entry=entry,
+                    account=income_acct,
+                    label=f"{self.name} - {product.name}",
+                    debit=0,
+                    credit=line.subtotal
+                )
+                total_lines_amount += line.subtotal
+                
+            # Tax
+            if line.taxes and line.taxes.account:
+                JournalItem.objects.create(
+                    entry=entry,
+                    account=line.taxes.account,
+                    label=f"{self.name} - {line.taxes.name}",
+                    debit=0,
+                    credit=line.price_tax
+                )
+                total_lines_amount += line.price_tax
+
+        # 4. Receivable Item
+        JournalItem.objects.create(
+            entry=entry,
+            account=receivable_acct,
+            label=f"{self.name} - Confirmed Order Debt",
+            debit=total_lines_amount,
+            credit=0,
+            partner=self.customer
+        )
 
     def action_confirm(self):
         """
@@ -208,7 +278,7 @@ class SaleOrder(models.Model):
             return
             
         self.state = 'sale'
-        self.save() # This triggers the stock move creation in save() logic
+        self.save() # This triggers the stock moves and accounting in save()
 
 def get_default_sale_tax():
     from core.models import CompanyConfiguration

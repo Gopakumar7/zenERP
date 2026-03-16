@@ -581,7 +581,7 @@ class AgedPayableView(ReportingDateMixin, TemplateView):
              entry__state='posted',
              entry__date__lte=today,
              amount_residual__gt=0
-        ).select_related('entry', 'account', 'partner').order_by('entry__date')
+        ).select_related('entry', 'account', 'partner', 'vendor').order_by('entry__date')
         
         report_data = []
         total_residual = 0
@@ -598,7 +598,7 @@ class AgedPayableView(ReportingDateMixin, TemplateView):
                 
             report_data.append({
                 'date': item.entry.date,
-                'partner': item.partner.name if item.partner else "Unknown",
+                'partner': item.partner.name if item.partner else (item.vendor.name if item.vendor else "Unknown"),
                 'ref': item.entry.ref,
                 'account': item.account.name,
                 'amount_original': item.credit - item.debit, # Credit normal for payables (positive liability)

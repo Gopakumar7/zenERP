@@ -91,7 +91,73 @@ class PurchaseOrder(models.Model):
             from core.models import Sequence
             self.name = Sequence.next_code('purchase.order')
             
+        # Trigger Accounting Entry on Confirmation
+        if self.pk:
+            old_instance = PurchaseOrder.objects.get(pk=self.pk)
+            if old_instance.state != 'purchase' and self.state == 'purchase':
+                self._create_accounting_entry()
+                
         super().save(*args, **kwargs)
+
+    def _create_accounting_entry(self):
+        """
+        Create Journal Entry when PO is confirmed.
+        Dr Inventory/Expense
+        Cr Payable
+        """
+        from accounts.models import Journal, JournalEntry, JournalItem
+        
+        # Prevent duplicates
+        if JournalEntry.objects.filter(ref=self.name).exists():
+            return
+
+        journal = Journal.objects.filter(type='purchase').first()
+        if not journal:
+            return # Silent fail or log
+            
+        payable_acct = self.vendor.property_account_payable
+        if not payable_acct:
+            return
+
+        entry = JournalEntry.objects.create(
+            date=self.date_order,
+            journal=journal,
+            ref=self.name,
+            name=f"DRAFT/PO/{self.name}",
+            state='draft'
+        )
+        
+        total_val = Decimal('0.0')
+        for line in self.lines.all():
+            acct = line.product.property_account_stock if line.product.type == 'product' else line.product.property_account_expense
+            if not acct:
+                acct = line.product.property_account_expense # Fallback
+            
+            if acct:
+                JournalItem.objects.create(
+                    entry=entry,
+                    account=acct,
+                    label=f"{self.name} - {line.product.name}",
+                    debit=line.price_total,
+                    credit=0,
+                    vendor=self.vendor # Correctly link vendor
+                )
+                total_val += line.price_total
+                
+        if total_val > 0:
+            # Credit Payable
+            JournalItem.objects.create(
+                entry=entry,
+                account=payable_acct,
+                label=f"{self.name} - Payable",
+                credit=total_val,
+                debit=0,
+                vendor=self.vendor
+            )
+            entry.state = 'posted'
+            entry.save()
+        else:
+            entry.delete()
 
     def __str__(self):
         return self.name
@@ -404,12 +470,7 @@ class VendorBill(models.Model):
                 label=f"{self.name} - Payable",
                 credit=total_debit,
                 debit=0,
-                partner=None # Need Generic Partner field or separate Vendor FK on JournalItem? 
-                             # For now, JournalItem usually has 'partner' (FK to Customer?). 
-                             # If JournalItem.partner is 'Sales.Customer', we can't link 'Purchase.Vendor'.
-                             # Limitation of split apps. 
-                             # We will leave partner null for now or duplicate Partner model.
-                             # Ideally 'Partner' should be a Core model.
+                vendor=self.vendor
             )
             
             entry.state = 'posted'
@@ -553,8 +614,14 @@ class PurchaseRequest(models.Model):
             # Handle retry: Delete existing draft entry if present
             # This prevents constraint errors if a previous attempt failed
             # Handle retry: Check if entry already exists by Reference
-            existing_ref = f"{self.name} {self.vendor_reference}"
+            existing_ref = self.name
+            if self.vendor_reference:
+                existing_ref = f"{self.name} {self.vendor_reference}"
+                
             existing_entry = JournalEntry.objects.filter(ref=existing_ref).first()
+            if not existing_entry:
+                # Fallback check for old style reference if it migrated
+                existing_entry = JournalEntry.objects.filter(ref=f"{self.name} ").first()
             
             if existing_entry:
                 if existing_entry.state == 'posted':
@@ -592,7 +659,8 @@ class PurchaseRequest(models.Model):
                          account=acct,
                          label=f"{self.name} - {product.name}",
                          debit=line.price_total,
-                         credit=0
+                         credit=0,
+                         vendor=self.vendor
                      )
                      total_credit += line.price_total
                      
@@ -602,7 +670,8 @@ class PurchaseRequest(models.Model):
                     account=payable_acct,
                     label=f"{self.name} - Payable",
                     credit=total_credit,
-                    debit=0
+                    debit=0,
+                    vendor=self.vendor
                 )
                 
                 entry.state = 'posted'

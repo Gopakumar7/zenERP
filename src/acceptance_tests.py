@@ -9,7 +9,7 @@ sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'config.settings')
 django.setup()
 
-from purchase.models import PurchaseRequest, PurchaseRequestLine, VendorBill, VendorBillLine, Vendor
+from purchase.models import Vendor, PurchaseRequest, PurchaseRequestLine, PurchaseOrder, PurchaseOrderLine, VendorBill, VendorBillLine
 from sales.models import SaleOrder, SaleOrderLine, Invoice, InvoiceLine, Customer
 from finance.models import Payment, PaymentMethod
 from accounts.models import JournalEntry as AcctJournalEntry
@@ -148,6 +148,264 @@ def test_fifo_module():
         
     return True
 
+def test_aged_receivables():
+    print("\n[TEST: Aged Receivables Logic]")
+    customer = Customer.objects.first()
+    product = Product.objects.filter(type='product').first()
+    uom = Uom.objects.filter(name='Units').first()
+    
+    if not all([customer, product, uom]):
+        print("  [SKIP] Missing master data. Run seed_test_data.py first.")
+        return False
+
+    # Create a fresh invoice
+    invoice = Invoice.objects.create(customer=customer, date_invoice=date.today())
+    InvoiceLine.objects.create(
+        invoice=invoice, 
+        product=product, 
+        description=product.name, 
+        quantity=1, 
+        uom=uom, 
+        price_unit=Decimal('100.0')
+    )
+    
+    try:
+        invoice.action_invoice_post()
+        if invoice.state != 'posted':
+            print(f"  [FAIL] Invoice state is {invoice.state}, expected 'posted'.")
+            return False
+            
+        from accounts.models import JournalItem
+        items = JournalItem.objects.filter(entry__ref=invoice.name, account__account_type__type='receivable')
+        
+        if not items.exists():
+            print(f"  [FAIL] No receivable items found for invoice {invoice.name}.")
+            return False
+            
+        for item in items:
+            if item.amount_residual <= 0:
+                print(f"  [FAIL] Residual amount for {invoice.name} is {item.amount_residual}, expected > 0.")
+                return False
+            print(f"  [PASS] Invoice {invoice.name} posted with residual {item.amount_residual}.")
+            
+    except Exception as e:
+        print(f"  [FAIL] Exception during Aged Receivables test: {e}")
+        return False
+        
+    return True
+
+def test_so_receivables():
+    print("\n[TEST: Sales Order (Quotation) Receivables Logic]")
+    customer = Customer.objects.first()
+    product = Product.objects.filter(type='product').first()
+    uom = Uom.objects.filter(name='Units').first()
+    
+    if not all([customer, product, uom]):
+        print("  [SKIP] Missing master data. Run seed_test_data.py first.")
+        return False
+
+    # Create a fresh quotation
+    so = SaleOrder.objects.create(customer=customer)
+    SaleOrderLine.objects.create(
+        order=so, 
+        product=product, 
+        description=product.name, 
+        quantity=1, 
+        uom=uom, 
+        price_unit=Decimal('200.0')
+    )
+    
+    try:
+        so.action_confirm()
+        if so.state != 'sale':
+            print(f"  [FAIL] SO state is {so.state}, expected 'sale'.")
+            return False
+            
+        from accounts.models import JournalItem
+        items = JournalItem.objects.filter(entry__ref=so.name, account__account_type__type='receivable')
+        
+        if not items.exists():
+            print(f"  [FAIL] No receivable items found for Sales Order {so.name}.")
+            return False
+            
+        for item in items:
+            if item.amount_residual <= 0:
+                print(f"  [FAIL] Residual amount for {so.name} is {item.amount_residual}, expected > 0.")
+                return False
+            print(f"  [PASS] Sales Order {so.name} confirmed with residual {item.amount_residual}.")
+            
+    except Exception as e:
+        print(f"  [FAIL] Exception during SO Receivables test: {e}")
+        return False
+        
+    return True
+
+def test_po_payables():
+    print("\n[TEST: Purchase Order Payables Logic]")
+    vendor = Vendor.objects.first()
+    product = Product.objects.filter(type='product').first()
+    uom = Uom.objects.filter(name='Units').first()
+    
+    if not all([vendor, product, uom]):
+        print("  [SKIP] Missing master data. Run seed_test_data.py first.")
+        return False
+
+    # Create a fresh purchase order
+    po = PurchaseOrder.objects.create(vendor=vendor)
+    PurchaseOrderLine.objects.create(
+        order=po, 
+        product=product, 
+        description=product.name, 
+        quantity=1, 
+        uom=uom, 
+        price_unit=Decimal('150.0')
+    )
+    
+    try:
+        # Confirm the order (state -> 'purchase')
+        po.state = 'purchase'
+        po.save()
+        
+        if po.state != 'purchase':
+            print(f"  [FAIL] PO state is {po.state}, expected 'purchase'.")
+            return False
+            
+        from accounts.models import JournalEntry, JournalItem
+        entry = JournalEntry.objects.filter(ref=po.name).first()
+        if not entry:
+            print(f"  [FAIL] JournalEntry for {po.name} was not created.")
+            # Check for possible reasons
+            from accounts.models import Journal
+            journal = Journal.objects.filter(type='purchase').first()
+            print(f"  [DEBUG] Purchase Journal: {journal.code if journal else 'None'}")
+            print(f"  [DEBUG] Vendor Payable Account: {po.vendor.property_account_payable}")
+            return False
+            
+        items = JournalItem.objects.filter(entry=entry, account__account_type__type='payable')
+        
+        if not items.exists():
+            print(f"  [FAIL] No payable items found for Purchase Order {po.name} (Entry {entry.name} exists).")
+            # Log all items in the entry
+            all_items = JournalItem.objects.filter(entry=entry)
+            for i in all_items:
+                print(f"    - Item: {i.account.name}, Type: {i.account.account_type.type}, DR: {i.debit}, CR: {i.credit}")
+            return False
+            
+        for item in items:
+            if item.amount_residual <= 0:
+                print(f"  [FAIL] Residual amount for {po.name} is {item.amount_residual}, expected > 0.")
+                return False
+            if not item.vendor:
+                print(f"  [FAIL] Vendor not linked to JournalItem for {po.name}.")
+                return False
+            print(f"  [PASS] Purchase Order {po.name} confirmed with residual {item.amount_residual} for vendor {item.vendor.name}.")
+            
+    except Exception as e:
+        print(f"  [FAIL] Exception during PO Payables test: {e}")
+        return False
+        
+    return True
+
+def test_aged_payables():
+    print("\n[TEST: Aged Payables Logic]")
+    vendor = Vendor.objects.first()
+    product = Product.objects.filter(type='product').first()
+    
+    if not all([vendor, product]):
+        print("  [SKIP] Missing master data.")
+        return False
+        
+    bill = VendorBill.objects.create(vendor=vendor)
+    VendorBillLine.objects.create(
+        bill=bill,
+        product=product,
+        quantity=1,
+        price_unit=Decimal('500.0')
+    )
+    
+    try:
+        bill.action_post()
+        if bill.state != 'posted':
+            print(f"  [FAIL] Bill state is {bill.state}, expected 'posted'.")
+            return False
+            
+        from accounts.models import JournalItem
+        items = JournalItem.objects.filter(entry__ref__icontains=bill.name, account__account_type__type='payable')
+        
+        if not items.exists():
+            print(f"  [FAIL] No payable items found for Vendor Bill {bill.name}.")
+            return False
+            
+        for item in items:
+            if item.amount_residual <= 0:
+                print(f"  [FAIL] Residual amount for {bill.name} is {item.amount_residual}, expected > 0.")
+                return False
+            if not item.vendor:
+                print(f"  [FAIL] Vendor not linked to JournalItem for {bill.name}.")
+                return False
+            print(f"  [PASS] Vendor Bill {bill.name} posted with residual {item.amount_residual}.")
+            
+    except Exception as e:
+        print(f"  [FAIL] Exception during Aged Payables test: {e}")
+        return False
+        
+    return True
+
+def test_pr_payables():
+    print("\n[TEST: Purchase Request Payables Logic]")
+    vendor = Vendor.objects.first()
+    product = Product.objects.filter(type='product').first()
+    uom = Uom.objects.filter(name='Units').first()
+    
+    if not all([vendor, product, uom]):
+        print("  [SKIP] Missing master data. Run seed_test_data.py first.")
+        return False
+
+    # Create a fresh purchase request
+    pr = PurchaseRequest.objects.create(vendor=vendor)
+    PurchaseRequestLine.objects.create(
+        request=pr, 
+        product=product, 
+        quantity=1, 
+        uom=uom, 
+        price_unit=Decimal('200.0')
+    )
+    
+    try:
+        # Post the request
+        pr.action_post()
+        
+        if pr.state != 'posted':
+            print(f"  [FAIL] PR state is {pr.state}, expected 'posted'.")
+            return False
+            
+        from accounts.models import JournalEntry, JournalItem
+        entry = JournalEntry.objects.filter(ref=pr.name).first()
+        if not entry:
+            print(f"  [FAIL] JournalEntry for {pr.name} was not created.")
+            return False
+            
+        items = JournalItem.objects.filter(entry=entry, account__account_type__type='payable')
+        
+        if not items.exists():
+            print(f"  [FAIL] No payable items found for Purchase Request {pr.name}.")
+            return False
+            
+        for item in items:
+            if item.amount_residual <= 0:
+                print(f"  [FAIL] Residual amount for {pr.name} is {item.amount_residual}, expected > 0.")
+                return False
+            if not item.vendor:
+                print(f"  [FAIL] Vendor not linked to JournalItem for {pr.name}.")
+                return False
+            print(f"  [PASS] Purchase Request {pr.name} posted with residual {item.amount_residual} for vendor {item.vendor.name}.")
+            
+    except Exception as e:
+        print(f"  [FAIL] Exception during PR Payables test: {e}")
+        return False
+        
+    return True
+
 if __name__ == '__main__':
     print("========================================")
     print("  MindZen ERP - Rapid Acceptance Tests  ")
@@ -156,9 +414,14 @@ if __name__ == '__main__':
     res_p = test_purchase_flow()
     res_s = test_sales_flow()
     res_f = test_fifo_module()
+    res_a = test_aged_receivables()
+    res_so = test_so_receivables()
+    res_po = test_po_payables()
+    res_pr = test_pr_payables()
+    res_ap = test_aged_payables()
     
     print("\n========================================")
-    if all([res_p, res_s, res_f]):
+    if all([res_p, res_s, res_f, res_a, res_so, res_po, res_pr, res_ap]):
         print("  [SUCCESS] All UAT flows completed successfully.")
         sys.exit(0)
     else:
