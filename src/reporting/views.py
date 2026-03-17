@@ -290,7 +290,7 @@ class DashboardView(ReportingDateMixin, TemplateView):
         so_lines = SaleOrderLine.objects.filter(
             order__state__in=['sale', 'paid', 'done'],
             order__date_order__year=selected_year
-        ).values('product__name', 'product__default_code').annotate(
+        ).values('product__name').annotate(
             total_qty=Sum('quantity'),
             total_val=Sum('subtotal')
         )
@@ -298,7 +298,7 @@ class DashboardView(ReportingDateMixin, TemplateView):
         inv_lines = InvoiceLine.objects.filter(
             invoice__state__in=['posted', 'paid'],
             invoice__date_invoice__year=selected_year
-        ).filter(Q(invoice__origin__isnull=True) | Q(invoice__origin='')).values('product__name', 'product__default_code').annotate(
+        ).filter(Q(invoice__origin__isnull=True) | Q(invoice__origin='')).values('product__name').annotate(
             total_qty=Sum('quantity'),
             total_val=Sum('price_subtotal')
         )
@@ -308,14 +308,14 @@ class DashboardView(ReportingDateMixin, TemplateView):
         for line in so_lines:
             name = line['product__name']
             if name not in combined_products:
-                combined_products[name] = {'product__name': name, 'product__default_code': line['product__default_code'], 'total_qty': 0, 'total_val': 0}
+                combined_products[name] = {'product__name': name, 'total_qty': 0, 'total_val': 0}
             combined_products[name]['total_qty'] += line['total_qty']
             combined_products[name]['total_val'] += line['total_val']
             
         for line in inv_lines:
             name = line['product__name']
             if name not in combined_products:
-                combined_products[name] = {'product__name': name, 'product__default_code': line['product__default_code'], 'total_qty': 0, 'total_val': 0}
+                combined_products[name] = {'product__name': name, 'total_qty': 0, 'total_val': 0}
             combined_products[name]['total_qty'] += line['total_qty']
             combined_products[name]['total_val'] += line['total_val']
             
