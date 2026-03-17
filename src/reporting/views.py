@@ -156,29 +156,30 @@ class DashboardView(ReportingDateMixin, TemplateView):
         profit_growth = calc_growth(gross_profit, prior_gross_profit)
 
         # Orders — use aware datetimes for DateTimeField comparisons
-        def to_aware(d):
-            """Convert a date to a timezone-aware datetime at midnight."""
-            return tz.make_aware(datetime.datetime.combine(d, datetime.time.min))
+        def to_aware(d, end_of_day=False):
+            """Convert a date to a timezone-aware datetime."""
+            time = datetime.time.max if end_of_day else datetime.time.min
+            return tz.make_aware(datetime.datetime.combine(d, time))
 
         kpi_orders_so = SaleOrder.objects.filter(
-            date_order__gte=to_aware(date_start), date_order__lte=to_aware(date_end),
+            date_order__gte=to_aware(date_start), date_order__lte=to_aware(date_end, end_of_day=True),
             state__in=['sale', 'paid', 'done']
         ).count()
         
         kpi_orders_inv = Invoice.objects.filter(
-            date_invoice__gte=to_aware(date_start), date_invoice__lte=to_aware(date_end),
+            date_invoice__gte=to_aware(date_start), date_invoice__lte=to_aware(date_end, end_of_day=True),
             state__in=['posted', 'paid']
         ).filter(Q(origin__isnull=True) | Q(origin='')).count()
         
         kpi_orders = kpi_orders_so + kpi_orders_inv
         
         prior_orders_so = SaleOrder.objects.filter(
-            date_order__gte=to_aware(prior_start), date_order__lte=to_aware(prior_end),
+            date_order__gte=to_aware(prior_start), date_order__lte=to_aware(prior_end, end_of_day=True),
             state__in=['sale', 'paid', 'done']
         ).count()
         
         prior_orders_inv = Invoice.objects.filter(
-            date_invoice__gte=to_aware(prior_start), date_invoice__lte=to_aware(prior_end),
+            date_invoice__gte=to_aware(prior_start), date_invoice__lte=to_aware(prior_end, end_of_day=True),
             state__in=['posted', 'paid']
         ).filter(Q(origin__isnull=True) | Q(origin='')).count()
         

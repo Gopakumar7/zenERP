@@ -53,8 +53,11 @@ else:
     print("Admin user already exists. Skipping.")
 EOF
 
-echo "Running seed test data..."
+echo "Running Seed test data..."
 docker-compose run --rm -T web python src/seed_test_data.py
+
+echo "Running Unit tests..."
+docker-compose run --rm -T web python src/manage.py test
 
 echo "Running end to end tests..."
 docker-compose run --rm -T web python src/test_end_to_end.py

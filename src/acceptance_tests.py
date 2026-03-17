@@ -13,6 +13,8 @@ from purchase.models import Vendor, PurchaseRequest, PurchaseRequestLine, Purcha
 from sales.models import SaleOrder, SaleOrderLine, Invoice, InvoiceLine, Customer
 from finance.models import Payment, PaymentMethod
 from accounts.models import JournalEntry as AcctJournalEntry
+from reporting.views import DashboardView
+from django.test import RequestFactory
 from inventory.models import Product, Uom
 
 from inventory_fifo.models import Product as FifoProduct, Warehouse as FifoWarehouse, WarehouseStock
@@ -406,6 +408,61 @@ def test_pr_payables():
         
     return True
 
+def test_order_volume_report():
+    print("\n[TEST: Order Volume Report KPI]")
+    customer = Customer.objects.first()
+    product = Product.objects.filter(type='product').first()
+    uom = Uom.objects.filter(name='Units').first()
+    
+    if not all([customer, product, uom]):
+        print("  [SKIP] Missing master data. Run seed_test_data.py first.")
+        return False
+
+    factory = RequestFactory()
+    request = factory.get('/dashboard/', {'timeframe': 'ytd'})
+    
+    # Mock User for Dashboard View (required for admin/sidebar logic)
+    from django.contrib.auth import get_user_model
+    User = get_user_model()
+    user = User.objects.filter(is_staff=True).first()
+    if not user:
+        user = User(username='acceptance_test_user', is_staff=True)
+    request.user = user
+    
+    view = DashboardView()
+    view.request = request
+    
+    # Get initial count
+    try:
+        initial_context = view.get_context_data()
+        initial_orders = initial_context['kpi_orders']
+        
+        # 1. Create Sale Order and confirm
+        so = SaleOrder.objects.create(customer=customer)
+        SaleOrderLine.objects.create(order=so, product=product, quantity=1, uom=uom, price_unit=Decimal('100.0'))
+        so.action_confirm()
+
+        # 2. Create Standalone Invoice and post
+        inv = Invoice.objects.create(customer=customer, origin='')
+        InvoiceLine.objects.create(invoice=inv, product=product, quantity=1, uom=uom, price_unit=Decimal('100.0'))
+        inv.action_invoice_post()
+
+        # Get new count
+        new_context = view.get_context_data()
+        new_orders = new_context['kpi_orders']
+        
+        expected = initial_orders + 2
+        if new_orders == expected:
+            print(f"  [PASS] Order Volume KPI increased correctly from {initial_orders} to {new_orders}.")
+            return True
+        else:
+            print(f"  [FAIL] Order Volume KPI is {new_orders}, expected {expected}. Check if current-day filtering is working.")
+            return False
+            
+    except Exception as e:
+        print(f"  [FAIL] Exception during Order Volume Report test: {e}")
+        return False
+
 if __name__ == '__main__':
     print("========================================")
     print("  MindZen ERP - Rapid Acceptance Tests  ")
@@ -419,9 +476,10 @@ if __name__ == '__main__':
     res_po = test_po_payables()
     res_pr = test_pr_payables()
     res_ap = test_aged_payables()
+    res_ov = test_order_volume_report()
     
     print("\n========================================")
-    if all([res_p, res_s, res_f, res_a, res_so, res_po, res_pr, res_ap]):
+    if all([res_p, res_s, res_f, res_a, res_so, res_po, res_pr, res_ap, res_ov]):
         print("  [SUCCESS] All UAT flows completed successfully.")
         sys.exit(0)
     else:
