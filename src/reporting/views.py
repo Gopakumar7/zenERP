@@ -7,7 +7,9 @@ import json
 import datetime
 import calendar
 from dateutil.relativedelta import relativedelta
-from sales.models import SaleOrderLine, SaleOrder
+from django.db import models
+from django.db.models import Q
+from sales.models import SaleOrderLine, SaleOrder, Invoice, InvoiceLine
 
 class ReportingDateMixin:
     """Mixin to handle date range selection and timeframe calculations across reports."""
@@ -158,15 +160,29 @@ class DashboardView(ReportingDateMixin, TemplateView):
             """Convert a date to a timezone-aware datetime at midnight."""
             return tz.make_aware(datetime.datetime.combine(d, datetime.time.min))
 
-        kpi_orders = SaleOrder.objects.filter(
+        kpi_orders_so = SaleOrder.objects.filter(
             date_order__gte=to_aware(date_start), date_order__lte=to_aware(date_end),
-            state__in=['sale', 'done']
+            state__in=['sale', 'paid', 'done']
         ).count()
         
-        prior_orders = SaleOrder.objects.filter(
+        kpi_orders_inv = Invoice.objects.filter(
+            date_invoice__gte=to_aware(date_start), date_invoice__lte=to_aware(date_end),
+            state__in=['posted', 'paid']
+        ).filter(Q(origin__isnull=True) | Q(origin='')).count()
+        
+        kpi_orders = kpi_orders_so + kpi_orders_inv
+        
+        prior_orders_so = SaleOrder.objects.filter(
             date_order__gte=to_aware(prior_start), date_order__lte=to_aware(prior_end),
-            state__in=['sale', 'done']
+            state__in=['sale', 'paid', 'done']
         ).count()
+        
+        prior_orders_inv = Invoice.objects.filter(
+            date_invoice__gte=to_aware(prior_start), date_invoice__lte=to_aware(prior_end),
+            state__in=['posted', 'paid']
+        ).filter(Q(origin__isnull=True) | Q(origin='')).count()
+        
+        prior_orders = prior_orders_so + prior_orders_inv
         
         orders_growth = calc_growth(kpi_orders, prior_orders)
 
@@ -268,15 +284,42 @@ class DashboardView(ReportingDateMixin, TemplateView):
         context['chart_ar_aging_data'] = list(aging_buckets.values())
         
         
-        # 3. Top Products (Table)
-        # Based on Confirmed Sales Lines
-        top_products = SaleOrderLine.objects.filter(
-            order__state__in=['sale', 'done'],
+        # 3. Top Products (Table) - Combined SO and Standalone Invoice lines
+        from django.db.models import F
+        
+        so_lines = SaleOrderLine.objects.filter(
+            order__state__in=['sale', 'paid', 'done'],
             order__date_order__year=selected_year
-        ).values('product__name').annotate(
+        ).values('product__name', 'product__default_code').annotate(
             total_qty=Sum('quantity'),
             total_val=Sum('subtotal')
-        ).order_by('-total_val')[:5]
+        )
+
+        inv_lines = InvoiceLine.objects.filter(
+            invoice__state__in=['posted', 'paid'],
+            invoice__date_invoice__year=selected_year
+        ).filter(Q(invoice__origin__isnull=True) | Q(invoice__origin='')).values('product__name', 'product__default_code').annotate(
+            total_qty=Sum('quantity'),
+            total_val=Sum('price_subtotal')
+        )
+        
+        # Merge results in Python
+        combined_products = {}
+        for line in so_lines:
+            name = line['product__name']
+            if name not in combined_products:
+                combined_products[name] = {'product__name': name, 'product__default_code': line['product__default_code'], 'total_qty': 0, 'total_val': 0}
+            combined_products[name]['total_qty'] += line['total_qty']
+            combined_products[name]['total_val'] += line['total_val']
+            
+        for line in inv_lines:
+            name = line['product__name']
+            if name not in combined_products:
+                combined_products[name] = {'product__name': name, 'product__default_code': line['product__default_code'], 'total_qty': 0, 'total_val': 0}
+            combined_products[name]['total_qty'] += line['total_qty']
+            combined_products[name]['total_val'] += line['total_val']
+            
+        top_products = sorted(combined_products.values(), key=lambda x: x['total_val'], reverse=True)[:5]
 
         context['top_products'] = top_products
         
