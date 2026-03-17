@@ -66,46 +66,71 @@ class Uom(models.Model):
 
 def _get_default_income_account():
     try:
+        from django.db import connection
         from core.models import CompanyConfiguration
+        from accounts.models import Account
+        if 'core_companyconfiguration' not in connection.introspection.table_names():
+            return None
         acc_id = CompanyConfiguration.get_solo().default_account_income_id
         if acc_id is not None: return acc_id
-        from accounts.models import Account
+        if 'accounts_account' not in connection.introspection.table_names():
+            return None
         return Account.objects.get(code='400000').id
     except Exception: return None
 
 def _get_default_expense_account():
     try:
+        from django.db import connection
         from core.models import CompanyConfiguration
+        from accounts.models import Account
+        if 'core_companyconfiguration' not in connection.introspection.table_names():
+            return None
         acc_id = CompanyConfiguration.get_solo().default_account_expense_id
         if acc_id is not None: return acc_id
-        from accounts.models import Account
+        if 'accounts_account' not in connection.introspection.table_names():
+            return None
         return Account.objects.get(code='600000').id
     except Exception: return None
 
 def _get_default_stock_account():
     try:
+        from django.db import connection
         from core.models import CompanyConfiguration
+        from accounts.models import Account
+        if 'core_companyconfiguration' not in connection.introspection.table_names():
+            return None
         acc_id = CompanyConfiguration.get_solo().default_account_stock_id
         if acc_id is not None: return acc_id
-        from accounts.models import Account
+        if 'accounts_account' not in connection.introspection.table_names():
+            return None
         return Account.objects.get(code='100100').id
     except Exception: return None
 
 def _get_default_stock_in_account():
     try:
+        from django.db import connection
         from core.models import CompanyConfiguration
+        from accounts.models import Account
+        if 'core_companyconfiguration' not in connection.introspection.table_names():
+            return None
         acc_id = CompanyConfiguration.get_solo().default_account_stock_in_id
         if acc_id is not None: return acc_id
-        from accounts.models import Account
+        if 'accounts_account' not in connection.introspection.table_names():
+            return None
         return Account.objects.get(code='200100').id
     except Exception: return None
 
 def _get_default_stock_out_account():
     try:
+        from django.db import connection
         from core.models import CompanyConfiguration
+        from accounts.models import Account
+        if 'core_companyconfiguration' not in connection.introspection.table_names():
+            return None
         acc_id = CompanyConfiguration.get_solo().default_account_stock_out_id
         if acc_id is not None: return acc_id
-        from accounts.models import Account
+        if 'accounts_account' not in connection.introspection.table_names():
+            return None
         return Account.objects.get(code='100100').id
     except Exception: return None
 

@@ -9,7 +9,10 @@ from simple_history.models import HistoricalRecords
 
 def _get_default_customer_receivable_account():
     try:
+        from django.db import connection
         from accounts.models import Account
+        if 'accounts_account' not in connection.introspection.table_names():
+            return None
         acc = Account.objects.filter(code='110000').first()
         if not acc: acc = Account.objects.filter(account_type__type='receivable').exclude(name__icontains='test').first()
         return acc.id if acc else None
@@ -18,7 +21,10 @@ def _get_default_customer_receivable_account():
 
 def _get_default_customer_payable_account():
     try:
+        from django.db import connection
         from accounts.models import Account
+        if 'accounts_account' not in connection.introspection.table_names():
+            return None
         acc = Account.objects.filter(code='210000').first()
         if not acc: acc = Account.objects.filter(account_type__type='payable').exclude(name__icontains='test').first()
         return acc.id if acc else None
@@ -288,7 +294,10 @@ class SaleOrder(models.Model):
 
 def get_default_sale_tax():
     try:
+        from django.db import connection
         from core.models import CompanyConfiguration
+        if 'core_companyconfiguration' not in connection.introspection.table_names():
+            return None
         config = CompanyConfiguration.get_solo()
         return config.default_sale_tax_id
     except Exception:

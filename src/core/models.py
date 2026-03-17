@@ -2,27 +2,42 @@ from django.db import models
 import pytz
 
 def _get_default_company_income_account():
+    from django.db import connection
     from accounts.models import Account
+    if 'accounts_account' not in connection.introspection.table_names():
+        return None
     try: return Account.objects.get(code='400000').id
     except Exception: return None
 
 def _get_default_company_expense_account():
+    from django.db import connection
     from accounts.models import Account
+    if 'accounts_account' not in connection.introspection.table_names():
+        return None
     try: return Account.objects.get(code='600000').id
     except Exception: return None
 
 def _get_default_company_stock_account():
+    from django.db import connection
     from accounts.models import Account
+    if 'accounts_account' not in connection.introspection.table_names():
+        return None
     try: return Account.objects.get(code='100100').id
     except Exception: return None
 
 def _get_default_company_stock_in_account():
+    from django.db import connection
     from accounts.models import Account
+    if 'accounts_account' not in connection.introspection.table_names():
+        return None
     try: return Account.objects.get(code='200100').id
     except Exception: return None
 
 def _get_default_company_stock_out_account():
+    from django.db import connection
     from accounts.models import Account
+    if 'accounts_account' not in connection.introspection.table_names():
+        return None
     try: return Account.objects.get(code='100100').id
     except Exception: return None
 class CompanyConfiguration(models.Model):
