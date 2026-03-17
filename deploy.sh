@@ -33,18 +33,12 @@ docker-compose up -d db
 echo "Waiting for database to initialize..."
 sleep 15
 
-echo "Starting web container..."
-docker-compose up -d web
-
-echo "Waiting for web container..."
-sleep 10
-
 echo "Running Django migrations..."
-docker-compose exec -T web python src/manage.py migrate
+docker-compose run --rm -T web python src/manage.py migrate
 
 echo "Creating admin superuser (admin/admin)..."
 
-docker-compose exec -T web python src/manage.py shell <<EOF
+docker-compose run --rm -T web python src/manage.py shell <<EOF
 from django.contrib.auth import get_user_model
 User = get_user_model()
 
@@ -60,13 +54,19 @@ else:
 EOF
 
 echo "Running seed test data..."
-docker-compose exec -T web python src/seed_test_data.py
+docker-compose run --rm -T web python src/seed_test_data.py
 
 echo "Running end to end tests..."
-docker-compose exec -T web python src/test_end_to_end.py
+docker-compose run --rm -T web python src/test_end_to_end.py
 
 echo "Running Acceptance tests..."
-docker-compose exec -T web python src/acceptance_tests.py
+docker-compose run --rm -T web python src/acceptance_tests.py
+
+echo "Starting web container..."
+docker-compose up -d web
+
+echo "Waiting for web container..."
+sleep 10
 
 echo "-------------------------------------"
 docker-compose ps
