@@ -8,16 +8,22 @@ from django.conf import settings
 from simple_history.models import HistoricalRecords
 
 def _get_default_customer_receivable_account():
-    from accounts.models import Account
-    acc = Account.objects.filter(code='110000').first()
-    if not acc: acc = Account.objects.filter(account_type__type='receivable').exclude(name__icontains='test').first()
-    return acc.id if acc else None
+    try:
+        from accounts.models import Account
+        acc = Account.objects.filter(code='110000').first()
+        if not acc: acc = Account.objects.filter(account_type__type='receivable').exclude(name__icontains='test').first()
+        return acc.id if acc else None
+    except Exception:
+        return None
 
 def _get_default_customer_payable_account():
-    from accounts.models import Account
-    acc = Account.objects.filter(code='210000').first()
-    if not acc: acc = Account.objects.filter(account_type__type='payable').exclude(name__icontains='test').first()
-    return acc.id if acc else None
+    try:
+        from accounts.models import Account
+        acc = Account.objects.filter(code='210000').first()
+        if not acc: acc = Account.objects.filter(account_type__type='payable').exclude(name__icontains='test').first()
+        return acc.id if acc else None
+    except Exception:
+        return None
 
 class Customer(models.Model):
     name = models.CharField(max_length=255)
@@ -281,9 +287,12 @@ class SaleOrder(models.Model):
         self.save() # This triggers the stock moves and accounting in save()
 
 def get_default_sale_tax():
-    from core.models import CompanyConfiguration
-    config = CompanyConfiguration.get_solo()
-    return config.default_sale_tax_id
+    try:
+        from core.models import CompanyConfiguration
+        config = CompanyConfiguration.get_solo()
+        return config.default_sale_tax_id
+    except Exception:
+        return None
 
 class SaleOrderLine(models.Model):
     order = models.ForeignKey(SaleOrder, on_delete=models.CASCADE, related_name='lines')

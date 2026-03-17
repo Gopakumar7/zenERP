@@ -5,21 +5,30 @@ from decimal import Decimal
 from simple_history.models import HistoricalRecords
 
 def get_default_purchase_tax():
-    from core.models import CompanyConfiguration
-    config = CompanyConfiguration.get_solo()
-    return config.default_purchase_tax_id
+    try:
+        from core.models import CompanyConfiguration
+        config = CompanyConfiguration.get_solo()
+        return config.default_purchase_tax_id
+    except Exception:
+        return None
 
 def _get_default_vendor_payable_account():
-    from accounts.models import Account
-    acc = Account.objects.filter(code='210000').first()
-    if not acc: acc = Account.objects.filter(account_type__type='payable').exclude(name__icontains='test').first()
-    return acc.id if acc else None
+    try:
+        from accounts.models import Account
+        acc = Account.objects.filter(code='210000').first()
+        if not acc: acc = Account.objects.filter(account_type__type='payable').exclude(name__icontains='test').first()
+        return acc.id if acc else None
+    except Exception:
+        return None
 
 def _get_default_vendor_receivable_account():
-    from accounts.models import Account
-    acc = Account.objects.filter(code='110000').first()
-    if not acc: acc = Account.objects.filter(account_type__type='receivable').exclude(name__icontains='test').first()
-    return acc.id if acc else None
+    try:
+        from accounts.models import Account
+        acc = Account.objects.filter(code='110000').first()
+        if not acc: acc = Account.objects.filter(account_type__type='receivable').exclude(name__icontains='test').first()
+        return acc.id if acc else None
+    except Exception:
+        return None
 
 class Vendor(models.Model):
     name = models.CharField(max_length=255)
