@@ -463,6 +463,93 @@ def test_order_volume_report():
         print(f"  [FAIL] Exception during Order Volume Report test: {e}")
         return False
 
+def test_aged_payment_reporting():
+    print("\n[TEST: Aged Payment Removal from Report - All Types]")
+    from django.test import RequestFactory
+    from reporting.views import AgedPayableView, AgedReceivableView
+    factory = RequestFactory()
+    
+    # 0. Setup User
+    from django.contrib.auth import get_user_model
+    User = get_user_model()
+    user = User.objects.filter(is_staff=True).first()
+    if not user: user = User(username='acceptance_test_user_report', is_staff=True)
+
+    vendor = Vendor.objects.first()
+    customer = Customer.objects.first()
+    product = Product.objects.filter(type='product').first()
+    uom = Uom.objects.get_or_create(name='Unit')[0]
+
+    if not all([vendor, customer, product]):
+        print("  [SKIP] Missing master data.")
+        return False
+
+    types_to_test = [
+        ('VendorBill', 'purchase', AgedPayableView),
+        ('PurchaseRequest', 'purchase', AgedPayableView),
+        ('PurchaseOrder', 'purchase', AgedPayableView),
+        ('Invoice', 'sale', AgedReceivableView),
+        ('SaleOrder', 'sale', AgedReceivableView),
+    ]
+
+    all_ok = True
+    for model_name, category, view_class in types_to_test:
+        print(f"  Testing {model_name}...")
+        
+        # 1. Create and Post
+        obj = None
+        if model_name == 'VendorBill':
+            obj = VendorBill.objects.create(vendor=vendor)
+            VendorBillLine.objects.create(bill=obj, product=product, quantity=1, uom=uom, price_unit=Decimal('100.0'))
+            obj.action_post()
+        elif model_name == 'PurchaseRequest':
+            obj = PurchaseRequest.objects.create(vendor=vendor)
+            from purchase.models import PurchaseRequestLine
+            PurchaseRequestLine.objects.create(request=obj, product=product, quantity=1, uom=uom, price_unit=Decimal('100.0'))
+            obj.action_post()
+        elif model_name == 'PurchaseOrder':
+            obj = PurchaseOrder.objects.create(vendor=vendor)
+            from purchase.models import PurchaseOrderLine
+            PurchaseOrderLine.objects.create(order=obj, product=product, quantity=1, uom=uom, price_unit=Decimal('100.0'))
+            obj.state = 'purchase'
+            obj.save() # Triggers accounting
+        elif model_name == 'Invoice':
+            obj = Invoice.objects.create(customer=customer)
+            InvoiceLine.objects.create(invoice=obj, product=product, quantity=1, uom=uom, price_unit=Decimal('100.0'))
+            obj.action_invoice_post()
+        elif model_name == 'SaleOrder':
+            obj = SaleOrder.objects.create(customer=customer)
+            SaleOrderLine.objects.create(order=obj, product=product, quantity=1, uom=uom, price_unit=Decimal('100.0'))
+            obj.action_confirm()
+
+        # 2. Check Report Before
+        url = '/reporting/aged-payables/' if category == 'purchase' else '/reporting/aged-receivables/'
+        request = factory.get(url)
+        request.user = user
+        view = view_class()
+        view.request = request
+        context = view.get_context_data()
+        
+        found_before = any(i['ref'].startswith(obj.name) for i in context['items'])
+        if not found_before:
+            print(f"    [FAIL] {model_name} not found in report after posting.")
+            all_ok = False
+            continue
+            
+        # 3. Pay
+        obj.register_payment()
+        
+        # 4. Check Report After
+        context = view.get_context_data()
+        found_after = any(i['ref'].startswith(obj.name) for i in context['items'])
+        if found_after:
+            print(f"    [FAIL] {model_name} still found in report after payment.")
+            all_ok = False
+        else:
+            print(f"    [PASS] {model_name} removed from report after payment.")
+
+    return all_ok
+
 if __name__ == '__main__':
     print("========================================")
     print("  MindZen ERP - Rapid Acceptance Tests  ")
@@ -477,9 +564,10 @@ if __name__ == '__main__':
     res_pr = test_pr_payables()
     res_ap = test_aged_payables()
     res_ov = test_order_volume_report()
+    res_apr = test_aged_payment_reporting()
     
     print("\n========================================")
-    if all([res_p, res_s, res_f, res_a, res_so, res_po, res_pr, res_ap, res_ov]):
+    if all([res_p, res_s, res_f, res_a, res_so, res_po, res_pr, res_ap, res_ov, res_apr]):
         print("  [SUCCESS] All UAT flows completed successfully.")
         sys.exit(0)
     else:

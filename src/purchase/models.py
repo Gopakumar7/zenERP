@@ -174,11 +174,43 @@ class PurchaseOrder(models.Model):
             )
             entry.state = 'posted'
             entry.save()
-        else:
-            entry.delete()
-
     def __str__(self):
         return self.name
+
+    def register_payment(self, payment_method_code='cash'):
+        """
+        Quick Payment Registration for Confirmed PO.
+        """
+        if self.state != 'purchase':
+             raise ValueError("Order must be Confirmed (Purchase Order) to register payment.")
+        
+        from finance.models import Payment, PaymentMethod
+        method = PaymentMethod.objects.filter(code=payment_method_code).first()
+        if not method:
+             method = PaymentMethod.objects.first()
+             
+        payment = Payment.objects.create(
+            date=timezone.now().date(),
+            amount=self.amount_total,
+            payment_method=method,
+            vendor=self.vendor,
+            payment_type='outbound',
+            ref=f"Payment for {self.name}",
+            state='draft'
+        )
+        
+        # Reconciliation Logic
+        from accounts.models import JournalItem
+        items_to_reconcile = JournalItem.objects.filter(
+            entry__ref=self.name,
+            account__account_type__type='payable',
+            reconciled=False
+        )
+        
+        payment.action_post(reconcile_items=items_to_reconcile)
+        
+        self.state = 'done' # standard PO state after full pay/receive is 'done'
+        self.save()
 
 class PurchaseOrderLine(models.Model):
     order = models.ForeignKey(PurchaseOrder, on_delete=models.CASCADE, related_name='lines')
@@ -187,7 +219,7 @@ class PurchaseOrderLine(models.Model):
     quantity = models.PositiveIntegerField(default=1)
     uom = models.ForeignKey(Uom, on_delete=models.SET_NULL, null=True, blank=True)
     price_unit = models.DecimalField(max_digits=10, decimal_places=2, default=Decimal('0.0'))
-    taxes = models.ForeignKey('accounts.Tax', on_delete=models.SET_NULL, null=True, blank=True, verbose_name="Tax", default=get_default_purchase_tax)
+    taxes = models.ManyToManyField('accounts.Tax', blank=True, verbose_name="Taxes")
     
     subtotal = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal('0.0'), verbose_name="Subtotal (Excl. Tax)")
     price_tax = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal('0.0'), verbose_name="Tax Amount")
@@ -200,18 +232,19 @@ class PurchaseOrderLine(models.Model):
         base_amount = self.quantity * self.price_unit
         tax_amount = Decimal('0.0')
         
-        if self.taxes:
-            tax = self.taxes
-            if tax.amount_type == 'percent':
-                if not tax.price_include:
-                     tax_amount += base_amount * (tax.amount / Decimal('100.0'))
-                else:
-                     base_excl = base_amount / (Decimal(1) + (tax.amount / Decimal('100.0')))
-                     split_tax = base_amount - base_excl
-                     tax_amount += split_tax
-                     base_amount = base_excl
-            elif tax.amount_type == 'fixed':
-                tax_amount += tax.amount * self.quantity
+        # Multi-Tax Support (v10.34)
+        if self.pk:
+            for tax in self.taxes.all():
+                if tax.amount_type == 'percent':
+                    if not tax.price_include:
+                         tax_amount += base_amount * (tax.amount / Decimal('100.0'))
+                    else:
+                         base_excl = base_amount / (Decimal(1) + (tax.amount / Decimal('100.0')))
+                         split_tax = base_amount - base_excl
+                         tax_amount += split_tax
+                         base_amount = base_excl
+                elif tax.amount_type == 'fixed':
+                    tax_amount += tax.amount * self.quantity
         
         self.price_tax = tax_amount
         self.subtotal = base_amount 
@@ -526,7 +559,16 @@ class VendorBill(models.Model):
             ref=f"Payment for {self.name}",
             state='draft'
         )
-        payment.action_post()
+        
+        # Reconciliation Logic: Find the payable item of this bill
+        from accounts.models import JournalItem
+        items_to_reconcile = JournalItem.objects.filter(
+            entry__ref__icontains=self.name,
+            account__account_type__type='payable',
+            reconciled=False
+        )
+        
+        payment.action_post(reconcile_items=items_to_reconcile)
         
         self.state = 'paid'
         self.save()
@@ -558,12 +600,13 @@ class VendorBillLine(models.Model):
         base = self.quantity * self.price_unit
         tax_amt = Decimal('0.0')
         
-        for tax in taxes:
-             # Basic Percent
-             if tax.amount_type == 'percent':
-                 tax_amt += base * (tax.amount / Decimal('100.0'))
-             else:
-                 tax_amt += tax.amount * self.quantity
+        if self.pk:
+            for tax in self.taxes.all():
+                 # Basic Percent
+                 if tax.amount_type == 'percent':
+                     tax_amt += base * (tax.amount / Decimal('100.0'))
+                 else:
+                     tax_amt += tax.amount * self.quantity
         
         self.price_subtotal = base
         self.price_tax = tax_amt
@@ -672,15 +715,36 @@ class PurchaseRequest(models.Model):
                      if not acct: acct = product.property_account_expense # Fallback
                      if not acct: raise ValueError(f"No Account for {product.name}")
                      
+                     # Split Tax from Base (v10.15)
                      JournalItem.objects.create(
                          entry=entry,
                          account=acct,
-                         label=f"{self.name} - {product.name}",
-                         debit=line.price_total,
+                         label=f"{self.name} - {product.name} (Base)",
+                         debit=line.price_subtotal,
                          credit=0,
                          vendor=self.vendor
                      )
-                     total_credit += line.price_total
+                     total_credit += line.price_subtotal
+
+                     # Multiple Taxes (v10.34 M2M)
+                     if line.pk:
+                         for tax in line.taxes.all():
+                             if tax.account:
+                                 this_tax_amt = Decimal('0.0')
+                                 if tax.amount_type == 'percent':
+                                      this_tax_amt = line.price_subtotal * (tax.amount / Decimal('100.0'))
+                                 else:
+                                      this_tax_amt = tax.amount * line.quantity
+                                      
+                                 JournalItem.objects.create(
+                                     entry=entry,
+                                     account=tax.account,
+                                     label=f"{self.name} - {tax.name}",
+                                     debit=this_tax_amt,
+                                     credit=0,
+                                     vendor=self.vendor
+                                 )
+                                 total_credit += this_tax_amt
                      
                 # Credit Payable
                 JournalItem.objects.create(
@@ -749,7 +813,17 @@ class PurchaseRequest(models.Model):
             ref=f"Payment for {self.name}",
             state='draft'
         )
-        pay.action_post()
+        
+        # Reconciliation Logic
+        from accounts.models import JournalItem
+        items_to_reconcile = JournalItem.objects.filter(
+            entry__ref__icontains=self.name,
+            account__account_type__type='payable',
+            reconciled=False
+        )
+        
+        pay.action_post(reconcile_items=items_to_reconcile)
+        
         self.state = 'paid'
         self.save()
 
@@ -763,7 +837,7 @@ class PurchaseRequestLine(models.Model):
     quantity = models.PositiveIntegerField(default=1)
     uom = models.ForeignKey(Uom, on_delete=models.SET_NULL, null=True, blank=True)
     price_unit = models.DecimalField(max_digits=10, decimal_places=2, default=Decimal('0.0'))
-    taxes = models.ForeignKey('accounts.Tax', on_delete=models.SET_NULL, null=True, blank=True, verbose_name="Tax", default=get_default_purchase_tax)
+    taxes = models.ManyToManyField('accounts.Tax', blank=True, verbose_name="Taxes")
     
     price_subtotal = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal('0.0'), verbose_name="Subtotal (Excl. Tax)")
     price_tax = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal('0.0'), verbose_name="Tax Amount")
@@ -776,18 +850,19 @@ class PurchaseRequestLine(models.Model):
         base_amount = self.quantity * self.price_unit
         tax_amount = Decimal('0.0')
         
-        if self.taxes:
-            tax = self.taxes
-            if tax.amount_type == 'percent':
-                if not tax.price_include:
-                     tax_amount += base_amount * (tax.amount / Decimal('100.0'))
-                else:
-                     base_excl = base_amount / (Decimal(1) + (tax.amount / Decimal('100.0')))
-                     split_tax = base_amount - base_excl
-                     tax_amount += split_tax
-                     base_amount = base_excl
-            elif tax.amount_type == 'fixed':
-                tax_amount += tax.amount * self.quantity
+        # Multi-Tax Support (v10.34)
+        if self.pk:
+            for tax in self.taxes.all():
+                if tax.amount_type == 'percent':
+                    if not tax.price_include:
+                         tax_amount += base_amount * (tax.amount / Decimal('100.0'))
+                    else:
+                         base_excl = base_amount / (Decimal(1) + (tax.amount / Decimal('100.0')))
+                         split_tax = base_amount - base_excl
+                         tax_amount += split_tax
+                         base_amount = base_excl
+                elif tax.amount_type == 'fixed':
+                    tax_amount += tax.amount * self.quantity
         
         self.price_tax = tax_amount
         self.price_subtotal = base_amount 

@@ -41,7 +41,7 @@ class Payment(models.Model):
             self.name = f"{prefix}/{year}/{str(count).zfill(4)}"
         super().save(*args, **kwargs)
 
-    def action_post(self):
+    def action_post(self, reconcile_items=None):
         if self.state == 'posted':
             return
             
@@ -105,6 +105,7 @@ class Payment(models.Model):
             # Inbound: Dr Bank (Liquidity), Cr Receivable (Counterpart)
             # Outbound: Dr Payable (Counterpart), Cr Bank (Liquidity)
             
+            p_item = None
             if self.payment_type == 'inbound':
                 # Dr Bank
                 JournalItem.objects.create(
@@ -115,7 +116,7 @@ class Payment(models.Model):
                     credit=0
                 )
                 # Cr Receivable
-                JournalItem.objects.create(
+                p_item = JournalItem.objects.create(
                     entry=entry,
                     account=counterpart_acct,
                     label=f"Payment from {self.partner.name}",
@@ -125,7 +126,7 @@ class Payment(models.Model):
                 )
             else:
                 # Dr Payable
-                JournalItem.objects.create(
+                p_item = JournalItem.objects.create(
                     entry=entry,
                     account=counterpart_acct,
                     label=f"Payment to {self.vendor.name}",
@@ -145,6 +146,12 @@ class Payment(models.Model):
             entry.save()
             
             self.journal_entry = entry
+            
+            # 5. Reconciliation
+            if p_item and reconcile_items:
+                for item in reconcile_items:
+                    p_item.reconcile_with(item)
+                    
         except ValueError:
             pass
         self.state = 'posted'

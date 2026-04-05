@@ -1,3 +1,4 @@
+from django.conf import settings
 from .models import CompanyConfiguration
 
 def access_global_config(request):
@@ -9,5 +10,6 @@ def access_global_config(request):
     # Simply return the singleton. 
     # Logic in get_solo ensures it exists.
     return {
-        'company_config': CompanyConfiguration.get_solo()
+        'company_config': CompanyConfiguration.get_solo(),
+        'active_modules': getattr(settings, 'ACTIVE_MODULES', [])
     }

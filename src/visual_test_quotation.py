@@ -190,8 +190,26 @@ async def run_visual_test():
         print(f"    OK - Draft saved (Order id={order_id})")
         await page.wait_for_timeout(1000)
 
-        # ── STEP 6: Confirm Order ──────────────────────────────────
-        await show_step(page, "6/6 — Confirming Order → Stock updated")
+        # ── STEP 6: Send Email ─────────────────────────────────────
+        await show_step(page, "6/7 — Sending Email (Requirement for Confirmation)")
+
+        email_btn = page.locator('a.button:has-text("Send Email")')
+        if await email_btn.count() > 0:
+            print("    Clicking 'Send Email' button...")
+            await email_btn.click()
+            await page.wait_for_timeout(800)
+
+            # Handle modal
+            modal_ok = page.locator('#modal-confirm-btn')
+            if await modal_ok.count() > 0:
+                print("    Confirming Email modal...")
+                await modal_ok.click()
+                await page.wait_for_timeout(2000) # Wait for page reload/state change
+        else:
+            print("    Warning: Send Email button not found!")
+
+        # ── STEP 7: Confirm Order ──────────────────────────────────
+        await show_step(page, "7/7 — Confirming Order → Stock updated")
 
         confirm_btn = page.locator('a.button:has-text("Confirm Order")')
         if await confirm_btn.count() > 0:

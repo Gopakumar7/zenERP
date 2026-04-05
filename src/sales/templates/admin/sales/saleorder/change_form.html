@@ -58,7 +58,7 @@
             customs.appendChild(emailBtn);
             {% endif %}
 
-            {% if original.pk and original.state == 'sent' %}
+            {% if original.pk and original.state == 'draft' or original.state == 'sent' %}
             const confirmBtn = document.createElement('a');
             confirmBtn.href = "{% url 'admin:saleorder-action' original.pk 'confirm' %}";
             confirmBtn.className = "button";

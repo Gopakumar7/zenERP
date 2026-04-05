@@ -24,18 +24,51 @@
     <!-- App Launcher Grid -->
     <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-6 sm:gap-8">
         {% include "components/_app_tile.html" with name="Asset" icon="landmark" color="text-teal-500" %}
+        
+        {% if 'sales' in active_modules %}
         {% include "components/_app_tile.html" with name="Customers" icon="users" color="text-blue-500" url="/admin/sales/customer/" %}
+        {% endif %}
+        
+        {% if 'purchase' in active_modules %}
         {% include "components/_app_tile.html" with name="Vendors" icon="store" color="text-indigo-500" url="/admin/purchase/vendor/" %}
+        {% endif %}
+        
         {% include "components/_app_tile.html" with name="Contacts" icon="contact" color="text-green-500" %}
+        
+        {% if 'sales' in active_modules %}
         {% include "components/_app_tile.html" with name="Sales" icon="trending-up" color="text-amber-500" url="/admin/sales/" %}
+        {% endif %}
+        
+        {% if 'inventory' in active_modules %}
         {% include "components/_app_tile.html" with name="Products" icon="box" color="text-purple-500" url="/admin/inventory/product/" %}
+        {% endif %}
+        
+        {% if 'reporting' in active_modules %}
         {% include "components/_app_tile.html" with name="Dashboards" icon="layout-dashboard" color="text-red-500" url="/dashboard/" %}
+        {% endif %}
+        
+        {% if 'sales' in active_modules %}
         {% include "components/_app_tile.html" with name="Point of Sale" icon="banknote" color="text-pink-500" url="/admin/sales/invoice/" %}
+        {% endif %}
+        
+        {% if 'reporting' in active_modules %}
         {% include "components/_app_tile.html" with name="Accounting" icon="file-text" color="text-blue-600" url="/reporting/" %}
+        {% endif %}
+        
+        {% if 'purchase' in active_modules %}
         {% include "components/_app_tile.html" with name="Purchase" icon="shopping-bag" color="text-teal-600" url="/admin/purchase/" %}
+        {% endif %}
+        
+        {% if 'inventory' in active_modules %}
         {% include "components/_app_tile.html" with name="Inventory" icon="package" color="text-orange-500" url="/admin/inventory/" %}
+        {% endif %}
+        
         {% include "components/_app_tile.html" with name="Employees" icon="id-card" color="text-violet-600" url="/admin/access_control/user/" %}
+        
+        {% if 'van_sales' in active_modules %}
         {% include "components/_app_tile.html" with name="Van" icon="truck" color="text-sky-500" url="/van/" %}
+        {% endif %}
+        
         {% include "components/_app_tile.html" with name="Payroll" icon="wallet" color="text-emerald-500" %}
         {% include "components/_app_tile.html" with name="Time Off" icon="umbrella" color="text-indigo-400" %}
         {% include "components/_app_tile.html" with name="Apps" icon="layers" color="text-rose-500" %}
@@ -43,6 +76,7 @@
     </div>
 </div>
 
+{% if 'chatbot' in active_modules %}
 <!-- Chatbot Widget -->
 <div id="chatbot-container" class="fixed bottom-8 right-8 z-50">
     <!-- Chat Toggle Button -->
@@ -91,6 +125,7 @@
         </div>
     </div>
 </div>
+{% endif %}
 {% endblock %}
 
 {% block extra_js %}

@@ -17,29 +17,9 @@ def confirm_sale_order(order_id):
         order.state = 'sale'
         order.save()
         
-        # 2. Trigger Inventory Reservation (Draft Stock Moves)
-        # Find Internal Warehouse Location (Source)
-        stock_loc = StockLocation.objects.filter(usage='internal').first()
-        if not stock_loc:
-            # Fallback or Error
-            raise ValueError("No Internal Stock Location found for reservation.")
-            
-        # Find Customer Location (Dest)
-        cust_loc = StockLocation.objects.filter(usage='customer').first()
-        if not cust_loc:
-             cust_loc = StockLocation.objects.create(name="Customers", usage="customer")
-             
-        for line in order.lines.all():
-            if line.product.type == 'product': # Only storable products
-                StockMove.objects.create(
-                    name=f"{order.name}: {line.product.name}",
-                    product=line.product,
-                    quantity=line.quantity,
-                    uom=line.uom,
-                    location=stock_loc,
-                    location_dest=cust_loc,
-                    state='draft', # Draft = Reserved for this order (conceptually)
-                    # origin=order.name # If we add origin field later
-                )
+        # 2. Trigger Inventory Verification (Optional logging or notification)
+        # Note: SaleOrder.save() now handles the automatic creation and processing
+        # of StockMoves for confirmed orders in models.py (v10.14).
+        pass
     
     return order

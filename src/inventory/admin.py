@@ -1,5 +1,6 @@
 from django.contrib import admin
 from .models import Product, StockLocation, StockMove, StockQuant, Uom, ProductSupplierInfo
+import sys
 
 @admin.register(Uom)
 class UomAdmin(admin.ModelAdmin):
@@ -10,6 +11,7 @@ class ProductSupplierInfoInline(admin.TabularInline):
     model = ProductSupplierInfo
     template = 'admin/edit_inline/erp_tabular.html'
     extra = 0
+    min_num = 1
     fields = ('vendor', 'uom', 'price', 'last_updated')
     readonly_fields = ('last_updated',)
     autocomplete_fields = ('vendor', 'uom')
@@ -20,6 +22,19 @@ class ProductAdmin(admin.ModelAdmin):
     search_fields = ('name', 'category')
     list_filter = ('type', 'category')
     inlines = [ProductSupplierInfoInline]
+    
+    class Media:
+        js = (
+            'admin/js/vendor/select2/select2.full.js',
+            'admin/js/jquery.init.js',
+            'admin/js/autocomplete.js',
+        )
+        css = {
+            'all': ('admin/css/autocomplete.css', 'sales/css/sales_admin_v2.css')
+        }
+
+    def save_formset(self, request, form, formset, change):
+        formset.save()
 
 @admin.register(StockLocation)
 class LocationAdmin(admin.ModelAdmin):

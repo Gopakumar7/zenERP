@@ -37,9 +37,12 @@ def get_product_cost(request, product_id):
     from .models import PurchaseOrderLine
     last_line = PurchaseOrderLine.objects.filter(product=product).order_by('-id').first()
     if last_line:
-        tax_id = last_line.taxes_id
-        if last_line.taxes:
-            tax_name = last_line.taxes.name
+        # Multi-Tax Support (v10.34) - Take first available
+        tax_obj = last_line.taxes.all().first()
+        if tax_obj:
+            tax_id = tax_obj.id
+            tax_name = tax_obj.name
+            
         if price is None:
             price = last_line.price_unit
             print(f"DEBUG: Found Latest Purchase Price: {price}")

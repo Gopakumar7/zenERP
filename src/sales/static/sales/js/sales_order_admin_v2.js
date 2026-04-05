@@ -8,6 +8,10 @@ console.log("%c SALES ADMIN JS v8.4 - SYNC & ALIGNMENT ACTIVE ", "background: #1
 
     const currencySymbol = (window.MINDZEN_CONFIG && window.MINDZEN_CONFIG.currencySymbol) || '$';
 
+    // v9.4: Global Initialization Lock to prevent price resets on reload
+    window.MINDZEN_LOCK_AUTO_PRICE = true;
+    setTimeout(() => { window.MINDZEN_LOCK_AUTO_PRICE = false; }, 1200);
+
     let scanTimeout;
     function debouncedScan() {
         clearTimeout(scanTimeout);
@@ -151,10 +155,14 @@ console.log("%c SALES ADMIN JS v8.4 - SYNC & ALIGNMENT ACTIVE ", "background: #1
 
                 // B. Inject Custom Tools (Product Only) - Reinject if missing
                 if ($cell.hasClass('field-product') && targetWrapper.find('.v83-icon-bar').length === 0) {
+                    // v9.3: Seed last PID to prevent overwrite on reload
+                    const pid = $row.find('select[name*="product"]').val();
+                    if (pid) $row.attr('data-last-pid', pid);
+
                     targetWrapper.append(`
                         <div class="v83-icon-bar">
-                            <span class="v83-icon-btn stock-icon" title="Check Stock"><i class="fas fa-boxes" style="font-size: 0.9em; opacity: 1;"></i></span>
-                            <span class="v83-icon-btn history-icon" title="Price History"><i class="fas fa-history" style="font-size: 0.9em; opacity: 1;"></i></span>
+                            <span class="v83-icon-btn stock-icon" title="Check Stock"><i class="fas fa-boxes" style="font-size:0.9em; opacity: 1;"></i></span>
+                            <span class="v83-icon-btn history-icon" title="Price History"><i class="fas fa-history" style="font-size:0.9em; opacity: 1;"></i></span>
                         </div>
                     `);
                     updateIcons($row);
@@ -461,7 +469,26 @@ console.log("%c SALES ADMIN JS v8.4 - SYNC & ALIGNMENT ACTIVE ", "background: #1
     }
 
     function handleProductChange($row, pid) {
-        if (!pid) { updateIcons($row); return; }
+        if (!pid) { 
+            $row.attr('data-last-pid', '');
+            updateIcons($row); 
+            return; 
+        }
+
+        // v9.4: Initialization Lock & Change Guard
+        if (window.MINDZEN_LOCK_AUTO_PRICE) {
+            $row.attr('data-last-pid', pid);
+            updateIcons($row);
+            return;
+        }
+
+        const lastPid = $row.attr('data-last-pid');
+        if (lastPid === pid) {
+            updateIcons($row);
+            return;
+        }
+        $row.attr('data-last-pid', pid);
+
         fetch(`/sales/product_details/${pid}/`).then(r => r.json()).then(data => {
             const uom = $row.find('select[name*="uom"]');
             if (uom.length) {
@@ -470,6 +497,8 @@ console.log("%c SALES ADMIN JS v8.4 - SYNC & ALIGNMENT ACTIVE ", "background: #1
                 if (data.uom_id) uom.val(data.uom_id);
                 uom.trigger('change'); // FORCE WAKEUP FOR ICONS
             }
+            
+            // Only overwrite price if it's a fresh product selection
             $row.find('input[name*="price_unit"]').val(data.price);
 
             // Wake up tax icons if they already have a default value
@@ -484,6 +513,7 @@ console.log("%c SALES ADMIN JS v8.4 - SYNC & ALIGNMENT ACTIVE ", "background: #1
     }
 
     function fetchPrice($row) {
+        if (window.MINDZEN_LOCK_AUTO_PRICE) return;
         const p = $row.find('select[name*="product"]').val(), u = $row.find('select[name*="uom"]').val();
         if (p && u) fetch(`/sales/product_details/${p}/?uom_id=${u}`).then(r => r.json()).then(d => {
             $row.find('input[name*="price_unit"]').val(d.price);

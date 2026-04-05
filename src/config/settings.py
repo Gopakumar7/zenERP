@@ -2,7 +2,11 @@
 Django settings for MindZen ERP project.
 """
 import os
+import mimetypes
 from pathlib import Path
+
+# Fix for Windows: Explicitly register CSS MIME type
+mimetypes.add_type("text/css", ".css", True)
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -27,7 +31,6 @@ INSTALLED_APPS = [
     'accounts',
     'access_control',
     'finance',
-    'chatbot',
     'inventory_fifo',
     'simple_history', # Audit Trails
 ]
@@ -38,6 +41,7 @@ try:
     engine = Engine(BASE_DIR) # Scan src directly
     discovered_apps = engine.get_django_apps()
     INSTALLED_APPS.extend(discovered_apps)
+    ACTIVE_MODULES = discovered_apps  # Export for context processors
 except ImportError:
     # Fallback if core not found yet (e.g. initial setup)
     pass

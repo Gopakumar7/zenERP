@@ -157,6 +157,31 @@ class JournalItem(models.Model):
                 self.amount_residual = self.credit
         super().save(*args, **kwargs)
 
+    def reconcile_with(self, other_item):
+        """
+        Match this item with another (e.g. Payment with Invoice).
+        Updates amount_residual and reconciled fields.
+        """
+        if self.account != other_item.account:
+            raise ValueError("Items must belong to the same account to reconcile.")
+            
+        # Determine how much can be reconciled
+        # (Min of both residuals)
+        amount_to_reconcile = min(self.amount_residual, other_item.amount_residual)
+        
+        if amount_to_reconcile <= 0:
+            return
+            
+        self.amount_residual -= amount_to_reconcile
+        if self.amount_residual <= 0:
+            self.reconciled = True
+        self.save()
+        
+        other_item.amount_residual -= amount_to_reconcile
+        if other_item.amount_residual <= 0:
+            other_item.reconciled = True
+        other_item.save()
+
     def __str__(self):
         return f"{self.account.code}: {self.debit or self.credit}"
 

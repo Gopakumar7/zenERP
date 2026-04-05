@@ -256,8 +256,8 @@ def quotation_action(request, pk, action):
         messages.success(request, f"Quotation {order.name} sent to customer.")
         
     elif action == 'confirm':
-        if order.state != 'sent': 
-             messages.error(request, "Order must be in 'Sent' state to confirm.")
+        if order.state not in ['draft', 'sent']:
+            messages.error(request, "Order must be in 'Draft' or 'Sent' state to confirm.")
         else:
             order.state = 'sale'
             order.save()

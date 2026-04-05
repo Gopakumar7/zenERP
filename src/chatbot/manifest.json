@@ -1,0 +1,11 @@
+{
+    "name": "chatbot",
+    "version": "1.0.0",
+    "display_name": "AI Assistant (Chatbot)",
+    "description": "Intelligent chatbot for ERP interaction",
+    "depends": [
+        "core",
+        "access_control"
+    ],
+    "auto_install": false
+}

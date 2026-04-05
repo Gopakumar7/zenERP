@@ -6,23 +6,37 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}MindZ ERP{% endblock %}</title>
     
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Tailwind CSS (Offline Support) -->
+    <link href="{% static 'css/tailwind.min.css' %}" rel="stylesheet">
     
-    <!-- Lucide Icons -->
+    <!-- Lucide Icons (CDN fallback - Icons may not load without local JS) -->
     <script src="https://unpkg.com/lucide@latest"></script>
     
-    <style type="text/tailwindcss">
-        @layer components {
-            .mz-sidebar-item {
-                @apply flex items-center gap-3 px-3 py-2 text-sm font-medium rounded-lg transition-colors;
-            }
-            .mz-sidebar-item-active {
-                @apply bg-indigo-50 text-indigo-700;
-            }
-            .mz-sidebar-item-inactive {
-                @apply text-gray-700 hover:bg-gray-100;
-            }
+    <!-- Local FontAwesome Fallback -->
+    <link rel="stylesheet" href="{% static 'css/fontawesome.min.css' %}" />
+    
+    <style>
+        /* Sidebar Item Base Styles */
+        .mz-sidebar-item {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 0.5rem 0.75rem;
+            font-size: 0.875rem;
+            line-height: 1.25rem;
+            font-weight: 500;
+            border-radius: 0.5rem;
+            transition: all 0.2s;
+        }
+        .mz-sidebar-item-active {
+            background-color: #eef2ff;
+            color: #4338ca;
+        }
+        .mz-sidebar-item-inactive {
+            color: #374151;
+        }
+        .mz-sidebar-item-inactive:hover {
+            background-color: #f3f4f6;
         }
     </style>
     

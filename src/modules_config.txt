@@ -1,0 +1,7 @@
+inventory: Y
+purchase: Y
+reporting: Y
+sales: Y
+van_sales: Y
+ai: Y
+chatbot: Y

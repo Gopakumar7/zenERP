@@ -38,7 +38,8 @@ def test_api():
     
     # Check latest purchase price and tax
     po = PurchaseOrder.objects.create(vendor=vendor)
-    PurchaseOrderLine.objects.create(order=po, product=product, price_unit=Decimal('15.0'), quantity=1, uom=uom, taxes=tax)
+    line = PurchaseOrderLine.objects.create(order=po, product=product, price_unit=Decimal('15.0'), quantity=1, uom=uom)
+    line.taxes.add(tax)
     
     req = rf.get(f'/purchase/api/product_cost/{product.id}/')
     req.user = user

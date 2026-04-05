@@ -9,6 +9,13 @@ console.log("%c SALES ADMIN JS v10.13 - STOCK COLORS FIXED ", "background: #222;
     let isRepairing = false;
     let scanTimeout;
 
+    // v10.19: Global Initialization Lock to prevent price resets on reload
+    window.MINDZEN_LOCK_AUTO_PRICE = true;
+    setTimeout(() => { 
+        window.MINDZEN_LOCK_AUTO_PRICE = false;
+        console.log("v10.19: Initialization Lock Released (Auto-Price Enabled)");
+    }, 1200);
+
     // --- Django Lookup Callback Override ---
     const oldDismiss = window.dismissRelatedLookupPopup;
     window.dismissRelatedLookupPopup = function (win, chosenId) {
@@ -181,6 +188,10 @@ console.log("%c SALES ADMIN JS v10.13 - STOCK COLORS FIXED ", "background: #222;
             });
 
             if ($cell.hasClass('field-product')) {
+                // v10.18: Seed last PID to prevent overwrite on reload
+                const pid = $row.find('select[name*="product"]').val();
+                if (pid) $row.attr('data-last-pid', pid);
+
                 targetWrapper.append(`
                     <div class="v10-icon-bar" style="display:inline-flex;gap:8px;margin-left:8px;vertical-align:middle;">
                         <span class="v10-icon-btn stock-icon" title="Check Stock" style="cursor:pointer;"><i class="fas fa-boxes" style="font-size:0.9em;"></i></span>
@@ -238,7 +249,27 @@ console.log("%c SALES ADMIN JS v10.13 - STOCK COLORS FIXED ", "background: #222;
     }
 
     function handleProductChange($row, pid) {
-        if (!pid) { updateIcons($row); return; }
+        if (!pid) { 
+            $row.attr('data-last-pid', '');
+            updateIcons($row); 
+            return; 
+        }
+        
+        // v10.19: Initialization Lock & Change Guard
+        if (window.MINDZEN_LOCK_AUTO_PRICE) {
+            console.log("v10.19: Skip auto-price (Lock active)");
+            $row.attr('data-last-pid', pid);
+            updateIcons($row);
+            return;
+        }
+
+        const lastPid = $row.attr('data-last-pid');
+        if (lastPid === pid) {
+            updateIcons($row);
+            return;
+        }
+        $row.attr('data-last-pid', pid);
+
         fetch(`/sales/product_details/${pid}/`).then(r => r.json()).then(data => {
             const uom = $row.find('select[name*="uom"]');
             if (uom.length) {
@@ -247,7 +278,10 @@ console.log("%c SALES ADMIN JS v10.13 - STOCK COLORS FIXED ", "background: #222;
                 if (data.uom_id) uom.val(data.uom_id);
                 uom.trigger('change');
             }
+            
+            // Only overwrite price if it's a fresh product selection
             $row.find('input[name*="price_unit"]').val(data.price);
+            
             if (data.stock_available !== undefined) {
                 $row.attr('data-stock-available', data.stock_available);
             }
@@ -374,6 +408,7 @@ console.log("%c SALES ADMIN JS v10.13 - STOCK COLORS FIXED ", "background: #222;
     }
 
     function fetchPrice($row) {
+        if (window.MINDZEN_LOCK_AUTO_PRICE) return;
         const p = $row.find('select[name*="product"]').val(), u = $row.find('select[name*="uom"]').val();
         if (p && u) fetch(`/sales/product_details/${p}/?uom_id=${u}`).then(r => r.json()).then(d => {
             $row.find('input[name*="price_unit"]').val(d.price);

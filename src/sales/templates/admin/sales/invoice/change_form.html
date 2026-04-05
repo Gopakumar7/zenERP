@@ -211,39 +211,40 @@
             };
             customs.appendChild(printBtn);
 
+            {% if original.pk and opts.model_name == 'saleorder' and original.state == 'draft' %}
             // --- Send Email Button (Quotations Only) ---
-            if (isSO && "{{ original.state }}" === "draft") {
-                const emailBtn = document.createElement('a');
-                emailBtn.href = "#";
-                emailBtn.className = "button";
-                emailBtn.innerText = "Send Email";
-                emailBtn.style.background = "#17a2b8";
-                emailBtn.style.color = "white";
-                emailBtn.style.padding = "8px 15px";
-                emailBtn.style.textDecoration = "none";
-                emailBtn.onclick = function (e) {
-                    e.preventDefault();
-                    erpModal.confirm("Send " + modelLabel + " by Email?", function () {
-                        window.location.href = "{% url 'admin:saleorder-action' original.pk 'send_email' %}";
-                    });
-                };
-                customs.appendChild(emailBtn);
-            }
-            {% endif %}
-
-            {% if original.pk and original.state == 'draft' %}
-            // --- Confirm Button ---
-            const confirmBtn = document.createElement('a');
-            confirmBtn.href = "#";
-            confirmBtn.className = "button";
-            confirmBtn.innerText = isSO ? "Confirm Order" : "Confirm";
-            confirmBtn.onclick = function (e) {
+            const emailBtn = document.createElement('a');
+            emailBtn.href = "#";
+            emailBtn.className = "button";
+            emailBtn.innerText = "Send Email";
+            emailBtn.style.background = "#17a2b8";
+            emailBtn.style.color = "white";
+            emailBtn.style.padding = "8px 15px";
+            emailBtn.style.textDecoration = "none";
+            emailBtn.onclick = function (e) {
                 e.preventDefault();
-                erpModal.confirm("Confirm this " + modelLabel + "?", function () {
-                    window.location.href = isSO ? "{% url 'admin:saleorder-action' original.pk 'confirm' %}" : "{% url 'admin:invoice-action' original.pk 'confirm' %}";
+                erpModal.confirm("Send " + modelLabel + " by Email?", function () {
+                    window.location.href = "{% url 'admin:saleorder-action' original.pk 'send_email' %}";
                 });
             };
-            customs.appendChild(confirmBtn);
+            customs.appendChild(emailBtn);
+            {% endif %}
+
+            {% if original.pk %}
+                {% if opts.model_name == 'saleorder' and original.state == 'sent' or opts.model_name == 'invoice' and original.state == 'draft' %}
+                // --- Confirm Button ---
+                const confirmBtn = document.createElement('a');
+                confirmBtn.href = "#";
+                confirmBtn.className = "button";
+                confirmBtn.innerText = isSO ? "Confirm Order" : "Confirm";
+                confirmBtn.onclick = function (e) {
+                    e.preventDefault();
+                    erpModal.confirm("Confirm this " + modelLabel + "?", function () {
+                        window.location.href = isSO ? "{% url 'admin:saleorder-action' original.pk 'confirm' %}" : "{% url 'admin:invoice-action' original.pk 'confirm' %}";
+                    });
+                };
+                customs.appendChild(confirmBtn);
+                {% endif %}
             {% endif %}
 
             {% if original.pk and original.state == 'posted' and not isSO %}
@@ -277,6 +278,7 @@
                 window.open(url, "Create Purchase Request", "width=1200,height=800,scrollbars=yes");
             };
             customs.appendChild(prBtn);
+            {% endif %}
             {% endif %}
 
             let lastSave = null;

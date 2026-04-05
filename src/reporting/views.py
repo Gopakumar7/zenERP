@@ -10,14 +10,22 @@ from dateutil.relativedelta import relativedelta
 from django.db import models
 from django.db.models import Q
 from sales.models import SaleOrderLine, SaleOrder, Invoice, InvoiceLine
+from purchase.models import PurchaseOrder, PurchaseRequest, VendorBill
+from django.shortcuts import redirect
+from django.http import HttpResponse
 
 class ReportingDateMixin:
     """Mixin to handle date range selection and timeframe calculations across reports."""
     def get_reporting_context(self):
-        today = datetime.date.today()
+        today = tz.localtime().date()
         timeframe = self.request.GET.get('timeframe', 'ytd')
         
-        if timeframe == 'yesterday':
+        if timeframe == 'today':
+            date_start = today
+            date_end = today
+            prior_start = today - datetime.timedelta(days=1)
+            prior_end = prior_start
+        elif timeframe == 'yesterday':
             date_start = today - datetime.timedelta(days=1)
             date_end = date_start
             prior_start = date_start - datetime.timedelta(days=1)
@@ -290,7 +298,8 @@ class DashboardView(ReportingDateMixin, TemplateView):
         
         so_lines = SaleOrderLine.objects.filter(
             order__state__in=['sale', 'paid', 'done'],
-            order__date_order__year=selected_year
+            order__date_order__gte=to_aware(date_start),
+            order__date_order__lte=to_aware(date_end, end_of_day=True)
         ).values('product__name').annotate(
             total_qty=Sum('quantity'),
             total_val=Sum('subtotal')
@@ -298,7 +307,8 @@ class DashboardView(ReportingDateMixin, TemplateView):
 
         inv_lines = InvoiceLine.objects.filter(
             invoice__state__in=['posted', 'paid'],
-            invoice__date_invoice__year=selected_year
+            invoice__date_invoice__gte=to_aware(date_start),
+            invoice__date_invoice__lte=to_aware(date_end, end_of_day=True)
         ).filter(Q(invoice__origin__isnull=True) | Q(invoice__origin='')).values('product__name').annotate(
             total_qty=Sum('quantity'),
             total_val=Sum('price_subtotal')
@@ -325,19 +335,92 @@ class DashboardView(ReportingDateMixin, TemplateView):
         context['top_products'] = top_products
         
         # 4. Top Customers (Horizontal Bar)
-        from django.db.models import Count
         top_partners = JournalItem.objects.filter(
             account__account_type__type='receivable',
             entry__state='posted',
+            entry__date__gte=date_start,
+            entry__date__lte=date_end,
             debit__gt=0 # Invoices
         ).values('partner__name').annotate(total=Sum('debit')).order_by('-total')[:5]
         
         context['chart_customer_labels'] = [p['partner__name'] or 'Cash Walk-in' for p in top_partners]
         context['chart_customer_data'] = [float(p['total']) for p in top_partners]
+
+        # 5. Product Performance (Margin vs Profit) - v10.18
+        # We aggregate all sales and calculate cost based on Product.standard_price
+        performance_data = {}
         
+        # Add SO lines
+        for line in SaleOrderLine.objects.filter(
+            order__state__in=['sale', 'paid', 'done'],
+            order__date_order__gte=to_aware(date_start),
+            order__date_order__lte=to_aware(date_end, end_of_day=True)
+        ).select_related('product'):
+            p_id = line.product_id
+            if p_id not in performance_data:
+                performance_data[p_id] = {
+                    'name': line.product.name,
+                    'revenue': 0,
+                    'cost_basis': float(line.product.standard_price),
+                    'qty': 0
+                }
+            performance_data[p_id]['revenue'] += float(line.subtotal)
+            performance_data[p_id]['qty'] += line.quantity
+
+        # Add Invoice lines (standalone only)
+        for line in InvoiceLine.objects.filter(
+            invoice__state__in=['posted', 'paid'],
+            invoice__date_invoice__gte=to_aware(date_start),
+            invoice__date_invoice__lte=to_aware(date_end, end_of_day=True)
+        ).filter(Q(invoice__origin__isnull=True) | Q(invoice__origin='')).select_related('product'):
+            p_id = line.product_id
+            if p_id not in performance_data:
+                performance_data[p_id] = {
+                    'name': line.product.name,
+                    'revenue': 0,
+                    'cost_basis': float(line.product.standard_price),
+                    'qty': 0
+                }
+            performance_data[p_id]['revenue'] += float(line.price_subtotal)
+            performance_data[p_id]['qty'] += line.quantity
+
+        # Final Calculations
+        margin_analysis = []
+        for p_id, data in performance_data.items():
+            revenue = data['revenue']
+            if revenue <= 0: continue
+            
+            total_cost = data['qty'] * data['cost_basis']
+            profit = revenue - total_cost
+            margin_pct = (profit / revenue) * 100
+            
+            margin_analysis.append({
+                'name': data['name'],
+                'profit': round(profit, 2),
+                'margin_pct': round(margin_pct, 1)
+            })
+
+        # Sort: Highest Margin Left to Lowest Right
+        margin_analysis = sorted(margin_analysis, key=lambda x: x['margin_pct'], reverse=True)[:15]
+        
+        context['chart_margin_labels'] = [x['name'] for x in margin_analysis]
+        context['chart_margin_pct'] = [x['margin_pct'] for x in margin_analysis]
+        context['chart_profit_abs'] = [x['profit'] for x in margin_analysis]
+
+        # 6. Stock Value by Category (v10.33)
+        from inventory.models import StockQuant
+        from django.db.models import F
+        stock_data = StockQuant.objects.filter(location__usage='internal')\
+            .values('product__category')\
+            .annotate(total_value=Sum(F('quantity') * F('product__standard_price'), output_field=models.DecimalField()))\
+            .order_by('-total_value')
+            
+        context['chart_stock_labels'] = [s['product__category'] or 'Uncategorized' for s in stock_data]
+        context['chart_stock_data'] = [float(s['total_value']) for s in stock_data]
+
         return context
 
-from accounts.models import Account, JournalItem
+from accounts.models import Account, JournalItem, JournalEntry
 
 class TrialBalanceView(ReportingDateMixin, TemplateView):
     template_name = "reporting/trial_balance.html"
@@ -721,3 +804,67 @@ class TaxReportView(ReportingDateMixin, TemplateView):
         context['total_net_due'] = total_collected - total_paid
         
         return context
+
+def ref_redirect(request, ref):
+    """
+    Redirects a reference string (e.g. SO/2026/001) to its admin change page.
+    """
+    ref = ref.strip().strip('/') # Clean it up
+    if not ref:
+        return HttpResponse("Invalid Reference", status=400)
+
+    # 1. Sale Order
+    if ref.startswith('SO/'):
+        obj = SaleOrder.objects.filter(name=ref).first()
+        if obj:
+            return redirect('admin:sales_saleorder_change', obj.pk)
+
+    # 2. Invoice
+    if ref.startswith('INV/'):
+        obj = Invoice.objects.filter(name=ref).first()
+        if obj:
+            return redirect('admin:sales_invoice_change', obj.pk)
+
+    # 3. Purchase Order
+    if ref.startswith('PO/'):
+        obj = PurchaseOrder.objects.filter(name=ref).first()
+        if obj:
+            return redirect('admin:purchase_purchaseorder_change', obj.pk)
+
+    # 4. Vendor Bill
+    if ref.startswith('BILL/'):
+        obj = VendorBill.objects.filter(name=ref).first()
+        if obj:
+            return redirect('admin:purchase_vendorbill_change', obj.pk)
+
+    # 5. Purchase Request
+    if ref.startswith('PREQ/'):
+        obj = PurchaseRequest.objects.filter(name=ref).first()
+        if obj:
+            return redirect('admin:purchase_purchaserequest_change', obj.pk)
+
+    # 6. Fallback Search (if prefix is unknown or generic)
+    obj = SaleOrder.objects.filter(name=ref).first()
+    if obj: return redirect('admin:sales_saleorder_change', obj.pk)
+    
+    obj = Invoice.objects.filter(name=ref).first()
+    if obj: return redirect('admin:sales_invoice_change', obj.pk)
+    
+    obj = PurchaseOrder.objects.filter(name=ref).first()
+    if obj: return redirect('admin:purchase_purchaseorder_change', obj.pk)
+    
+    obj = VendorBill.objects.filter(name=ref).first()
+    if obj: return redirect('admin:purchase_vendorbill_change', obj.pk)
+
+    # 7. Final Fallback: The Journal Entry itself (helpful for demo data or deleted docs)
+    # Search by ref first
+    entry = JournalEntry.objects.filter(ref=ref).first()
+    if entry:
+        return redirect('admin:accounts_journalentry_change', entry.pk)
+    
+    # Search by name second
+    entry = JournalEntry.objects.filter(name=ref).first()
+    if entry:
+        return redirect('admin:accounts_journalentry_change', entry.pk)
+
+    return HttpResponse(f"Reference '{ref}' not found.", status=404)

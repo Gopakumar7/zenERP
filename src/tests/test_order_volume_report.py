@@ -12,7 +12,7 @@ from accounts.models import Account, AccountType, Tax, Journal
 class OrderVolumeReportTests(TestCase):
     def setUp(self):
         self.client = Client()
-        self.dashboard_url = reverse('reporting_dashboard')
+        self.dashboard_url = reverse('reporting:reporting_dashboard')
         self.today = date.today()
         self.current_year = self.today.year
 

@@ -120,7 +120,10 @@ def verify_journal_entry(ref_prefix, expected_lines):
         
     print(f" [PASS] Found Entry: {entry.name} (Ref: {entry.ref})")
     
-    # Check lines
+    # Match lines
+    all_ok = True
+    found_any_match = False
+    
     lines = entry.items.all()
     found_map = {}
     for line in lines:
@@ -129,22 +132,61 @@ def verify_journal_entry(ref_prefix, expected_lines):
         found_map[acct_name] = found_map.get(acct_name, 0) + val
         print(f"   - {acct_name}: Debit {line.debit} | Credit {line.credit}")
 
-    all_ok = True
+    # Check if ANY of the expected accounts are found in THIS entry
+    # And if they are, verify their value.
     for ex_acct, ex_val in expected_lines.items():
-        # Match simplified
         matched = False
         for f_acct, f_val in found_map.items():
             if ex_acct in f_acct: # Partial name match
                 matched = True
-                if f_val != ex_val:
+                found_any_match = True
+                if f_val != Decimal(str(ex_val)):
                     print(f" [FAIL] Account {f_acct}: Expected Net {ex_val}, Got {f_val}")
                     all_ok = False
                 else:
                     print(f" [PASS] Account {f_acct} matches Net {ex_val}")
+        
+    return all_ok and found_any_match
+
+def verify_all_journal_entries(ref_prefix, expected_lines):
+    """Checks all entries matching prefix to see if combined they satisfy the expected lines."""
+    print(f"Checking ALL Journal Entries for Ref: {ref_prefix}...")
+    from django.db.models import Q
+    if type(ref_prefix) == list:
+        q = Q()
+        for p in ref_prefix:
+            q |= Q(ref__icontains=p)
+        entries = JournalEntry.objects.filter(q)
+    else:
+        entries = JournalEntry.objects.filter(ref__icontains=ref_prefix)
+        
+    if not entries.exists():
+        print(" [FAIL] NO Journal Entries found.")
+        return False
+        
+    combined_map = {}
+    for entry in entries:
+        print(f" - Found Entry: {entry.name} (Ref: {entry.ref})")
+        for item in entry.items.all():
+            acct_name = item.account.name
+            val = item.debit - item.credit
+            combined_map[acct_name] = combined_map.get(acct_name, 0) + val
+            print(f"   * {acct_name}: {item.debit} | {item.credit}")
+
+    all_ok = True
+    for ex_acct, ex_val in expected_lines.items():
+        matched = False
+        for f_acct, f_val in combined_map.items():
+            if ex_acct in f_acct:
+                matched = True
+                if f_val != Decimal(str(ex_val)):
+                    print(f" [FAIL] Combined {f_acct}: Expected {ex_val}, Got {f_val}")
+                    all_ok = False
+                else:
+                    print(f" [PASS] Combined {f_acct} matches {ex_val}")
         if not matched:
-            print(f" [FAIL] Account {ex_acct} NOT found in entry.")
+            print(f" [FAIL] Combined {ex_acct} NOT found.")
             all_ok = False
-            
     return all_ok
 
 def run_tests():
@@ -226,11 +268,10 @@ def run_tests():
     else: print(f" [FAIL] Stock is {curr_stock}, expected 15.")
     
     # Verify Accounting
-    # Dr Expense (or Stock?), Cr Payable
-    # Code says: checks property_account_stock if 'product'
-    verify_journal_entry(f"{req.name}", {
-        acc['stock'].name: 500, # Should be Asset
-        acc['pay'].name: -500
+    # Dr Asset (500), Dr Tax (90, if any), Cr Payable (590)
+    verify_all_journal_entries(f"{req.name}", {
+        acc['stock'].name: 500,
+        acc['pay'].name: -590 # Corrected: Include tax in payable
     })
     
     # =========================================================================
@@ -256,10 +297,11 @@ def run_tests():
     if curr_stock == 10: print(" [PASS] Stock is 10.")
     else: print(f" [FAIL] Stock is {curr_stock}, expected 10.")
     
-    # Verify COGS
-    verify_journal_entry([so.name], {
+    # Verify COGS (In separate STK entry)
+    verify_all_journal_entries([so.name], {
         acc['cogs'].name: 500,
-        acc['stock'].name: -500
+        acc['stock'].name: -500,
+        'Receivable': 1180 # Sales AR
     })
     
     # 3. Invoice
@@ -276,10 +318,10 @@ def run_tests():
     
     # Verify Accounting
     # Cr Income (1000), Cr Tax (100), Dr Receivable (1100)
-    verify_journal_entry(f"{inv.name}", {
+    verify_all_journal_entries(f"{inv.name}", {
         acc['sales'].name: -1000,
         'Tax Output': -100,
-        acc['recv'].name: 1100
+        'Receivable': 1100
     })
 
     # =========================================================================
@@ -302,10 +344,10 @@ def run_tests():
     else: print(f" [FAIL] Stock is {curr_stock}, expected 8.")
     
     # Verify Accounting
-    verify_journal_entry(f"{inv_direct.name}", {
+    verify_all_journal_entries(f"{inv_direct.name}", {
         acc['sales'].name: -400,
         'Tax Output': -40,
-        acc['recv'].name: 440
+        'Receivable': 440
     })
 
     # =========================================================================

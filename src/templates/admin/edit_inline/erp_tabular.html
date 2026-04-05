@@ -1,101 +1,92 @@
 {% load i18n admin_urls static admin_modify %}
 <div class="js-inline-admin-formset inline-group" id="{{ inline_admin_formset.formset.prefix }}-group"
-    data-inline-type="tabular" data-inline-formset="{{ inline_admin_formset.inline_formset_data }}">
-    <div class="tabular inline-related {% if forloop.last %}last-related{% endif %}">
-        {{ inline_admin_formset.formset.management_form }}
-        <fieldset class="module {{ inline_admin_formset.classes }}">
-            {% if inline_admin_formset.formset.max_num == 1 %}
-            <h2>{{ inline_admin_formset.opts.verbose_name|capfirst }}</h2>
-            {% else %}
-            <h2>{{ inline_admin_formset.opts.verbose_name_plural|capfirst }}</h2>
+     data-inline-type="tabular"
+     data-inline-formset="{{ inline_admin_formset.inline_formset_data }}">
+  <div class="tabular inline-related {% if forloop.last %}last-related{% endif %}">
+{{ inline_admin_formset.formset.management_form }}
+<fieldset class="module {{ inline_admin_formset.classes }}" aria-labelledby="{{ inline_admin_formset.formset.prefix }}-heading">
+  {% if inline_admin_formset.is_collapsible %}<details><summary>{% endif %}
+  <h2 id="{{ inline_admin_formset.formset.prefix }}-heading" class="inline-heading">
+  {% if inline_admin_formset.formset.max_num == 1 %}
+    {{ inline_admin_formset.opts.verbose_name|capfirst }}
+  {% else %}
+    {{ inline_admin_formset.opts.verbose_name_plural|capfirst }}
+  {% endif %}
+  </h2>
+  {% if inline_admin_formset.is_collapsible %}</summary>{% endif %}
+   {{ inline_admin_formset.formset.non_form_errors }}
+  <div class="wrapper">
+    <table class="erp-tabular tabular">
+     <thead><tr>
+       <th class="original"></th>
+     {% for field in inline_admin_formset.fields %}
+       <th class="column-{{ field.name }}{% if field.required %} required{% endif %}{% if field.widget.is_hidden %} hidden{% endif %}">{{ field.label|capfirst }}
+       {% if field.help_text %}<img src="{% static "admin/img/icon-unknown.svg" %}" class="help help-tooltip" width="10" height="10" alt="({{ field.help_text|striptags }})" title="{{ field.help_text|striptags }}">{% endif %}
+       </th>
+     {% endfor %}
+     <th style="width: 32px;"></th>
+     </tr></thead>
+
+     <tbody>
+     {% for inline_admin_form in inline_admin_formset %}
+        {% if inline_admin_form.form.non_field_errors %}
+        <tr class="row-form-errors"><td colspan="{{ inline_admin_form|cell_count }}">{{ inline_admin_form.form.non_field_errors }}</td></tr>
+        {% endif %}
+        <tr class="form-row {% if inline_admin_form.original or inline_admin_form.show_url %}has_original{% endif %}{% if forloop.last and inline_admin_formset.has_add_permission %} empty-form{% endif %}"
+             id="{{ inline_admin_formset.formset.prefix }}-{% if forloop.last and inline_admin_formset.has_add_permission %}empty{% else %}{{ forloop.counter0 }}{% endif %}">
+        <td class="original">
+          {% if inline_admin_form.original or inline_admin_form.show_url %}<p>
+          {% if inline_admin_form.original %}
+          {{ inline_admin_form.original }}
+          {% if inline_admin_form.model_admin.show_change_link and inline_admin_form.model_admin.has_registered_model %}<a href="{% url inline_admin_form.model_admin.opts|admin_urlname:'change' inline_admin_form.original.pk|admin_urlquote %}" class="{{ inline_admin_formset.has_change_permission|yesno:'inlinechangelink,inlineviewlink' }}">{% if inline_admin_formset.has_change_permission %}{% translate "Change" %}{% else %}{% translate "View" %}{% endif %}</a>{% endif %}
+          {% endif %}
+          {% if inline_admin_form.show_url %}<a href="{{ inline_admin_form.absolute_url }}">{% translate "View on site" %}</a>{% endif %}
+            </p>{% endif %}
+          {% if inline_admin_form.needs_explicit_pk_field %}{{ inline_admin_form.pk_field.field }}{% endif %}
+          {% if inline_admin_form.fk_field %}{{ inline_admin_form.fk_field.field }}{% endif %}
+        </td>
+        {% for fieldset in inline_admin_form %}
+          {% for line in fieldset %}
+            {% for field in line %}
+              <td class="{% if field.field.name %}field-{{ field.field.name }}{% endif %}{% if field.field.is_hidden %} hidden{% endif %}">
+              {% if field.is_readonly %}
+                  <p>{{ field.contents }}</p>
+              {% else %}
+                  {{ field.field.errors.as_ul }}
+                  {{ field.field }}
+              {% endif %}
+              </td>
+            {% endfor %}
+          {% endfor %}
+        {% endfor %}
+        <td class="erp-delete-cell">
+            {# Standard delete checkbox (hidden) - Render for all except the template #}
+            {% if inline_admin_formset.formset.can_delete and inline_admin_formset.has_delete_permission %}
+                {% if not forloop.last or not inline_admin_formset.has_add_permission %}
+                    <span class="delete-checkbox-wrapper" style="display:none">{{ inline_admin_form.deletion_field.field }}</span>
+                {% endif %}
             {% endif %}
-
-            {{ inline_admin_formset.formset.non_form_errors }}
-
-            <table class="erp-tabular">
-                <thead>
-                    <tr>
-                        {% for field in inline_admin_formset.fields %}
-                        {% if not field.widget.is_hidden %}
-                        <th
-                            class="column-{{ field.name }}{% if field.required %} required{% endif %} erp-col-{{ field.name }}">
-                            {{ field.label|capfirst }}
-                            {% if field.help_text %}
-                            &nbsp;<img src="{% static 'admin/img/icon-unknown.svg' %}" class="help help-tooltip"
-                                width="10" height="10" alt="({{ field.help_text|striptags }})"
-                                title="{{ field.help_text|striptags }}">
-                            {% endif %}
-                        </th>
-                        {% endif %}
-                        {% endfor %}
-                        {% if inline_admin_formset.formset.can_delete %}<th style="width: 32px;"></th>{% endif %}
-                    </tr>
-                </thead>
-
-                <tbody>
-                    {% for inline_admin_form in inline_admin_formset %}
-                    {% if inline_admin_form.form.non_field_errors %}
-                    <tr>
-                        <td colspan="{{ inline_admin_form.field_count }}">{{ inline_admin_form.form.non_field_errors }}
-                        </td>
-                    </tr>
-                    {% endif %}
-                    <tr class="form-row {% if inline_admin_form.original or inline_admin_form.show_url %}has_original{% endif %}{% if forloop.last and inline_admin_formset.has_add_permission %} empty-form{% endif %}"
-                        id="{{ inline_admin_formset.formset.prefix }}-{% if not forloop.last %}{{ forloop.counter0 }}{% else %}empty{% endif %}">
-
-                        {% for fieldset in inline_admin_form %}
-                        {% for line in fieldset %}
-                        {% for field in line %}
-                        {% if field.is_hidden %} {{ field.field }} {% endif %}
-                        {% endfor %}
-                        {% endfor %}
-                        {% endfor %}
-
-                        {% for fieldset in inline_admin_form %}
-                        {% for line in fieldset %}
-                        {% for field in line %}
-                        {% if not field.is_hidden %}
-                        <td class="field-{{ field.field.name }}">
-                            {% if field.is_readonly %}
-                            <p>{{ field.contents }}</p>
-                            {% else %}
-                            {{ field.field.errors.as_ul }}
-                            {{ field.field }}
-                            {% endif %}
-                        </td>
-                        {% endif %}
-                        {% endfor %}
-                        {% endfor %}
-                        {% endfor %}
-
-                        {% if inline_admin_formset.formset.can_delete %}
-                        <td class="delete">
-                            {% if inline_admin_form.original %}
-                            <span style="display: none;">{{ inline_admin_form.deletion_field.field }}</span>
-                            <a href="#" class="inline-deletelink erp-inline-delete-icon" title="{% trans 'Delete' %}">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="#dc3545"
-                                    class="bi bi-trash" viewBox="0 0 16 16"
-                                    style="vertical-align: middle; cursor: pointer;">
-                                    <path
-                                        d="M5.5 5.5A.5.5 0 0 1 6 6v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m2.5 0a.5.5 0 0 1 .5.5v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m3 .5a.5.5 0 0 0-1 0v6a.5.5 0 0 0 1 0z" />
-                                    <path
-                                        d="M14.5 3a1 1 0 0 1-1 1H13v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4h-.5a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1H6a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1h3.5a1 1 0 0 1 1 1zM4.118 4 4 4.059V13a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V4.059L11.882 4zM2.5 3h11V2h-11z" />
-                                </svg>
-                            </a>
-                            {% endif %}
-                        </td>
-                        {% endif %}
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        </fieldset>
-    </div>
+            {# ERP Trash Icon - Using direct onclick for absolute reliability #}
+            <a href="javascript:void(0)" class="erp-inline-delete-icon" title="{% trans 'Delete' %}"
+               onclick="return erpGlobalTabularDeleteV3_9(this, event);">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="#dc3545" class="bi bi-trash" viewBox="0 0 16 16">
+                    <path d="M5.5 5.5A.5.5 0 0 1 6 6v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m2.5 0a.5.5 0 0 1 .5.5v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m3 .5a.5.5 0 0 0-1 0v6a.5.5 0 0 0 1 0z" />
+                    <path d="M14.5 3a1 1 0 0 1-1 1H13v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4h-.5a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1H6a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1h3.5a1 1 0 0 1 1 1zM4.118 4 4 4.059V13a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V4.059L11.882 4zM2.5 3h11V2h-11z" />
+                </svg>
+            </a>
+        </td>
+        </tr>
+     {% endfor %}
+     </tbody>
+    </table>
+  </div>
+  {% if inline_admin_formset.is_collapsible %}</details>{% endif %}
+</fieldset>
+  </div>
 </div>
 
 <style>
-    /* Align Related Wrapper icons (Plus, Pencil, Cross) below the input fields
-       to save horizontal space while keeping them accessible. */
+    /* 1. Related Wrapper icons (Plus, Pencil, Cross, etc.) */
     .erp-tabular .related-widget-wrapper {
         display: flex !important;
         flex-wrap: wrap !important;
@@ -103,86 +94,138 @@
         align-items: center !important;
     }
 
-    .erp-tabular .related-widget-wrapper>select,
-    .erp-tabular .related-widget-wrapper>input,
-    .erp-tabular .related-widget-wrapper>.select2-container {
+    .erp-tabular .related-widget-wrapper > select,
+    .erp-tabular .related-widget-wrapper > input,
+    .erp-tabular .related-widget-wrapper > .select2-container {
         flex: 1 1 100% !important;
-        max-width: 100% !important;
-        min-width: 100% !important;
+        width: 100% !important;
     }
 
-    .erp-tabular .related-widget-wrapper-link {
-        display: inline-flex !important;
-        align-items: center !important;
-        justify-content: center !important;
-        margin-top: 4px !important;
-        margin-left: 0 !important;
+    /* 2. Professional Delete Icon Styling */
+    .erp-delete-cell {
+        vertical-align: middle !important;
+        text-align: center !important;
+        width: 48px;
     }
 
-    /* Styling for dynamically added "Remove" links by Django admin inline JS */
-    .erp-tabular td.delete a.inline-deletelink {
-        font-size: 0;
-        display: inline-block;
-        width: 16px;
-        height: 16px;
-        background: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="%23dc3545" class="bi bi-trash" viewBox="0 0 16 16"><path d="M5.5 5.5A.5.5 0 0 1 6 6v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m2.5 0a.5.5 0 0 1 .5.5v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m3 .5a.5.5 0 0 0-1 0v6a.5.5 0 0 0 1 0z" /><path d="M14.5 3a1 1 0 0 1-1 1H13v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4h-.5a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1H6a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1h3.5a1 1 0 0 1 1 1zM4.118 4 4 4.059V13a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V4.059L11.882 4zM2.5 3h11V2h-11z" /></svg>') no-repeat center center;
-        background-size: contain;
-        vertical-align: middle;
-        text-indent: -9999px;
-        /* Fallback to hide text if font-size fails */
-        margin-top: 10px;
+    .erp-inline-delete-icon {
+        display: inline-flex;
+        padding: 5px;
+        border-radius: 4px;
+        cursor: pointer;
     }
 
-    .erp-tabular td.delete a.inline-deletelink::after,
-    .erp-tabular td.delete a.inline-deletelink::before {
-        content: none !important;
+    /* 3. Style for rows marked for deletion */
+    .form-row.deleted-row {
+        display: none !important;
+    }
+
+    /* 4. Hide ALL standard system deletion elements aggressively */
+    .erp-tabular .inline-deletelink,
+    .erp-tabular .delete,
+    .erp-tabular td.delete,
+    .erp-tabular .original,
+    .erp-tabular .erp-delete-cell > a:not(.erp-inline-delete-icon) {
+        display: none !important;
+    }
+
+    /* 5. Compact 'Add Another' button styling */
+    .erp-tabular ~ .add-row,
+    .add-row {
+        margin-top: 15px;
+        display: block;
+        width: 100%;
+    }
+
+    .add-row a {
+        display: inline-block !important;
+        padding: 8px 16px !important;
+        width: auto !important;
+        min-width: 200px;
+        text-align: center;
+    }
+
+    /* 6. Hide trash icon for the hidden empty-form template */
+    .empty-form .erp-inline-delete-icon {
+        display: none !important;
     }
 </style>
+
 <script type="text/javascript">
-    (function ($) {
-        $(document).ready(function ($) {
-            var rows = "#{{ inline_admin_formset.formset.prefix }}-group .tabular.inline-related tbody tr";
-            var alternatingRows = function (row) {
-                $(rows).not(".add-row").removeClass("row1 row2")
-                    .filter(":even").addClass("row1").end()
-                    .filter(":odd").addClass("row2");
-            };
-            alternatingRows();
-            $('.add-row a').click(function () {
-                setTimeout(alternatingRows, 50); // delay to allow insertion
-            });
+    // Robust Global Tabular Deletion (v3.9 Namespace Fixed)
+    window.erpGlobalTabularDeleteV3_9 = function(el, event) {
+        var jq = window.django ? window.django.jQuery : (window.jQuery || $);
+        if (event) {
+            if (event.preventDefault) event.preventDefault();
+            if (event.stopPropagation) event.stopPropagation();
+        }
 
-            // --- Select2 Width Fix for extra=0 tables ---
-            // When the first row is added to an empty table, Select2 often calculates width as 0px.
-            // This forces it to 100% when a new row is explicitly added.
-            document.addEventListener('formset:added', function (event) {
-                var $targetRow = $(event.target);
-                setTimeout(function () {
-                    if ($targetRow.find('.admin-autocomplete').length && typeof $.fn.djangoAdminSelect2 === 'function') {
-                        $targetRow.find('.admin-autocomplete').each(function () {
-                            var $el = $(this);
-                            // Always force re-init with 100% width on dynamically added rows
-                            // because the browser hasn't calculated table cell widths yet.
-                            try { $el.select2('destroy'); } catch (e) { }
-                            $el.djangoAdminSelect2({ width: '100%' });
-                        });
-                    }
-                }, 250); // Set delay to ensure Django has initialized the container first
-            });
-            // --------------------------------------------
+        var $el = jq(el);
+        var $row = $el.closest('tr');
+        var $group = $el.closest('.inline-group');
+        
+        console.log("[MindZen] v3.9: Action on row", $row.attr('id'));
 
-            // --- Custom Inline Delete Binding ---
-            $(document).on('click', '.erp-inline-delete-icon', function (e) {
-                e.preventDefault();
-                var $row = $(this).closest('tr');
-                var $checkbox = $row.find('td.delete input[type="checkbox"]');
-                if ($checkbox.length) {
-                    $checkbox.prop('checked', true);
-                    $row.hide();
-                    $row.addClass('deleted-row'); // Optional: for debugging or styling
-                }
-            });
-            // ------------------------------------
+        // 1. One line mandatory safety check
+        var $visibleRows = $group.find('tbody tr.form-row').not('.empty-form').not('.deleted-row');
+        if ($visibleRows.length <= 1) {
+            alert("Deletion blocked: At least one line is mandatory.");
+            return false;
+        }
+
+        // 2. Find DELETE checkbox (for existing records)
+        var $checkbox = $row.find('input[type="checkbox"]').filter(function() {
+            return (this.name && this.name.indexOf('-DELETE') > -1);
         });
-    })(django.jQuery);
+
+        if ($checkbox.length) {
+            console.log("[MindZen] v3.9: Marking existing row.");
+            $checkbox.prop('checked', true);
+            $row.addClass('deleted-row');
+            // Nuclear Hide: Direct style property with !important
+            if ($row[0]) $row[0].style.setProperty('display', 'none', 'important');
+        } else {
+            console.log("[MindZen] v3.9: Removing new row.");
+            var prefix = $group.attr('id').replace('-group', '');
+            var $totalForms = jq('#id_' + prefix + '-TOTAL_FORMS');
+            if ($totalForms.length) {
+                var count = parseInt($totalForms.val());
+                if (!isNaN(count) && count > 0) $totalForms.val(count - 1);
+            }
+            $row.remove();
+        }
+
+        updateGlobalDeleteVisibilityV3_9($group);
+        return false;
+    };
+
+    function updateGlobalDeleteVisibilityV3_9($group) {
+        var jq = window.django ? window.django.jQuery : (window.jQuery || $);
+        var $allRows = $group.find('tbody tr.form-row').not('.empty-form').not('.deleted-row');
+        console.log("[MindZen] v3.9 Scanning rows:", $allRows.length);
+        
+        $allRows.each(function() {
+            var $icon = jq(this).find('.erp-inline-delete-icon');
+            if ($icon.length) {
+                $icon.css('visibility', ($allRows.length <= 1) ? 'hidden' : 'visible');
+            }
+        });
+    }
+
+    (function ($) {
+        var jq = $;
+        $(document).ready(function () {
+            if (window.MINDZEN_TABULAR_ID_LOADED_V3_9) return;
+            window.MINDZEN_TABULAR_ID_LOADED_V3_9 = true;
+            console.log("[MindZen] Global Tabular JS v3.9 (Namespace Safe) Ready");
+
+            jq('.inline-group').each(function() {
+                updateGlobalDeleteVisibilityV3_9(jq(this));
+            });
+
+            jq(document).on('formset:added', function(e, $row, formsetName) {
+                updateGlobalDeleteVisibilityV3_9(jq($row).closest('.inline-group'));
+            });
+        });
+    })(window.django ? window.django.jQuery : (window.jQuery || $));
 </script>

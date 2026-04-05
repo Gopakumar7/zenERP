@@ -23,4 +23,7 @@ urlpatterns = [
     path('inventory-fifo/', include('inventory_fifo.urls')),
     path('', HomeView.as_view(), name='home'),
     path('dashboard/', DashboardView.as_view(), name='dashboard'),
-] + static(settings.STATIC_URL, document_root=settings.STATICFILES_DIRS[0])
+]
+
+if settings.DEBUG:
+    urlpatterns += static(settings.STATIC_URL, document_root=settings.STATICFILES_DIRS[0])

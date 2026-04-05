@@ -12,7 +12,7 @@ from core.models import CompanyConfiguration
 class DashboardChartTests(TestCase):
     def setUp(self):
         self.client = Client()
-        self.dashboard_url = reverse('reporting_dashboard')
+        self.dashboard_url = reverse('reporting:reporting_dashboard')
         self.today = date.today()
         self.current_year = self.today.year
 
@@ -95,10 +95,10 @@ class DashboardChartTests(TestCase):
         """
         # Add Stock Quants
         # Laptop: 10 units @ 1000 = 10,000 (Electronics)
-        StockQuant.objects.create(product=self.prod_laptop, location=self.loc_internal, quantity=10)
+        StockQuant.objects.update_or_create(product=self.prod_laptop, location=self.loc_internal, defaults={'quantity': 10})
         
         # Chair: 20 units @ 50 = 1,000 (Furniture)
-        StockQuant.objects.create(product=self.prod_chair, location=self.loc_internal, quantity=20)
+        StockQuant.objects.update_or_create(product=self.prod_chair, location=self.loc_internal, defaults={'quantity': 20})
         
         response = self.client.get(self.dashboard_url)
         self.assertEqual(response.status_code, 200)

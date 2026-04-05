@@ -45,6 +45,20 @@ class JournalItemInline(admin.TabularInline):
 
 @admin.register(JournalEntry)
 class JournalEntryAdmin(admin.ModelAdmin):
-    list_display = ('name', 'date', 'journal', 'ref', 'state')
+    list_display = ('name', 'date', 'journal', 'source_document', 'state')
     list_filter = ('journal', 'state')
+    fields = ('name', 'date', 'journal', 'ref', 'source_document', 'state')
+    readonly_fields = ('name', 'source_document')
     inlines = [JournalItemInline]
+
+    def source_document(self, obj):
+        if not obj.ref:
+            return "-"
+        
+        from django.utils.safestring import mark_safe
+        from django.urls import reverse
+        
+        url = reverse('reporting:ref_redirect', args=[obj.ref])
+        return mark_safe(f'<a href="{url}" target="_blank" style="font-weight: bold; color: #2563EB;">{obj.ref} (View/Trace Document)</a>')
+    
+    source_document.short_description = "Source Document Link"

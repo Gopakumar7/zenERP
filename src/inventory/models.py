@@ -1,6 +1,7 @@
 from django.db import models
 from decimal import Decimal
 from simple_history.models import HistoricalRecords
+import sys
 
 class Uom(models.Model):
     name = models.CharField(max_length=50, unique=True)
@@ -211,8 +212,22 @@ class ProductSupplierInfo(models.Model):
         unique_together = ('product', 'vendor', 'uom')
 
     def save(self, *args, **kwargs):
+        print(f"DEBUG: Saving Supplier Info for product {self.product.name} (ID: {self.pk})", flush=True)
         if not self.uom:
-            self.uom, _ = Uom.objects.get_or_create(name='Unit')
+            unit_uom, _ = Uom.objects.get_or_create(name='Unit')
+            # Check if a record with this product, vendor, and 'Unit' already exists
+            # to avoid DuplicateKey errors if the DB already has one.
+            if self.pk is None: # Only for new records
+                existing = ProductSupplierInfo.objects.filter(
+                    product=self.product,
+                    vendor=self.vendor,
+                    uom=unit_uom
+                ).exists()
+                if not existing:
+                    self.uom = unit_uom
+            else:
+                self.uom = unit_uom
+        
         super().save(*args, **kwargs)
 
     def __str__(self):

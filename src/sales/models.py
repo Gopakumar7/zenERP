@@ -133,10 +133,13 @@ class SaleOrder(models.Model):
             
             for line in self.lines.all():
                 line_tax = Decimal('0.0')
-                if line.taxes:
-                    # Single Tax Logic (v8.3)
-                    tax_rate = line.taxes.amount
-                    line_tax = line.subtotal * (tax_rate / Decimal('100.0'))
+                # Multi-Tax Logic (v10.34)
+                if line.pk:
+                    for tax in line.taxes.all():
+                        if tax.amount_type == 'percent':
+                            line_tax += line.subtotal * (tax.amount / Decimal('100.0'))
+                        elif tax.amount_type == 'fixed':
+                            line_tax += tax.amount * line.quantity
                     
                 total_tax += line_tax
                 total_amount += line.subtotal + line_tax
@@ -152,7 +155,7 @@ class SaleOrder(models.Model):
         if self.pk and self.state == 'sale':
             # Check previous state
             old = SaleOrder.objects.filter(pk=self.pk).first()
-            if old and old.state == 'draft':
+            if old and old.state in ['draft', 'sent']:
                  # --- Credit Limit Check ---
                  if self.customer and self.customer.credit_limit > 0:
                      from django.apps import apps
@@ -187,10 +190,9 @@ class SaleOrder(models.Model):
                  # Admin Action is preferred. But if we must support direct save:
                  
                  # Let's just create the moves if they don't exist?
-                 # Or better, trigger the logic.
                  from inventory.models import StockMove, StockLocation
-                 # Check if moves exist
-                 if not StockMove.objects.filter(name__startswith=self.name).exists():
+                 # Check if moves exist (more precise check)
+                 if not StockMove.objects.filter(name__startswith=f"{self.name}:").exists():
                      # Replicate Service Logic (or import it if cleanly separated)
                      # ideally confirm_sale_order should be the only entry point.
                      # But for quick fix:
@@ -223,7 +225,10 @@ class SaleOrder(models.Model):
         from accounts.models import Account, Journal, JournalEntry, JournalItem
         
         # 1. Identification of Accounts
-        receivable_acct = Account.objects.filter(account_type__type='receivable').first()
+        receivable_acct = self.customer.property_account_receivable if self.customer else None
+        if not receivable_acct:
+            receivable_acct = Account.objects.filter(account_type__type='receivable').first()
+        
         if not receivable_acct:
             return # Silent fail or log error
             
@@ -260,16 +265,24 @@ class SaleOrder(models.Model):
                 )
                 total_lines_amount += line.subtotal
                 
-            # Tax
-            if line.taxes and line.taxes.account:
-                JournalItem.objects.create(
-                    entry=entry,
-                    account=line.taxes.account,
-                    label=f"{self.name} - {line.taxes.name}",
-                    debit=0,
-                    credit=line.price_tax
-                )
-                total_lines_amount += line.price_tax
+            # Taxes (v10.34 M2M)
+            if line.pk:
+                for tax in line.taxes.all():
+                    if tax.account:
+                        tax_amt = Decimal('0.0')
+                        if tax.amount_type == 'percent':
+                            tax_amt = line.subtotal * (tax.amount / Decimal('100.0'))
+                        elif tax.amount_type == 'fixed':
+                            tax_amt = tax.amount * line.quantity
+                            
+                        JournalItem.objects.create(
+                            entry=entry,
+                            account=tax.account,
+                            label=f"{self.name} - {tax.name}",
+                            debit=0,
+                            credit=tax_amt
+                        )
+                        total_lines_amount += tax_amt
 
         # 4. Receivable Item
         JournalItem.objects.create(
@@ -292,6 +305,41 @@ class SaleOrder(models.Model):
         self.state = 'sale'
         self.save() # This triggers the stock moves and accounting in save()
 
+    def register_payment(self, payment_method_code='cash'):
+        """
+        Quick Payment Registration for Confirmed Order.
+        """
+        if self.state != 'sale':
+             raise ValueError("Order must be Confirmed to register payment.")
+        
+        from finance.models import Payment, PaymentMethod
+        method = PaymentMethod.objects.filter(code=payment_method_code).first()
+        if not method:
+             method = PaymentMethod.objects.first()
+             
+        payment = Payment.objects.create(
+            date=timezone.now().date(),
+            amount=self.amount_total,
+            payment_method=method,
+            partner=self.customer,
+            payment_type='inbound',
+            ref=f"Payment for {self.name}",
+            state='draft'
+        )
+        
+        # Reconciliation Logic
+        from accounts.models import JournalItem
+        items_to_reconcile = JournalItem.objects.filter(
+            entry__ref=self.name,
+            account__account_type__type='receivable',
+            reconciled=False
+        )
+        
+        payment.action_post(reconcile_items=items_to_reconcile)
+        
+        self.state = 'paid'
+        self.save()
+
 def get_default_sale_tax():
     try:
         from django.db import connection
@@ -311,7 +359,7 @@ class SaleOrderLine(models.Model):
     uom = models.ForeignKey('inventory.Uom', on_delete=models.SET_NULL, null=True, blank=True)
     price_unit = models.DecimalField(max_digits=10, decimal_places=2, default=Decimal('0.0'))
     discount = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal('0.0'), verbose_name="Discount")
-    taxes = models.ForeignKey('accounts.Tax', on_delete=models.SET_NULL, null=True, blank=True, verbose_name="Tax", default=get_default_sale_tax)
+    taxes = models.ManyToManyField('accounts.Tax', blank=True, verbose_name="Taxes")
     subtotal = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal('0.0'), verbose_name="Subtotal (Excl. Tax)")
     price_tax = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal('0.0'), verbose_name="Tax Amount")
     price_total = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal('0.0'), verbose_name="Total (Incl. Tax)")
@@ -322,39 +370,23 @@ class SaleOrderLine(models.Model):
             min_threshold = self.product.minimum_cost
             limit_msg = f"Minimum Cost ({min_threshold})"
             
-            # Fallback to Standard Cost + Tax
+            # Fallback to Standard Cost
             if min_threshold <= 0 and self.product.standard_price > 0:
-                 base_std = self.product.standard_price
-                 min_threshold = base_std
-                 if self.taxes:
-                    if self.taxes.amount_type == 'percent':
-                         min_threshold = base_std * (Decimal(1) + self.taxes.amount / Decimal('100.0'))
-                    elif self.taxes.amount_type == 'fixed':
-                         min_threshold = base_std + self.taxes.amount
-                 limit_msg = f"Standard Cost + Tax ({min_threshold:.2f})"
+                  min_threshold = self.product.standard_price
+                  limit_msg = f"Standard Cost ({min_threshold:.2f})"
 
             if min_threshold > 0:
-                price_inc_tax = self.price_unit
-                if self.discount:
-                     # Validate Net Price? User might want to sell below cost if discount is high?
-                     # Let's validate FINAL price.
-                     pass
+                # Comparison is now STRICTLY on Base Unit Price (v10.16)
+                # User preference: Compare base price entering, without tax inflation.
+                price_to_check = self.price_unit
                 
-                if self.taxes:
-                    if self.taxes.amount_type == 'percent':
-                        if not self.taxes.price_include:
-                            price_inc_tax = self.price_unit * (Decimal(1) + self.taxes.amount / Decimal('100.0'))
-                    elif self.taxes.amount_type == 'fixed':
-                        price_inc_tax = self.price_unit + (self.taxes.amount)
-                
-                # Adjust for discount (per unit approx or just check final total / qty)
-                # If discount is total amount:
+                # Still adjust for discount if it's per unit or total
                 if self.discount:
                      discount_per_unit = self.discount / (self.quantity if self.quantity else 1)
-                     price_inc_tax -= discount_per_unit
+                     price_to_check -= discount_per_unit
 
-                if price_inc_tax < min_threshold:
-                    raise ValidationError({'price_unit': f"Net Price (Inc. Tax: {price_inc_tax:.2f}) is below {limit_msg}"})
+                if price_to_check < min_threshold:
+                    raise ValidationError({'price_unit': f"Unit Price ({price_to_check:.2f}) is below {limit_msg}"})
 
     def save(self, *args, **kwargs):
         if not self.uom:
@@ -362,21 +394,19 @@ class SaleOrderLine(models.Model):
             self.uom, _ = Uom.objects.get_or_create(name='Unit')
             
         self.subtotal = (self.quantity * self.price_unit) - self.discount
-        # Compute Tax and Total
+        # Compute Multi-Tax and Total (v10.34)
         tax_amount = Decimal('0.0')
-        if self.taxes:
-             # Tax is usually on Subtotal (post-discount)
-             if self.taxes.amount_type == 'percent':
-                 if self.taxes.price_include:
-                      # If price included tax, discount should probably be treated carefully?
-                      # Standard: Base = Subtotal / (1 + Tax)
-                      base = self.subtotal / (1 + self.taxes.amount / Decimal('100.0'))
-                      tax_amount = self.subtotal - base
-                      self.subtotal = base # Store Exclusive
-                 else:
-                      tax_amount = self.subtotal * (self.taxes.amount / Decimal('100.0'))
-             elif self.taxes.amount_type == 'fixed':
-                 tax_amount = self.taxes.amount * self.quantity
+        if self.pk:
+            for tax in self.taxes.all():
+                 if tax.amount_type == 'percent':
+                     if tax.price_include:
+                          base = self.subtotal / (1 + tax.amount / Decimal('100.0'))
+                          tax_amount += self.subtotal - base
+                          self.subtotal = base # Store Exclusive
+                     else:
+                          tax_amount += self.subtotal * (tax.amount / Decimal('100.0'))
+                 elif tax.amount_type == 'fixed':
+                     tax_amount += tax.amount * self.quantity
         
         self.price_tax = tax_amount
         self.price_total = self.subtotal + self.price_tax
@@ -505,11 +535,12 @@ class Invoice(models.Model):
                 raise ValueError("Customer or Customer Name is required for posting.")
     
             # 1. Identification of Accounts
-            receivable_acct = None
+            receivable_acct = self.customer.property_account_receivable if self.customer else None
             
-            # Look up standard Receivable Account
-            from accounts.models import Account
-            receivable_acct = Account.objects.filter(account_type__type='receivable').first()
+            # Look up standard Receivable Account if customer has none
+            if not receivable_acct:
+                from accounts.models import Account
+                receivable_acct = Account.objects.filter(account_type__type='receivable').first()
                  
             if not receivable_acct:
                 raise ValueError(f"No Receivable Account found. Please ensure a global Receivable account exists.")
@@ -559,35 +590,32 @@ class Invoice(models.Model):
                 )
                 total_lines_amount += amount_income
                 
-                # Tax Items
-                # Tax Items
-                # v8.3: Single Tax FK
-                tax = line.taxes
+                # Tax Items (v10.34 M2M)
                 base_amount = line.price_subtotal 
-                
-                if tax:
-                    if not tax.account:
-                        raise ValueError(f"Tax {tax.name} has no Account set.")
-                    
-                    this_tax_amt = Decimal('0.0')
-                    if tax.amount_type == 'percent':
-                         this_tax_amt = base_amount * (tax.amount / Decimal('100.0'))
-                    else: 
-                         this_tax_amt = tax.amount * line.quantity
-                    
-                    # Invoice: Credit Tax Payable
-                    # Refund: Debit Tax Payable
-                    tax_debit = this_tax_amt if is_refund else 0
-                    tax_credit = 0 if is_refund else this_tax_amt
-                    
-                    JournalItem.objects.create(
-                        entry=entry,
-                        account=tax.account,
-                        label=f"{self.name} - {tax.name}",
-                        debit=tax_debit,
-                        credit=tax_credit
-                    )
-                    total_lines_amount += this_tax_amt
+                if line.pk:
+                    for tax in line.taxes.all():
+                        if not tax.account:
+                            raise ValueError(f"Tax {tax.name} has no Account set.")
+                        
+                        this_tax_amt = Decimal('0.0')
+                        if tax.amount_type == 'percent':
+                             this_tax_amt = base_amount * (tax.amount / Decimal('100.0'))
+                        else: 
+                             this_tax_amt = tax.amount * line.quantity
+                        
+                        # Invoice: Credit Tax Payable
+                        # Refund: Debit Tax Payable
+                        tax_debit = this_tax_amt if is_refund else 0
+                        tax_credit = 0 if is_refund else this_tax_amt
+                        
+                        JournalItem.objects.create(
+                            entry=entry,
+                            account=tax.account,
+                            label=f"{self.name} - {tax.name}",
+                            debit=tax_debit,
+                            credit=tax_credit
+                        )
+                        total_lines_amount += this_tax_amt
     
             # 5. Create Receivable Item
             # Invoice: Debit Receivable
@@ -666,7 +694,16 @@ class Invoice(models.Model):
             ref=f"Payment for {self.name}",
             state='draft'
         )
-        payment.action_post()
+        
+        # Reconciliation Logic
+        from accounts.models import JournalItem
+        items_to_reconcile = JournalItem.objects.filter(
+            entry__ref=self.name,
+            account__account_type__type='receivable',
+            reconciled=False
+        )
+        
+        payment.action_post(reconcile_items=items_to_reconcile)
         
         self.state = 'paid'
         self.save()
@@ -683,8 +720,8 @@ class InvoiceLine(models.Model):
     price_unit = models.DecimalField(max_digits=10, decimal_places=2, default=Decimal('0.0'))
     discount = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal('0.0'), verbose_name="Discount")
     
-    # Taxes (v8.3 Single Select, v8.5 Dynamic Default)
-    taxes = models.ForeignKey('accounts.Tax', on_delete=models.SET_NULL, null=True, blank=True, verbose_name="Tax", default=get_default_sale_tax)
+    # Taxes (v10.34 M2M)
+    taxes = models.ManyToManyField('accounts.Tax', blank=True, verbose_name="Taxes")
     
     # Financial fields
     price_subtotal = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal('0.0'), verbose_name="Subtotal (Excl. Tax)")
@@ -698,19 +735,20 @@ class InvoiceLine(models.Model):
         base_amount = (self.quantity * self.price_unit) - self.discount
         tax_amount = Decimal('0.0')
         
-        if self.taxes:
-            tax = self.taxes
-            if tax.type_tax_use == 'sale':
-                if tax.amount_type == 'percent':
-                    if not tax.price_include:
-                         tax_amount += base_amount * (tax.amount / Decimal('100.0'))
-                    else:
-                         base_excl = base_amount / (Decimal(1) + (tax.amount / Decimal('100.0')))
-                         split_tax = base_amount - base_excl
-                         tax_amount += split_tax
-                         base_amount = base_excl
-                elif tax.amount_type == 'fixed':
-                    tax_amount += tax.amount * self.quantity
+        # Multi-Tax Support (v10.34)
+        if self.pk:
+            for tax in self.taxes.all():
+                if tax.type_tax_use == 'sale':
+                    if tax.amount_type == 'percent':
+                        if not tax.price_include:
+                             tax_amount += base_amount * (tax.amount / Decimal('100.0'))
+                        else:
+                             base_excl = base_amount / (Decimal(1) + (tax.amount / Decimal('100.0')))
+                             split_tax = base_amount - base_excl
+                             tax_amount += split_tax
+                             base_amount = base_excl # Cumulative reduction
+                    elif tax.amount_type == 'fixed':
+                        tax_amount += tax.amount * self.quantity
         
         self.price_tax = tax_amount
         self.price_subtotal = base_amount # Should be Excluded Base
@@ -724,33 +762,20 @@ class InvoiceLine(models.Model):
             min_threshold = self.product.minimum_cost
             limit_msg = f"Minimum Cost ({min_threshold})"
             
-            # Fallback to Standard Cost + Tax
+            # Fallback to Standard Cost
             if min_threshold <= 0 and self.product.standard_price > 0:
-                 base_std = self.product.standard_price
-                 min_threshold = base_std
-                 if self.taxes:
-                    if self.taxes.amount_type == 'percent':
-                         min_threshold = base_std * (Decimal(1) + self.taxes.amount / Decimal('100.0'))
-                    elif self.taxes.amount_type == 'fixed':
-                         min_threshold = base_std + self.taxes.amount
-                 limit_msg = f"Standard Cost + Tax ({min_threshold:.2f})"
+                  min_threshold = self.product.standard_price
+                  limit_msg = f"Standard Cost ({min_threshold:.2f})"
 
             if min_threshold > 0:
-                price_inc_tax = self.price_unit
-                if self.taxes:
-                    if self.taxes.amount_type == 'percent':
-                        if not self.taxes.price_include:
-                            price_inc_tax = self.price_unit * (Decimal(1) + self.taxes.amount / Decimal('100.0'))
-                    elif self.taxes.amount_type == 'fixed':
-                        price_inc_tax = self.price_unit + (self.taxes.amount)
-
-                # Adjust for discount
+                # v10.16: Strict Base Price Enforcement
+                price_to_check = self.price_unit
                 if self.discount:
                      discount_per_unit = self.discount / (self.quantity if self.quantity else 1)
-                     price_inc_tax -= discount_per_unit
+                     price_to_check -= discount_per_unit
                 
-                if price_inc_tax < min_threshold:
-                    raise ValidationError({'price_unit': f"Price is less than minimum cost ({min_threshold:.2f})"})
+                if price_to_check < min_threshold:
+                    raise ValidationError({'price_unit': f"Price ({price_to_check:.2f}) is less than {limit_msg}"})
 
     def save(self, *args, **kwargs):
         if not self.uom:

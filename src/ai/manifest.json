@@ -1,0 +1,10 @@
+{
+    "name": "ai",
+    "version": "1.0.0",
+    "display_name": "AI Services",
+    "description": "External AI services integration",
+    "depends": [
+        "core"
+    ],
+    "auto_install": false
+}
