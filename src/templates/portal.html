@@ -10,16 +10,7 @@
 
 {% block content %}
 <div class="max-w-7xl mx-auto">
-    <!-- Search Bar -->
-    <div class="max-w-2xl mx-auto mb-12">
-        <div class="relative group">
-            <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                {% include "components/icon.html" with name="search" class="text-gray-400 group-focus-within:text-indigo-500 transition-colors" %}
-            </div>
-            <input type="text" class="launcher-search block w-full pl-11 pr-4 py-4 bg-white border border-gray-200 rounded-2xl shadow-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 sm:text-lg transition-all" 
-                   placeholder="Search menus and apps...">
-        </div>
-    </div>
+    <!-- App Launcher Search Linkage (Redundant local search removed) -->
 
     <!-- App Launcher Grid -->
     <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-6 sm:gap-8">
@@ -131,11 +122,12 @@
 {% block extra_js %}
 <script>
     document.addEventListener('DOMContentLoaded', function () {
-        // --- App Launcher Search Logic ---
-        const searchInput = document.querySelector('.launcher-search');
+        // --- App Launcher Search Logic (Linked to Global Search) ---
+        const searchInput = document.querySelector('.search-container input');
         const appTiles = document.querySelectorAll('.app-tile');
 
         if (searchInput) {
+            searchInput.placeholder = "Search menus and apps...";
             searchInput.addEventListener('input', function (e) {
                 const searchTerm = e.target.value.toLowerCase().trim();
 

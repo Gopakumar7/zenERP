@@ -1,0 +1,282 @@
+/* 
+   Premium Theme CSS
+   Inspired by Notion, Linear, and Stripe.
+*/
+
+:root {
+    --primary: #4f46e5;
+    --primary-light: #eef2ff;
+    --bg-main: #f8fafc;
+    --card-bg: #ffffff;
+    --text-main: #0f172a;
+    --text-muted: #64748b;
+    --border-soft: #f1f5f9;
+    --radius-lg: 12px;
+    --shadow-soft: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+    --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+    --shadow-hover: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+}
+
+/* Global Typography */
+body {
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    background-color: var(--bg-main);
+    color: var(--text-main);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}
+
+h1, h2, h3, h4, .font-bold {
+    font-weight: 700;
+    color: var(--text-main);
+    letter-spacing: -0.025em;
+}
+
+/* Scrollbar */
+::-webkit-scrollbar {
+    width: 6px;
+}
+::-webkit-scrollbar-track {
+    background: transparent;
+}
+::-webkit-scrollbar-thumb {
+    background: #e2e8f0;
+    border-radius: 10px;
+}
+::-webkit-scrollbar-thumb:hover {
+    background: #cbd5e1;
+}
+
+/* Sidebar Styling */
+.premium-sidebar {
+    background-color: var(--bg-main);
+    border-right: 1px solid var(--border-soft);
+    transition: all 0.3s ease;
+}
+
+.sidebar-item {
+    display: flex;
+    align-items: center;
+    padding: 0.625rem 0.875rem;
+    margin: 0.125rem 0.5rem;
+    border-radius: 8px;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--text-muted);
+    transition: all 0.2s;
+    text-decoration: none !important;
+    position: relative;
+}
+
+.sidebar-item:hover {
+    color: var(--primary);
+    background-color: var(--primary-light);
+}
+
+.sidebar-item.active {
+    color: var(--primary);
+    background-color: var(--primary-light);
+    font-weight: 600;
+}
+
+.sidebar-quick-add {
+    position: absolute;
+    right: 8px;
+    top: 50%;
+    transform: translateY(-50%);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    background-color: white;
+    color: var(--primary);
+    border-radius: 6px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+    transition: all 0.2s;
+}
+
+.sidebar-quick-add:hover {
+    background-color: var(--primary);
+    color: white;
+}
+
+.sidebar-item:hover .sidebar-quick-add {
+    display: flex;
+}
+
+.sidebar-section-label {
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-muted);
+    margin: 1.5rem 1rem 0.5rem;
+    opacity: 0.7;
+}
+
+/* Card Styling */
+.premium-card {
+    background: var(--card-bg);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-soft);
+    border: 1px solid var(--border-soft);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.premium-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-hover);
+}
+
+/* Header Styling */
+.premium-header {
+    background-color: rgba(255, 255, 255, 0.8);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--border-soft);
+}
+
+.search-container input {
+    background-color: #f1f5f9;
+    border: none;
+    transition: all 0.2s;
+}
+
+.search-container input:focus {
+    background-color: #ffffff;
+    box-shadow: 0 0 0 2px var(--primary-light);
+    ring: 2px var(--primary);
+}
+
+/* Global Admin Overrides */
+select, input[type="text"], input[type="number"], input[type="email"], input[type="password"], input[type="date"], textarea, .vTextField {
+    border: 1px solid #e2e8f0 !important;
+    border-radius: 8px !important;
+    padding: 0.625rem 0.875rem !important;
+    font-size: 0.875rem !important;
+    background-color: #ffffff !important;
+    transition: all 0.2s !important;
+}
+
+select:focus, input:focus, textarea:focus {
+    border-color: var(--primary) !important;
+    outline: none !important;
+    box-shadow: 0 0 0 3px var(--primary-light) !important;
+}
+
+.button, input[type="submit"], input[type="button"], .submit-row input {
+    background: var(--primary) !important;
+    color: white !important;
+    border-radius: 10px !important;
+    padding: 0.625rem 1.5rem !important;
+    font-weight: 600 !important;
+    border: none !important;
+    transition: all 0.2s !important;
+    cursor: pointer !important;
+}
+
+.button:hover, input[type="submit"]:hover, .submit-row input:hover {
+    transform: translateY(-1px) !important;
+    box-shadow: 0 4px 6px -1px rgb(79 70 229 / 0.2) !important;
+}
+
+.button.default, input[type="submit"].default {
+    background: var(--primary) !important;
+}
+
+/* Tables */
+table {
+    border-collapse: separate !important;
+    border-spacing: 0 !important;
+    width: 100% !important;
+}
+
+th {
+    background: #f8fafc !important;
+    color: #64748b !important;
+    font-weight: 600 !important;
+    text-transform: uppercase !important;
+    font-size: 0.75rem !important;
+    letter-spacing: 0.05em !important;
+    padding: 0.75rem 1rem !important;
+    border-bottom: 1px solid #f1f5f9 !important;
+}
+
+td {
+    padding: 1rem !important;
+    border-bottom: 1px solid #f1f5f9 !important;
+    font-size: 0.875rem !important;
+    color: #334155 !important;
+}
+
+tr:hover td {
+    background-color: #f8fafc !important;
+}
+
+/* Django Admin Specifics */
+#changelist-filter {
+    border-left: 1px solid #f1f5f9 !important;
+    background: #ffffff !important;
+}
+
+#changelist-filter h2 {
+    background: #f8fafc !important;
+    color: #0f172a !important;
+    font-size: 0.875rem !important;
+}
+
+.module h2, .inline-group h2 {
+    background: #f8fafc !important;
+    color: #0f172a !important;
+    font-weight: 700 !important;
+    font-size: 0.875rem !important;
+}
+
+/* Premium Sidebar Resets */
+#nav-sidebar {
+    position: sticky !important;
+    top: 0 !important;
+    height: 100vh !important;
+    overflow: hidden !important;
+}
+
+#nav-sidebar .sidebar-item {
+    display: flex !important;
+    white-space: nowrap !important;
+}
+
+#nav-sidebar .sidebar-section-label {
+    display: block !important;
+}
+
+/* Fix for nested links in admin */
+#nav-sidebar a {
+    text-decoration: none !important;
+    color: inherit !important;
+}
+
+#nav-sidebar ul, #nav-sidebar li {
+    list-style: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+}
+
+/* Ensure Lucide icons align correctly */
+#nav-sidebar [data-lucide] {
+    flex-shrink: 0 !important;
+}
+
+/* Transition and Animations */
+.fade-in {
+    animation: fadeIn 0.3s ease-in-out;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(5px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+/* Global Transitions */
+* {
+    transition: background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}

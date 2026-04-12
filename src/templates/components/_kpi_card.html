@@ -12,19 +12,19 @@
 {% endcomment %}
 
 {% if color == 'emerald' %}
-    {% with bg="bg-emerald-600" text="text-emerald-50" icon_bg="bg-white/20" trend_bg="bg-emerald-700/40" shadow="shadow-emerald-200" %}
+    {% with tint="text-emerald-600" bg_tint="bg-emerald-50" trend_color="text-emerald-600" %}
         {% include "components/_kpi_card_render.html" %}
     {% endwith %}
 {% elif color == 'purple' %}
-    {% with bg="bg-purple-600" text="text-purple-50" icon_bg="bg-white/20" trend_bg="bg-purple-700/40" shadow="shadow-purple-200" %}
+    {% with tint="text-purple-600" bg_tint="bg-purple-50" trend_color="text-purple-600" %}
         {% include "components/_kpi_card_render.html" %}
     {% endwith %}
 {% elif color == 'rose' %}
-    {% with bg="bg-rose-600" text="text-rose-50" icon_bg="bg-white/20" trend_bg="bg-rose-700/40" shadow="shadow-rose-200" %}
+    {% with tint="text-rose-600" bg_tint="bg-rose-50" trend_color="text-rose-600" %}
         {% include "components/_kpi_card_render.html" %}
     {% endwith %}
 {% else %}
-    {% with bg="bg-indigo-600" text="text-indigo-50" icon_bg="bg-white/20" trend_bg="bg-indigo-700/40" shadow="shadow-indigo-200" %}
+    {% with tint="text-indigo-600" bg_tint="bg-indigo-50" trend_color="text-indigo-600" %}
         {% include "components/_kpi_card_render.html" %}
     {% endwith %}
 {% endif %}

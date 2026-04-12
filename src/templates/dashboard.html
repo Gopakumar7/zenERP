@@ -4,60 +4,57 @@
 {% block title %}Dashboard - MindZ ERP{% endblock %}
 
 {% block header_actions %}
-<div class="relative group hidden sm:block">
-    <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-        {% include "components/icon.html" with name="search" size=16 class="text-gray-400 group-focus-within:text-indigo-500" %}
-    </div>
-    <input type="text" placeholder="Search..."
-           class="pl-9 pr-4 py-2 w-64 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm transition-all focus:bg-white">
-</div>
-
-<button class="relative p-2 text-gray-500 hover:bg-gray-100 rounded-xl transition-colors">
-    {% include "components/icon.html" with name="bell" size=20 %}
-    <span class="absolute top-2 right-2 w-2 h-2 bg-red-500 rounded-full border-2 border-white"></span>
-</button>
+<!-- Search & Notifications integrated into global layout header -->
 {% endblock %}
 
 {% block content %}
 <!-- Page Header & Filters -->
-<div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
-    <div>
-        <h1 class="text-2xl font-bold text-gray-900 tracking-tight">Distribution Overview</h1>
-        <p class="text-sm text-gray-500 font-medium">Real-time performance metrics and predictive insights</p>
+<div class="flex flex-col gap-6 mb-10">
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+            <h1 class="text-2xl font-bold text-slate-900 tracking-tight">Overview</h1>
+            <p class="text-sm text-slate-500 font-medium">Real-time performance metrics and predictive insights</p>
+        </div>
+        <div class="flex items-center gap-3">
+            {% include "components/button.html" with label="New Order" url="/admin/sales/saleorder/add/" icon="plus" extra_class="shadow-sm" %}
+        </div>
     </div>
 
-    <div class="flex items-center gap-3">
-        <form method="GET" action="" class="flex items-center gap-3 m-0" id="timeframeForm">
+    <!-- Centered Filter Bar -->
+    <div class="flex justify-center">
+        <form method="GET" action="" class="flex items-center gap-2 p-1.5 bg-white rounded-2xl border border-slate-100 shadow-sm" id="timeframeForm">
             <div class="relative">
                 <select name="timeframe" onchange="document.getElementById('timeframeForm').submit()"
-                        class="appearance-none pl-4 pr-10 py-2.5 bg-white border border-gray-200 text-gray-700 rounded-xl text-sm font-semibold hover:border-indigo-300 transition-colors cursor-pointer outline-none focus:ring-2 focus:ring-indigo-500 shadow-sm">
+                        class="appearance-none pl-4 pr-10 py-2 bg-transparent text-slate-700 rounded-xl text-xs font-bold cursor-pointer outline-none focus:ring-0">
                     <option value="today" {% if timeframe == 'today' %}selected{% endif %}>Today</option>
                     <option value="yesterday" {% if timeframe == 'yesterday' %}selected{% endif %}>Yesterday</option>
                     <option value="last_week" {% if timeframe == 'last_week' %}selected{% endif %}>Last Week</option>
                     <option value="last_month" {% if timeframe == 'last_month' %}selected{% endif %}>Last Month</option>
                     <option value="last_year" {% if timeframe == 'last_year' %}selected{% endif %}>Last Year</option>
                     <option value="ytd" {% if timeframe == 'ytd' %}selected{% endif %}>Year to Date</option>
-                    <option value="custom" {% if timeframe == 'custom' %}selected{% endif %}>Custom Range...</option>
                 </select>
-                <div class="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-gray-400">
-                    {% include "components/icon.html" with name="chevron-down" size=16 %}
+                <div class="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-slate-400">
+                    <i data-lucide="chevron-down" class="w-3.5 h-3.5"></i>
                 </div>
             </div>
 
             {% if timeframe == 'custom' %}
-            <div class="flex items-center gap-2 bg-white px-3 py-1.5 rounded-xl border border-gray-200 shadow-sm">
+            <div class="h-4 w-px bg-slate-100"></div>
+            <div class="flex items-center gap-2 px-2">
                 <input type="date" name="date_start" value="{{ date_start|date:'Y-m-d' }}"
                        onchange="document.getElementById('timeframeForm').submit()"
-                       class="bg-transparent border-none text-sm text-gray-700 focus:ring-0 cursor-pointer">
-                {% include "components/icon.html" with name="arrow-right" size=14 class="text-gray-400" %}
+                       class="bg-transparent border-none text-[11px] font-bold text-slate-600 focus:ring-0 cursor-pointer p-0">
+                <i data-lucide="arrow-right" class="w-3 h-3 text-slate-300"></i>
                 <input type="date" name="date_end" value="{{ date_end|date:'Y-m-d' }}"
                        onchange="document.getElementById('timeframeForm').submit()"
-                       class="bg-transparent border-none text-sm text-gray-700 focus:ring-0 cursor-pointer">
+                       class="bg-transparent border-none text-[11px] font-bold text-slate-600 focus:ring-0 cursor-pointer p-0">
             </div>
             {% endif %}
+            
+            <button type="submit" class="p-2 bg-slate-50 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-xl transition-colors">
+                <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+            </button>
         </form>
-
-        {% include "components/button.html" with label="New Order" url="/admin/sales/saleorder/add/" icon="plus" extra_class="shadow-lg shadow-indigo-100" %}
     </div>
 </div>
 
@@ -91,22 +88,22 @@
                 </div>
             </div>
             <!-- Legend -->
-            <div class="grid grid-cols-2 gap-x-4 gap-y-2 mt-6 pt-6 border-t border-gray-100">
+            <div class="grid grid-cols-2 gap-x-4 gap-y-2 mt-6 pt-6 border-t border-slate-50">
                 <div class="flex items-center gap-2">
-                    <div class="w-3 h-3 rounded-full bg-emerald-400 shadow-sm"></div>
-                    <span class="text-xs font-semibold text-gray-600">0-30 Days</span>
+                    <div class="w-2.5 h-2.5 rounded-full shadow-sm" style="background-color: #10b981;"></div>
+                    <span class="text-[11px] font-bold text-slate-500">0-30 Days</span>
                 </div>
                 <div class="flex items-center gap-2">
-                    <div class="w-3 h-3 rounded-full bg-blue-400 shadow-sm"></div>
-                    <span class="text-xs font-semibold text-gray-600">31-60 Days</span>
+                    <div class="w-2.5 h-2.5 rounded-full shadow-sm" style="background-color: #3b82f6;"></div>
+                    <span class="text-[11px] font-bold text-slate-500">31-60 Days</span>
                 </div>
                 <div class="flex items-center gap-2">
-                    <div class="w-3 h-3 rounded-full bg-amber-400 shadow-sm"></div>
-                    <span class="text-xs font-semibold text-gray-600">61-90 Days</span>
+                    <div class="w-2.5 h-2.5 rounded-full shadow-sm" style="background-color: #f59e0b;"></div>
+                    <span class="text-[11px] font-bold text-slate-500">61-90 Days</span>
                 </div>
                 <div class="flex items-center gap-2">
-                    <div class="w-3 h-3 rounded-full bg-rose-500 shadow-sm"></div>
-                    <span class="text-xs font-bold text-rose-700">90+ Days</span>
+                    <div class="w-2.5 h-2.5 rounded-full shadow-sm" style="background-color: #ef4444;"></div>
+                    <span class="text-[11px] font-bold text-slate-500">90+ Days</span>
                 </div>
             </div>
         {% include "components/card_end.html" %}
@@ -126,45 +123,41 @@
 
     <!-- Top Products -->
     <div class="lg:col-span-1">
-        {% include "components/card_start.html" with title="Inventory Movers" icon="package" %}
-        <div class="mt-4 overflow-hidden rounded-xl border border-gray-100">
+        {% include "components/card_start.html" with title="Top Products" icon="package" %}
+        <div class="mt-2 overflow-hidden">
             <table class="w-full text-left">
-                <thead class="bg-gray-50 border-b border-gray-100">
+                <thead class="bg-slate-50/50">
                     <tr>
-                        <th class="px-4 py-3 text-xs font-bold text-gray-500 uppercase tracking-wider">Product</th>
-                        <th class="px-4 py-3 text-xs font-bold text-gray-500 uppercase tracking-wider text-right">Volume</th>
-                        <th class="px-4 py-3 text-xs font-bold text-gray-500 uppercase tracking-wider text-right">Value</th>
+                        <th class="px-4 py-3 text-[10px] font-bold text-slate-500 uppercase tracking-wider">Product</th>
+                        <th class="px-4 py-3 text-[10px] font-bold text-slate-500 uppercase tracking-wider text-right">Volume</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-gray-50">
+                <tbody class="divide-y divide-slate-50">
                     {% for product in top_products %}
-                    <tr class="product-row group hover:bg-gray-50 transition-colors" data-qty="{{product.total_qty}}">
+                    <tr class="product-row group hover:bg-slate-50/50 transition-colors" data-qty="{{product.total_qty}}">
                         <td class="px-4 py-4">
                             <div class="flex items-center gap-3">
-                                <div class="w-10 h-10 rounded-lg bg-indigo-50 flex items-center justify-center text-indigo-600 font-bold text-sm">
+                                <div class="w-8 h-8 rounded-lg bg-slate-100 flex items-center justify-center text-slate-600 font-bold text-xs">
                                     {{product.product__name|slice:":1"}}
                                 </div>
-                                <div>
-                                    <p class="text-sm font-bold text-gray-900 group-hover:text-indigo-600 transition-colors">{{product.product__name}}</p>
-                                    <p class="text-[10px] text-gray-400 font-mono tracking-tighter">{{product.product__default_code|default:"NO-SKU"}}</p>
+                                <div class="min-w-0">
+                                    <p class="text-xs font-bold text-slate-900 truncate">{{product.product__name}}</p>
+                                    <p class="text-[10px] text-slate-400 font-medium">{{product.product__default_code|default:"NO-SKU"}}</p>
                                 </div>
                             </div>
                         </td>
                         <td class="px-4 py-4 text-right">
-                            <div class="flex items-center justify-end gap-2">
-                                <div class="w-16 h-1.5 bg-gray-100 rounded-full overflow-hidden hidden sm:block">
+                            <div class="flex flex-col items-end gap-1.5">
+                                <span class="text-xs font-bold text-slate-900">{{company_config.currency_symbol}}{{product.total_val|floatformat:0}}</span>
+                                <div class="w-16 h-1 bg-slate-100 rounded-full overflow-hidden">
                                     <div class="volume-bar h-full bg-indigo-500 rounded-full transition-all duration-1000 ease-out" style="width: 0%;"></div>
                                 </div>
-                                <span class="text-xs font-bold text-gray-700 bg-gray-50 px-2 py-1 rounded">{{product.total_qty}} Units</span>
                             </div>
-                        </td>
-                        <td class="px-4 py-4 text-right font-black text-gray-900">
-                            {{company_config.currency_symbol}}{{product.total_val|floatformat:0}}
                         </td>
                     </tr>
                     {% empty %}
                     <tr>
-                        <td colspan="3" class="px-4 py-12 text-center text-gray-400 text-sm">
+                        <td colspan="2" class="px-4 py-12 text-center text-slate-400 text-xs">
                             No sales data available.
                         </td>
                     </tr>
@@ -218,6 +211,9 @@
 <script>
     Chart.defaults.font.family = "'Inter', system-ui, -apple-system, sans-serif";
     Chart.defaults.color = '#64748b';
+    Chart.defaults.plugins.tooltip.backgroundColor = '#0f172a';
+    Chart.defaults.plugins.tooltip.padding = 12;
+    Chart.defaults.plugins.tooltip.cornerRadius = 8;
 
     const rawFinanceLabels = JSON.parse(document.getElementById('financeLabels').textContent);
     const rawFinanceIncome = JSON.parse(document.getElementById('financeIncome').textContent);
