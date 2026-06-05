@@ -11,6 +11,7 @@
 <script>
     // Injected Tax Data (Guaranteed by Admin)
     window.ERP_TAX_DATA = {% if erp_tax_data %}{{ erp_tax_data|safe }}{% else %}{}{% endif %};
+    window.ERP_DEFAULT_TAX_ID = "{{ erp_default_tax_id|default:'' }}";
 </script>
 
 <style>
@@ -210,6 +211,19 @@
                 window.open(url, "Print " + modelLabel, "width=900,height=800,scrollbars=yes");
             };
             customs.appendChild(printBtn);
+            
+            {% if not isSO %}
+            // --- React Interface Button ---
+            const reactBtn = document.createElement('a');
+            reactBtn.href = "{% url 'admin:invoice-react-change' original.pk %}";
+            reactBtn.className = "button";
+            reactBtn.innerText = "Try React UI";
+            reactBtn.style.background = "#8b5cf6"; // Purple
+            reactBtn.style.color = "white";
+            reactBtn.style.padding = "8px 15px";
+            reactBtn.style.textDecoration = "none";
+            customs.appendChild(reactBtn);
+            {% endif %}
 
             {% if original.pk and opts.model_name == 'saleorder' and original.state == 'draft' %}
             // --- Send Email Button (Quotations Only) ---

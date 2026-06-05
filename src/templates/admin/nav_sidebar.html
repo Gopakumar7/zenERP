@@ -11,14 +11,17 @@
 </style>
 
 <div class="flex flex-col h-full bg-slate-50">
-    <!-- Logo Section (Already handled by header in global layout, but adding minimal branding if needed inside drawer) -->
-    <div class="lg:hidden p-6 border-b border-slate-100 mb-2">
-        <span class="text-xl font-bold">MindZ <span class="text-indigo-600">ERP</span></span>
+    <!-- Logo & Toggle Section -->
+    <div class="sidebar-logo-section p-6 border-b border-slate-100 mb-2 flex items-center justify-between">
+        <span class="logo-text text-xl font-bold">MindZ <span class="text-indigo-600">ERP</span></span>
+        <button onclick="window.toggleSidebar()" class="w-8 h-8 rounded-lg bg-white shadow-sm border border-slate-200 flex items-center justify-center text-slate-500 hover:text-indigo-600 hover:bg-slate-50 transition-all" title="Toggle Sidebar">
+            <i data-lucide="chevron-left" class="w-4 h-4 transition-transform body.sidebar-collapsed:rotate-180"></i>
+        </button>
     </div>
 
     <div class="flex-1 overflow-y-auto py-4">
         <!-- Dashboard Link -->
-        <a href="{% url 'admin:index' %}" class="sidebar-item {% if request.path == '/admin/' %}active{% endif %} mb-4">
+        <a href="{% url 'admin:index' %}" class="sidebar-item {% if request.path == '/admin/' %}active{% endif %} mb-4" title="Overview">
             <i data-lucide="layout-dashboard" class="w-4 h-4 mr-3"></i>
             <span class="text-sm font-semibold">Overview</span>
         </a>
@@ -28,7 +31,7 @@
         {% for app in available_apps %}
             {% if app.app_label == 'sales' or app.app_label == 'purchase' or app.app_label == 'inventory' %}
                 {% for model in app.models %}
-                    <a href="{{ model.admin_url }}" class="sidebar-item {% if model.admin_url in request.path %}active{% endif %}">
+                    <a href="{{ model.admin_url }}" class="sidebar-item {% if model.admin_url in request.path %}active{% endif %}" title="{{ model.name }}">
                         <i data-lucide="{% if 'order' in model.name|lower %}shopping-cart{% elif 'product' in model.name|lower %}box{% elif 'vendor' in model.name|lower %}truck{% else %}circle{% endif %}" class="w-4 h-4 mr-3 opacity-70"></i>
                         <span class="truncate pr-8">{{ model.name }}</span>
                         {% if model.add_url %}
@@ -48,7 +51,7 @@
         {% for app in available_apps %}
             {% if app.app_label == 'accounts' or app.app_label == 'finance' or app.app_label == 'reporting' %}
                 {% for model in app.models %}
-                    <a href="{{ model.admin_url }}" class="sidebar-item {% if model.admin_url in request.path %}active{% endif %}">
+                    <a href="{{ model.admin_url }}" class="sidebar-item {% if model.admin_url in request.path %}active{% endif %}" title="{{ model.name }}">
                         <i data-lucide="{% if 'account' in model.name|lower %}book-open{% elif 'invoice' in model.name|lower %}file-text{% else %}pie-chart{% endif %}" class="w-4 h-4 mr-3 opacity-70"></i>
                         <span class="truncate pr-8">{{ model.name }}</span>
                         {% if model.add_url %}
@@ -68,7 +71,7 @@
         {% for app in available_apps %}
             {% if app.app_label == 'van_sales' or app.app_label == 'access_control' or app.app_label == 'pos' %}
                 {% for model in app.models %}
-                    <a href="{{ model.admin_url }}" class="sidebar-item {% if model.admin_url in request.path %}active{% endif %}">
+                    <a href="{{ model.admin_url }}" class="sidebar-item {% if model.admin_url in request.path %}active{% endif %}" title="{{ model.name }}">
                         <i data-lucide="{% if 'user' in model.name|lower %}users{% elif 'van' in model.name|lower %}map-pin{% else %}settings{% endif %}" class="w-4 h-4 mr-3 opacity-70"></i>
                         <span class="truncate pr-8">{{ model.name }}</span>
                         {% if model.add_url %}
@@ -88,7 +91,7 @@
             {% if app.app_label not in 'sales,purchase,inventory,accounts,finance,reporting,van_sales,access_control,pos' %}
                 <div class="sidebar-section-label">{{ app.name }}</div>
                 {% for model in app.models %}
-                    <a href="{{ model.admin_url }}" class="sidebar-item {% if model.admin_url in request.path %}active{% endif %}">
+                    <a href="{{ model.admin_url }}" class="sidebar-item {% if model.admin_url in request.path %}active{% endif %}" title="{{ model.name }}">
                         <i data-lucide="layers" class="w-4 h-4 mr-3 opacity-70"></i>
                         <span class="truncate pr-8">{{ model.name }}</span>
                         {% if model.add_url %}

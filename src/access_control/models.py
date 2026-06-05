@@ -1,5 +1,6 @@
 from django.db import models
 from django.contrib.auth.models import AbstractUser, Group
+from tenant_management.models import Tenant
 
 class GroupProxy(Group):
     class Meta:
@@ -9,6 +10,7 @@ class GroupProxy(Group):
 
 class User(AbstractUser):
     employee_id = models.CharField(max_length=50, unique=True, null=True, blank=True)
+    tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE, null=True, blank=True, related_name='users')
     
     class Meta:
         db_table = 'users'

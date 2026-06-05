@@ -327,6 +327,7 @@ input[type="hidden"] {
     border-radius: var(--border-radius-md) !important;
     font-size: var(--font-size-sm) !important;
     background-color: #ffffff !important;
+    color: var(--color-gray-900, #0f172a) !important;
     box-sizing: border-box !important;
     transition: all var(--transition-fast) !important;
 }

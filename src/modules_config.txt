@@ -5,3 +5,5 @@ sales: Y
 van_sales: Y
 ai: Y
 chatbot: Y
+tenant_management: Y
+ 

@@ -2,8 +2,9 @@ from django.db import models
 from django.utils.translation import gettext_lazy as _
 from django.conf import settings
 from simple_history.models import HistoricalRecords
+from core.models import TenantModel
 
-class AccountType(models.Model):
+class AccountType(TenantModel):
     name = models.CharField(max_length=50)
     code = models.CharField(max_length=20, unique=True, help_text="Internal code (e.g. 'asset', 'liability')")
     # Balance Sheet vs P&L
@@ -24,7 +25,7 @@ class AccountType(models.Model):
     def __str__(self):
         return self.name
 
-class Account(models.Model):
+class Account(TenantModel):
     code = models.CharField(max_length=20, unique=True)
     name = models.CharField(max_length=100)
     account_type = models.ForeignKey(AccountType, on_delete=models.PROTECT)
@@ -38,7 +39,7 @@ class Account(models.Model):
     class Meta:
         ordering = ['code']
 
-class Tax(models.Model):
+class Tax(TenantModel):
     name = models.CharField(max_length=50)
     type_tax_use = models.CharField(max_length=20, choices=[('sale', 'Sales'), ('purchase', 'Purchases'), ('none', 'None')], default='sale')
     
@@ -69,7 +70,7 @@ class Tax(models.Model):
     def __str__(self):
         return f"{self.name} ({self.amount} {'%' if self.amount_type == 'percent' else ''})"
 
-class Journal(models.Model):
+class Journal(TenantModel):
     name = models.CharField(max_length=100)
     code = models.CharField(max_length=10, unique=True)
     type = models.CharField(max_length=20, choices=[
@@ -85,7 +86,7 @@ class Journal(models.Model):
     def __str__(self):
         return f"{self.name} ({self.code})"
 
-class JournalEntry(models.Model):
+class JournalEntry(TenantModel):
     name = models.CharField(max_length=100, unique=True, default='/', editable=False) # Sequence
     date = models.DateField()
     journal = models.ForeignKey(Journal, on_delete=models.PROTECT)
@@ -134,7 +135,7 @@ class JournalEntry(models.Model):
 
     history = HistoricalRecords()
 
-class JournalItem(models.Model):
+class JournalItem(TenantModel):
     entry = models.ForeignKey(JournalEntry, on_delete=models.CASCADE, related_name='items')
     account = models.ForeignKey(Account, on_delete=models.PROTECT)
     label = models.CharField(max_length=200, blank=True)

@@ -35,13 +35,18 @@ def get_product_cost(request, product_id):
 
     # 2. Tax & Price Source: Latest Purchase
     from .models import PurchaseOrderLine
+    from core.models import CompanyConfiguration
+    config = CompanyConfiguration.get_solo()
+
     last_line = PurchaseOrderLine.objects.filter(product=product).order_by('-id').first()
     if last_line:
         # Multi-Tax Support (v10.34) - Take first available
         tax_obj = last_line.taxes.all().first()
         if tax_obj:
-            tax_id = tax_obj.id
-            tax_name = tax_obj.name
+            # Verify the tax scope matches the current tax system scope (or has no scope)
+            if not tax_obj.tax_scope or tax_obj.tax_scope == config.tax_name:
+                tax_id = tax_obj.id
+                tax_name = tax_obj.name
             
         if price is None:
             price = last_line.price_unit

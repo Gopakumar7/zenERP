@@ -1,8 +1,9 @@
 from django.db import models
 from django.conf import settings
 from inventory.models import StockLocation, Product
+from core.models import TenantModel
 
-class VanSession(models.Model):
+class VanSession(TenantModel):
     STATE_CHOICES = [
         ('open', 'In Progress'),
         ('closed', 'Closed & Posted'),
@@ -25,7 +26,7 @@ class VanSession(models.Model):
     def __str__(self):
         return f"{self.name} - {self.salesperson.username}"
 
-class VanPayment(models.Model):
+class VanPayment(TenantModel):
     PAYMENT_METHODS = [
         ('cash', 'Cash'),
         ('bank', 'Bank Transfer'),
@@ -41,14 +42,14 @@ class VanPayment(models.Model):
     def __str__(self):
         return f"{self.amount} ({self.method})"
 
-class VanStockTemplate(models.Model):
+class VanStockTemplate(TenantModel):
     name = models.CharField(max_length=100, unique=True, help_text="e.g. 'Standard Route A Loadout'")
     description = models.TextField(blank=True)
     
     def __str__(self):
         return self.name
 
-class VanStockTemplateLine(models.Model):
+class VanStockTemplateLine(TenantModel):
     template = models.ForeignKey(VanStockTemplate, on_delete=models.CASCADE, related_name='lines')
     product = models.ForeignKey(Product, on_delete=models.CASCADE)
     uom = models.ForeignKey('inventory.Uom', on_delete=models.SET_NULL, null=True, blank=True)

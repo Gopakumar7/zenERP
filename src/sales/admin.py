@@ -20,17 +20,28 @@ def format_currency(value):
 # --- Inlines ---
 class OrderLineInline(admin.TabularInline):
     model = SaleOrderLine
-    template = 'admin/edit_inline/erp_tabular.html'
+    template = 'admin/edit_inline/erp_tabular_v11.html'
     extra = 0
     min_num = 1
-    fields = ('product', 'quantity', 'uom', 'price_unit', 'discount', 'taxes', 'price_total')
-    readonly_fields = ()
+    fields = ('product', 'quantity', 'uom', 'price_unit', 'discount', 'batch', 'batch_purchase_cost', 'latest_purchase_cost', 'taxes', 'price_total')
+    readonly_fields = ('batch_purchase_cost', 'latest_purchase_cost')
     autocomplete_fields = ['product', 'taxes']
 
     def formfield_for_dbfield(self, db_field, **kwargs):
         if db_field.name == 'quantity':
             kwargs['widget'] = NumberInput(attrs={'step': '1', 'style': 'width: 80px;'})
         return super().formfield_for_dbfield(db_field, **kwargs)
+
+    def formfield_for_manytomany(self, db_field, request, **kwargs):
+        if db_field.name == "taxes":
+            from core.models import CompanyConfiguration
+            from django.db.models import Q
+            config = CompanyConfiguration.get_solo()
+            if config and config.tax_name:
+                kwargs["queryset"] = db_field.related_model.objects.filter(
+                    Q(tax_scope=config.tax_name) | Q(tax_scope__isnull=True) | Q(tax_scope='')
+                )
+        return super().formfield_for_manytomany(db_field, request, **kwargs)
 
     # display_subtotal removed
     # display_subtotal.short_description = 'Subtotal'
@@ -49,17 +60,28 @@ class OrderLineInline(admin.TabularInline):
 
 class InvoiceLineInline(admin.TabularInline):
     model = InvoiceLine
-    template = 'admin/edit_inline/erp_tabular.html'
+    template = 'admin/edit_inline/erp_tabular_v11.html'
     extra = 0
     min_num = 1
-    fields = ('product', 'quantity', 'uom', 'price_unit', 'discount', 'taxes', 'price_tax', 'price_total')
-    readonly_fields = ('price_tax',)
+    fields = ('product', 'quantity', 'uom', 'price_unit', 'discount', 'batch', 'batch_purchase_cost', 'latest_purchase_cost', 'taxes', 'price_tax', 'price_total')
+    readonly_fields = ('price_tax', 'batch_purchase_cost', 'latest_purchase_cost')
     autocomplete_fields = ['product', 'taxes']
 
     def formfield_for_dbfield(self, db_field, **kwargs):
         if db_field.name == 'quantity':
             kwargs['widget'] = NumberInput(attrs={'step': '1', 'style': 'width: 80px;'})
         return super().formfield_for_dbfield(db_field, **kwargs)
+
+    def formfield_for_manytomany(self, db_field, request, **kwargs):
+        if db_field.name == "taxes":
+            from core.models import CompanyConfiguration
+            from django.db.models import Q
+            config = CompanyConfiguration.get_solo()
+            if config and config.tax_name:
+                kwargs["queryset"] = db_field.related_model.objects.filter(
+                    Q(tax_scope=config.tax_name) | Q(tax_scope__isnull=True) | Q(tax_scope='')
+                )
+        return super().formfield_for_manytomany(db_field, request, **kwargs)
 
     def has_add_permission(self, request, obj):
         if obj and obj.state != 'draft': return False
@@ -201,10 +223,21 @@ class SaleOrderAdmin(admin.ModelAdmin):
 
     def render_change_form(self, request, context, add=False, change=False, form_url='', obj=None):
         print("\n[MindZen] RENDERING SALE ORDER ADMIN - TEMPLATE: admin/sales/saleorder/change_form.html")
-        taxes = Tax.objects.filter(type_tax_use='sale').values('id', 'amount', 'amount_type', 'price_include')
-        tax_dict = {str(t['id']): {'amount': float(t['amount']), 'type': t['amount_type'], 'price_include': t['price_include']} for t in taxes}
         config = CompanyConfiguration.get_solo()
-        context['erp_default_tax_id'] = config.default_sale_tax_id
+        from django.db.models import Q
+        taxes_qs = Tax.objects.filter(Q(type_tax_use='purchase') | Q(type_tax_use='sale'))
+        if config and config.tax_name:
+            taxes_qs = taxes_qs.filter(Q(tax_scope=config.tax_name) | Q(tax_scope__isnull=True) | Q(tax_scope=''))
+        taxes = taxes_qs.values('id', 'name', 'amount', 'amount_type', 'price_include')
+        tax_dict = {str(t['id']): {'name': t['name'], 'amount': float(t['amount']), 'type': t['amount_type'], 'price_include': t['price_include']} for t in taxes}
+        
+        default_tax_id = config.default_sale_tax_id
+        if not default_tax_id and config.tax_name:
+            first_tax = taxes_qs.filter(tax_scope=config.tax_name).order_by('id').first()
+            if first_tax:
+                default_tax_id = first_tax['id'] if isinstance(first_tax, dict) else first_tax.id
+
+        context['erp_default_tax_id'] = default_tax_id
         context['erp_tax_data'] = json.dumps(tax_dict)
         context['erp_currency_symbol'] = config.currency_symbol
         return super().render_change_form(request, context, add, change, form_url, obj)
@@ -261,6 +294,7 @@ class InvoiceAdmin(admin.ModelAdmin):
     actions = ['create_purchase_request_list']
     raw_id_fields = ['customer']
     change_form_template = 'admin/sales/invoice/change_form.html'
+    change_list_template = 'admin/sales/invoice/change_list.html'
 
     fieldsets = (
         (None, {
@@ -313,9 +347,13 @@ class InvoiceAdmin(admin.ModelAdmin):
 
     def render_change_form(self, request, context, add=False, change=False, form_url='', obj=None):
         print("\n[MindZen] RENDERING INVOICE ADMIN - TEMPLATE: admin/sales/invoice/change_form.html")
-        taxes = Tax.objects.filter(type_tax_use='sale').values('id', 'amount', 'amount_type', 'price_include')
-        tax_dict = {str(t['id']): {'amount': float(t['amount']), 'type': t['amount_type'], 'price_include': t['price_include']} for t in taxes}
         config = CompanyConfiguration.get_solo()
+        from django.db.models import Q
+        taxes_qs = Tax.objects.filter(Q(type_tax_use='purchase') | Q(type_tax_use='sale'))
+        if config and config.tax_name:
+            taxes_qs = taxes_qs.filter(Q(tax_scope=config.tax_name) | Q(tax_scope__isnull=True) | Q(tax_scope=''))
+        taxes = taxes_qs.values('id', 'name', 'amount', 'amount_type', 'price_include')
+        tax_dict = {str(t['id']): {'name': t['name'], 'amount': float(t['amount']), 'type': t['amount_type'], 'price_include': t['price_include']} for t in taxes}
         context['erp_default_tax_id'] = config.default_sale_tax_id
         context['erp_tax_data'] = json.dumps(tax_dict)
         context['erp_currency_symbol'] = config.currency_symbol
@@ -329,25 +367,72 @@ class InvoiceAdmin(admin.ModelAdmin):
     def get_urls(self):
         urls = super().get_urls()
         from django.urls import path
-        return [path('<int:object_id>/action/<str:action>/', self.admin_site.admin_view(self.process_action), name='invoice-action')] + urls
+        return [
+            path('<int:object_id>/action/<str:action>/', self.admin_site.admin_view(self.process_action), name='invoice-action'),
+            path('react-add/', self.admin_site.admin_view(self.react_view), name='invoice-react-add'),
+            path('<int:object_id>/react-change/', self.admin_site.admin_view(self.react_view), name='invoice-react-change'),
+        ] + urls
+
+    def react_view(self, request, object_id=None):
+        context = dict(
+            self.admin_site.each_context(request),
+            title="React Invoice",
+            object_id=object_id,
+            is_popup=False,
+            to_field="",
+            cl=None,
+            has_add_permission=self.has_add_permission(request),
+            has_view_permission=self.has_view_permission(request),
+            has_change_permission=self.has_change_permission(request),
+            has_delete_permission=self.has_delete_permission(request),
+            has_absolute_url=False,
+            opts=self.opts,
+            save_as=False,
+            show_save=False,
+            show_save_and_continue=False,
+        )
+        return render(request, 'admin/sales/invoice/react_change_form.html', context)
 
     def process_action(self, request, object_id, action):
         obj = get_object_or_404(Invoice, pk=object_id)
+        is_react = request.GET.get('react') == 'true'
         try:
             if action == 'confirm':
                 obj.action_invoice_post()
-                messages.success(request, f"Invoice {obj.name} Posted.")
+                messages.success(request, f"Invoice {obj.name} confirmed and posted.")
             elif action == 'pay':
                 obj.register_payment()
-                messages.success(request, f"Invoice {obj.name} Paid.")
+                messages.success(request, f"Invoice {obj.name} marked as paid.")
             elif action == 'print':
                 return render(request, 'sales/invoice_print.html', {'invoice': obj})
             elif action == 'create_pr':
-                 self.create_pr_internal(request, obj)
+                self.create_pr_internal(request, obj)
+            elif action == 'cancel':
+                if obj.state in ['draft', 'posted']:
+                    obj.state = 'cancel'
+                    obj.save()
+                    messages.warning(request, f"Invoice {obj.name} has been cancelled.")
+                else:
+                    messages.error(request, f"Invoice {obj.name} cannot be cancelled in its current state ({obj.state}).")
+            elif action == 'delete':
+                if obj.state == 'draft':
+                    name = obj.name
+                    obj.delete()
+                    messages.success(request, f"Invoice {name} has been deleted.")
+                    if is_react:
+                        return redirect('/admin/sales/invoice/')
+                    return redirect('admin:sales_invoice_changelist')
+                else:
+                    messages.error(request, f"Only draft invoices can be deleted.")
         except ValueError as e:
             messages.error(request, str(e))
         except Exception as e:
             messages.error(request, f"An unexpected error occurred: {str(e)}")
+
+        if is_react:
+            if action in ['cancel', 'delete']:
+                return redirect('/admin/sales/invoice/')
+            return redirect('admin:invoice-react-change', object_id)
         return redirect('admin:sales_invoice_change', object_id)
 
     def create_purchase_request_list(self, request, queryset):

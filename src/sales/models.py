@@ -6,6 +6,7 @@ from django.utils import timezone
 from django.utils import timezone
 from django.conf import settings
 from simple_history.models import HistoricalRecords
+from core.models import TenantModel
 
 def _get_default_customer_receivable_account():
     try:
@@ -31,7 +32,7 @@ def _get_default_customer_payable_account():
     except Exception:
         return None
 
-class Customer(models.Model):
+class Customer(TenantModel):
     name = models.CharField(max_length=255)
     customer_code = models.CharField(max_length=50, unique=True, blank=True, null=True)
     phone = models.CharField(max_length=50, blank=True)
@@ -81,7 +82,7 @@ class Customer(models.Model):
     def __str__(self):
         return self.name
 
-class SaleOrder(models.Model):
+class SaleOrder(TenantModel):
     name = models.CharField(max_length=100, unique=True, default="New", editable=False, verbose_name="Sales Order No.")
     date_order = models.DateTimeField(auto_now_add=True)
     customer_name = models.CharField(max_length=255, help_text="Legacy/Walk-in Name") 
@@ -351,7 +352,7 @@ def get_default_sale_tax():
     except Exception:
         return None
 
-class SaleOrderLine(models.Model):
+class SaleOrderLine(TenantModel):
     order = models.ForeignKey(SaleOrder, on_delete=models.CASCADE, related_name='lines')
     product = models.ForeignKey(Product, on_delete=models.CASCADE)
     description = models.CharField(max_length=255, blank=True)
@@ -360,6 +361,12 @@ class SaleOrderLine(models.Model):
     price_unit = models.DecimalField(max_digits=10, decimal_places=2, default=Decimal('0.0'))
     discount = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal('0.0'), verbose_name="Discount")
     taxes = models.ManyToManyField('accounts.Tax', blank=True, verbose_name="Taxes")
+
+    # v11.0: Batch tracking & Cost fields
+    batch = models.ForeignKey('inventory.Batch', on_delete=models.SET_NULL, null=True, blank=True)
+    batch_purchase_cost = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal('0.00'), verbose_name="Batch Cost")
+    latest_purchase_cost = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal('0.00'), verbose_name="Latest Cost")
+
     subtotal = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal('0.0'), verbose_name="Subtotal (Excl. Tax)")
     price_tax = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal('0.0'), verbose_name="Tax Amount")
     price_total = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal('0.0'), verbose_name="Total (Incl. Tax)")
@@ -417,7 +424,7 @@ class SaleOrderLine(models.Model):
             return f"{self.product.name} ({self.quantity})"
         return f"New Sale Order Line ({self.quantity})"
 
-class Invoice(models.Model):
+class Invoice(TenantModel):
     name = models.CharField(max_length=100, unique=True, default="New", editable=False, verbose_name="Invoice Number")
     date_invoice = models.DateTimeField(default=timezone.now)
     customer_name = models.CharField(max_length=255)
@@ -711,7 +718,7 @@ class Invoice(models.Model):
     def __str__(self):
         return self.name
 
-class InvoiceLine(models.Model):
+class InvoiceLine(TenantModel):
     invoice = models.ForeignKey(Invoice, on_delete=models.CASCADE, related_name='lines')
     product = models.ForeignKey(Product, on_delete=models.CASCADE)
     description = models.CharField(max_length=255, blank=True)
@@ -723,6 +730,11 @@ class InvoiceLine(models.Model):
     # Taxes (v10.34 M2M)
     taxes = models.ManyToManyField('accounts.Tax', blank=True, verbose_name="Taxes")
     
+    # v11.0: Batch tracking & Cost fields
+    batch = models.ForeignKey('inventory.Batch', on_delete=models.SET_NULL, null=True, blank=True)
+    batch_purchase_cost = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal('0.00'), verbose_name="Batch Cost")
+    latest_purchase_cost = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal('0.00'), verbose_name="Latest Cost")
+
     # Financial fields
     price_subtotal = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal('0.0'), verbose_name="Subtotal (Excl. Tax)")
     price_tax = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal('0.0'), verbose_name="Tax Amount")

@@ -8,6 +8,7 @@
 <script>
     // Injected Tax Data (Guaranteed by Admin)
     window.ERP_TAX_DATA = {{ erp_tax_data | safe }};
+    window.ERP_DEFAULT_TAX_ID = "{{ erp_default_tax_id|default:'' }}";
 </script>
 
 <script>

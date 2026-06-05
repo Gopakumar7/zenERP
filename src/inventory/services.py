@@ -16,13 +16,21 @@ def process_stock_move(move):
     with transaction.atomic():
         # Update Source (decrease) - no negative stock restriction
         if move.location.usage == 'internal':
-            quant, _ = StockQuant.objects.get_or_create(product=move.product, location=move.location)
+            quant, _ = StockQuant.objects.get_or_create(
+                product=move.product, 
+                location=move.location,
+                batch=move.batch
+            )
             quant.quantity -= int(qty_base)
             quant.save()
             
         # Update Dest (increase)
         if move.location_dest.usage == 'internal':
-            quant_dest, _ = StockQuant.objects.get_or_create(product=move.product, location=move.location_dest)
+            quant_dest, _ = StockQuant.objects.get_or_create(
+                product=move.product, 
+                location=move.location_dest,
+                batch=move.batch
+            )
             quant_dest.quantity += int(qty_base)
             quant_dest.save()
             

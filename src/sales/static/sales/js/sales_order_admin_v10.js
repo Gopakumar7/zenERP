@@ -193,9 +193,13 @@ console.log("%c SALES ADMIN JS v10.13 - STOCK COLORS FIXED ", "background: #222;
                 if (pid) $row.attr('data-last-pid', pid);
 
                 targetWrapper.append(`
-                    <div class="v10-icon-bar" style="display:inline-flex;gap:8px;margin-left:8px;vertical-align:middle;">
-                        <span class="v10-icon-btn stock-icon" title="Check Stock" style="cursor:pointer;"><i class="fas fa-boxes" style="font-size:0.9em;"></i></span>
-                        <span class="v10-icon-btn history-icon" title="Price History" style="cursor:pointer;"><i class="fas fa-history" style="font-size:0.9em;"></i></span>
+                    <div class="v10-icon-bar" style="display:inline-flex;gap:12px;margin-left:12px;vertical-align:middle;">
+                        <span class="v10-icon-btn stock-icon" title="Check Stock" style="cursor:pointer; display:inline-flex; align-items:center;">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="#059669" class="bi bi-box-seam" viewBox="0 0 16 16"><path d="M8.186 1.113a.5.5 0 0 0-.372 0L1.846 3.5l2.404.961L10.404 2zm3.564 1.426L5.596 5 8 5.961 14.154 3.5zm3.25 1.7-6.5 2.6v7.922l6.5-2.6V4.24zM7.5 14.722V6.828L1 4.239v7.923zM4.858 1.311a.5.5 0 0 1 .5.5v1.5h1.5a.5.5 0 0 1 0 1h-1.5v1.5a.5.5 0 0 1-1 0v-1.5h-1.5a.5.5 0 0 1 0-1h1.5v-1.5a.5.5 0 0 1 .5-.5z"/></svg>
+                        </span>
+                        <span class="v10-icon-btn history-icon" title="Price History" style="cursor:pointer; display:inline-flex; align-items:center;">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="#417690" class="bi bi-clock-history" viewBox="0 0 16 16"><path d="M8.515 1.019A7 7 0 0 0 8 1V0a8 8 0 0 1 .589.022zm2.004.45a7 7 0 0 0-.985-.299l.219-.976c.383.086.76.2 1.126.342zm1.37.71a7 7 0 0 0-.439-.74l.846-.534c.174.275.33.56.467.855zM15 8a7 7 0 0 0-.019-.515l.981-.219c.022.234.038.47.038.712A8 8 0 0 1 15 8M8 15a7 7 0 1 0 0-14v1a6 6 0 1 1 0 12v1zm9-7a9 9 0 1 1-18 0 9 9 0 0 1 18 0z"/><path d="M11 5.5a.5.5 0 0 1 .5.5v1.5H13a.5.5 0 0 1 0 1h-2a.5.5 0 0 1-.5-.5V6a.5.5 0 0 1 .5-.5z"/></svg>
+                        </span>
                     </div>
                 `);
                 updateIcons($row);
@@ -285,10 +289,65 @@ console.log("%c SALES ADMIN JS v10.13 - STOCK COLORS FIXED ", "background: #222;
             if (data.stock_available !== undefined) {
                 $row.attr('data-stock-available', data.stock_available);
             }
+
+            // v11.0: Latest Purchase Cost
+            if (data.latest_purchase_cost !== undefined) {
+                const latestCostField = $row.find('.field-latest_purchase_cost p');
+                if (latestCostField.length) latestCostField.text(data.latest_purchase_cost.toFixed(2) + ' ' + currencySymbol);
+                $row.find('input[name*="latest_purchase_cost"]').val(data.latest_purchase_cost);
+            }
+
+            // v11.0: Available Batches
+            const batchSelect = $row.find('select[name*="batch"]');
+            if (batchSelect.length) {
+                batchSelect.empty().append(new Option('---------', ''));
+                if (data.available_batches) {
+                    data.available_batches.forEach(b => {
+                        const opt = new Option(`${b.name} (${b.qty} avail)`, b.id);
+                        opt.dataset.cost = b.cost;
+                        batchSelect.append(opt);
+                    });
+                }
+                batchSelect.trigger('change');
+            }
+
+            // --- AUTO-POPULATE TAX ---
+            const $taxSelect = $row.find('select[name*="taxes"]');
+            if ($taxSelect.length) {
+                let taxIdToSet = data.tax_id || window.ERP_DEFAULT_TAX_ID;
+                if (taxIdToSet) {
+                    let tName = data.tax_name;
+                    if (!tName && window.ERP_TAX_DATA && window.ERP_TAX_DATA[taxIdToSet]) {
+                        tName = window.ERP_TAX_DATA[taxIdToSet].name;
+                    }
+                    if ($taxSelect.find(`option[value="${taxIdToSet}"]`).length === 0 && tName) {
+                        const newOption = new Option(tName, taxIdToSet, true, true);
+                        $taxSelect.append(newOption).trigger('change.select2').trigger('change');
+                    } else {
+                        $taxSelect.val([taxIdToSet]).trigger('change.select2').trigger('change');
+                    }
+                } else {
+                    $taxSelect.trigger('change');
+                }
+            }
+
             calculateRowTotal($row);
             updateIcons($row);
         });
     }
+
+    // v11.0: Batch Change Listener
+    jq(document).on('change', 'select[name*="batch"]', function () {
+        const $row = jq(this).closest('.form-row');
+        const selectedOpt = this.options[this.selectedIndex];
+        const cost = selectedOpt ? selectedOpt.dataset.cost : null;
+        
+        const batchCostField = $row.find('.field-batch_purchase_cost p');
+        if (batchCostField.length) {
+            batchCostField.text(cost ? (parseFloat(cost).toFixed(2) + ' ' + currencySymbol) : ('0.00 ' + currencySymbol));
+        }
+        $row.find('input[name*="batch_purchase_cost"]').val(cost || 0.00);
+    });
 
     function calculateRowTotal($row) {
         const qty = parseFloat($row.find('input[name*="-quantity"]').val()) || 0;
@@ -319,8 +378,6 @@ console.log("%c SALES ADMIN JS v10.13 - STOCK COLORS FIXED ", "background: #222;
         }
         $row.find('.field-subtotal p, .field-display_subtotal p').text(sub.toFixed(2) + ' ' + currencySymbol);
 
-        // --- TAX AND TOTAL FIX (v10.7) ---
-        // Some admins use <p> for readonly, others use <input readonly>
         const $taxCell = $row.find('.field-price_tax, .field-tax_amount');
         if ($taxCell.find('p').length) $taxCell.find('p').text(tax.toFixed(2) + ' ' + currencySymbol);
         else if ($taxCell.find('input').length) $taxCell.find('input').val(tax.toFixed(2));
@@ -396,6 +453,9 @@ console.log("%c SALES ADMIN JS v10.13 - STOCK COLORS FIXED ", "background: #222;
                 });
             });
         }
+        
+        // v11.0: Ensure icons are moved to the action bar
+        refreshIconBar($row);
     }
 
     function addCurrencyPrefix() {
@@ -416,4 +476,114 @@ console.log("%c SALES ADMIN JS v10.13 - STOCK COLORS FIXED ", "background: #222;
         });
     }
 
-})(window.django ? window.django.jQuery : window.jQuery);
+    function refreshIconBar($row) {
+        // Localized Icon Anchoring: Move tools to their respective cell's bar
+        $row.find('td').each(function() {
+            const $td = jq(this);
+            const $actionBar = $td.find('.v11-action-bar');
+            if ($actionBar.length) {
+                // Find Django links in this specific cell
+                const $links = $td.find('.related-widget-wrapper-link');
+                $links.each(function() {
+                    const $link = jq(this);
+                    if (!$link.closest('.v11-action-bar').length) {
+                        $actionBar.append($link);
+                        $link.css({ 'display': 'inline-flex', 'visibility': 'visible' }).show();
+                    }
+                });
+            }
+        });
+    }
+
+    function repairRow($row) {
+        if ($row.hasClass('v10-repaired')) return;
+
+        // Stock/History Tools - Localized to Product Action Bar
+        const $productCell = $row.find('.field-product');
+        const $actionBar = $productCell.find('.v11-action-bar');
+
+        if ($actionBar.length && !$actionBar.find('.stock-icon').length) {
+            $actionBar.append(`
+                <span class="v10-icon-btn stock-icon" title="Check Stock" style="cursor:pointer; display:inline-flex; align-items:center;">
+                    <i class="fas fa-boxes" style="color: #059669; font-size: 1.1em;"></i>
+                </span>
+                <span class="v10-icon-btn history-icon" title="Price History" style="cursor:pointer; display:inline-flex; align-items:center;">
+                    <i class="fas fa-history" style="color: #417690; font-size: 1.1em;"></i>
+                </span>
+            `);
+        }
+
+        // --- AUTO-POPULATE DEFAULT TAX FOR NEW ROWS ---
+        if (window.ERP_DEFAULT_TAX_ID && window.ERP_TAX_DATA) {
+            const $taxSelect = $row.find('select[name*="taxes"]');
+            const pid = $row.find('select[name*="product"]').val();
+            if ($taxSelect.length && !pid && (!$taxSelect.val() || $taxSelect.val().length === 0)) {
+                const defTaxId = window.ERP_DEFAULT_TAX_ID;
+                if (window.ERP_TAX_DATA[defTaxId]) {
+                    const taxName = window.ERP_TAX_DATA[defTaxId].name || 'Default Tax';
+                    if ($taxSelect.find(`option[value="${defTaxId}"]`).length === 0) {
+                        const newOption = new Option(taxName, defTaxId, true, true);
+                        $taxSelect.append(newOption).trigger('change.select2').trigger('change');
+                    } else {
+                        $taxSelect.val([defTaxId]).trigger('change.select2').trigger('change');
+                    }
+                }
+            }
+        }
+
+        updateIcons($row);
+        $row.addClass('v10-repaired');
+    }
+
+    // Professional Trash Deletion Logic
+    window.v11DeleteRow = function(el) {
+        const $btn = jq(el);
+        const $row = $btn.closest('.form-row');
+        
+        // 1. Check if it's an existing row (saved in DB)
+        const $checkbox = $row.find('.v11-delete-checkbox input[type="checkbox"]');
+        
+        if ($checkbox.length) {
+            // It's a saved row: check the hidden checkbox and fade out
+            $checkbox.prop('checked', true);
+            $row.css({'background-color': '#fff0f0', 'opacity': '0.5', 'pointer-events': 'none'});
+            $btn.hide();
+            
+            // Also fade out the batch info if present
+            $row.next('.v11-batch-details-row').fadeOut();
+        } else {
+            // It's a new (empty) row: trigger Django's native removal
+            // Django's tabular inline usually provides a hidden .inline-deletelink
+            const $nativeDelete = $row.find('.inline-deletelink');
+            if ($nativeDelete.length) {
+                $nativeDelete.click();
+            } else {
+                // Fallback: just remove the row if it's a fresh dynamic addition
+                $row.remove();
+            }
+        }
+        return false;
+    };
+
+    // Initialize
+    jq('.form-row.main-row').each(function() {
+        repairRow(jq(this));
+        refreshIconBar(jq(this));
+    });
+
+    jq(document).on('formset:added', function(e, $row) {
+        if ($row.hasClass('main-row')) {
+            setTimeout(function() {
+                repairRow($row); 
+                refreshIconBar($row);
+            }, 350);
+        }
+    });
+
+    jq(document).on('change', '.v11-tabular select, .v11-tabular input', function() {
+        const $row = jq(this).closest('.form-row');
+        updateIcons($row);
+        refreshIconBar($row);
+    });
+
+})(window.django ? window.django.jQuery : (window.jQuery || $));

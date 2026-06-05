@@ -14,6 +14,7 @@ admin.site.index_title = "Modules"
 
 urlpatterns = [
     path('chatbot/', include('chatbot.urls')),
+    path('tenants/', include('tenant_management.urls')),
     path('admin/', admin.site.urls),
     path('sales/', include('sales.urls')),
     path('purchase/', include('purchase.urls')),

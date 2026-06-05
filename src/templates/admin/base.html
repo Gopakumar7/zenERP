@@ -152,6 +152,49 @@
             border-bottom: none !important;
             border: none !important;
         }
+
+        /* --- Sidebar Collapse Logic --- */
+        #nav-sidebar-wrapper {
+            transition: width 0.25s cubic-bezier(0.4, 0, 0.2, 1) !important;
+            will-change: width;
+        }
+
+        body.sidebar-collapsed #nav-sidebar-wrapper {
+            width: 72px !important;
+        }
+
+        body.sidebar-collapsed #nav-sidebar-wrapper .sidebar-section-label,
+        body.sidebar-collapsed #nav-sidebar-wrapper .sidebar-item span,
+        body.sidebar-collapsed #nav-sidebar-wrapper .sidebar-quick-add,
+        body.sidebar-collapsed #nav-sidebar-wrapper .premium-card,
+        body.sidebar-collapsed #nav-sidebar-wrapper .logo-text {
+            display: none !important;
+        }
+
+        body.sidebar-collapsed #nav-sidebar-wrapper .sidebar-item {
+            justify-content: center !important;
+            padding-left: 0 !important;
+            padding-right: 0 !important;
+            margin-left: 8px !important;
+            margin-right: 8px !important;
+        }
+
+        body.sidebar-collapsed #nav-sidebar-wrapper .sidebar-item i,
+        body.sidebar-collapsed #nav-sidebar-wrapper .sidebar-item svg {
+            margin-right: 0 !important;
+            width: 20px !important;
+            height: 20px !important;
+        }
+
+        body.sidebar-collapsed #nav-sidebar-wrapper .sidebar-logo-section {
+            justify-content: center !important;
+            padding: 1.5rem 0 !important;
+        }
+
+        body.sidebar-collapsed #nav-sidebar-wrapper .sidebar-logo-section i,
+        body.sidebar-collapsed #nav-sidebar-wrapper .sidebar-logo-section svg {
+            transform: rotate(180deg);
+        }
     </style>
     {% endblock %}
     {% block responsive %}
@@ -251,6 +294,25 @@
     </div>
     <!-- END Layout Wrapper -->
 
+    <!-- Sidebar Persistence Script -->
+    <script>
+        (function() {
+            const body = document.body;
+            const sidebar = document.getElementById('nav-sidebar-wrapper');
+            const isCollapsed = localStorage.getItem('sidebar-collapsed') === 'true';
+            
+            if (isCollapsed) {
+                body.classList.add('sidebar-collapsed');
+            }
+
+            window.toggleSidebar = function() {
+                body.classList.toggle('sidebar-collapsed');
+                localStorage.setItem('sidebar-collapsed', body.classList.contains('sidebar-collapsed'));
+                // Trigger resize event for any charts/layouts
+                window.dispatchEvent(new Event('resize'));
+            };
+        })();
+    </script>
 </body>
 
 </html>

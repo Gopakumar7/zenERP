@@ -19,6 +19,17 @@ class PurchaseOrderLineInline(admin.TabularInline):
     readonly_fields = ('subtotal', 'price_tax', 'price_total')
     autocomplete_fields = ('product', 'taxes')
 
+    def formfield_for_manytomany(self, db_field, request, **kwargs):
+        if db_field.name == "taxes":
+            from core.models import CompanyConfiguration
+            from django.db.models import Q
+            config = CompanyConfiguration.get_solo()
+            if config and config.tax_name:
+                kwargs["queryset"] = db_field.related_model.objects.filter(
+                    Q(tax_scope=config.tax_name) | Q(tax_scope__isnull=True) | Q(tax_scope='')
+                )
+        return super().formfield_for_manytomany(db_field, request, **kwargs)
+
     def has_add_permission(self, request, obj):
         if obj and obj.state != 'draft': return False
         return super().has_add_permission(request, obj)
@@ -77,9 +88,12 @@ class PurchaseOrderAdmin(admin.ModelAdmin):
         from core.models import CompanyConfiguration
         import json
         from django.db.models import Q
-        taxes = Tax.objects.filter(Q(type_tax_use='purchase') | Q(type_tax_use='sale')).values('id', 'amount', 'amount_type', 'price_include')
-        tax_dict = {str(t['id']): {'amount': float(t['amount']), 'type': t['amount_type'], 'price_include': t['price_include']} for t in taxes}
         config = CompanyConfiguration.get_solo()
+        taxes_qs = Tax.objects.filter(Q(type_tax_use='purchase') | Q(type_tax_use='sale'))
+        if config and config.tax_name:
+            taxes_qs = taxes_qs.filter(Q(tax_scope=config.tax_name) | Q(tax_scope__isnull=True) | Q(tax_scope=''))
+        taxes = taxes_qs.values('id', 'name', 'amount', 'amount_type', 'price_include')
+        tax_dict = {str(t['id']): {'name': t['name'], 'amount': float(t['amount']), 'type': t['amount_type'], 'price_include': t['price_include']} for t in taxes}
         context['erp_default_tax_id'] = config.default_purchase_tax_id
         context['erp_tax_data'] = json.dumps(tax_dict)
         context['erp_currency_symbol'] = config.currency_symbol
@@ -293,6 +307,17 @@ class PurchaseRequestLineInline(admin.TabularInline):
     readonly_fields = ('price_subtotal', 'price_tax', 'price_total')
     autocomplete_fields = ('product', 'taxes')
 
+    def formfield_for_manytomany(self, db_field, request, **kwargs):
+        if db_field.name == "taxes":
+            from core.models import CompanyConfiguration
+            from django.db.models import Q
+            config = CompanyConfiguration.get_solo()
+            if config and config.tax_name:
+                kwargs["queryset"] = db_field.related_model.objects.filter(
+                    Q(tax_scope=config.tax_name) | Q(tax_scope__isnull=True) | Q(tax_scope='')
+                )
+        return super().formfield_for_manytomany(db_field, request, **kwargs)
+
     def get_extra(self, request, obj=None, **kwargs):
         # Controlled by FormSet
         return 0
@@ -395,9 +420,12 @@ class PurchaseRequestAdmin(admin.ModelAdmin):
         from core.models import CompanyConfiguration
         import json
         from django.db.models import Q
-        taxes = Tax.objects.filter(Q(type_tax_use='purchase') | Q(type_tax_use='sale')).values('id', 'amount', 'amount_type', 'price_include')
-        tax_dict = {str(t['id']): {'amount': float(t['amount']), 'type': t['amount_type'], 'price_include': t['price_include']} for t in taxes}
         config = CompanyConfiguration.get_solo()
+        taxes_qs = Tax.objects.filter(Q(type_tax_use='purchase') | Q(type_tax_use='sale'))
+        if config and config.tax_name:
+            taxes_qs = taxes_qs.filter(Q(tax_scope=config.tax_name) | Q(tax_scope__isnull=True) | Q(tax_scope=''))
+        taxes = taxes_qs.values('id', 'name', 'amount', 'amount_type', 'price_include')
+        tax_dict = {str(t['id']): {'name': t['name'], 'amount': float(t['amount']), 'type': t['amount_type'], 'price_include': t['price_include']} for t in taxes}
         context['erp_default_tax_id'] = config.default_purchase_tax_id
         context['erp_tax_data'] = json.dumps(tax_dict)
         context['erp_currency_symbol'] = config.currency_symbol

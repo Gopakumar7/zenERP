@@ -45,12 +45,59 @@ def get_product_details(request, product_id):
     quants = StockQuant.objects.filter(product=product, location__usage='internal')
     stock_available = quants.aggregate(Sum('quantity'))['quantity__sum'] or 0.0
 
+    # Determine Tax (similar to purchase)
+    tax_id = None
+    tax_name = None
+    from .models import SaleOrderLine, get_default_sale_tax
+    from core.models import CompanyConfiguration
+    config = CompanyConfiguration.get_solo()
+
+    last_line = SaleOrderLine.objects.filter(product=product).order_by('-id').first()
+    if last_line:
+        tax_obj = last_line.taxes.all().first()
+        if tax_obj:
+            # Verify the tax scope matches the current tax system scope (or has no scope)
+            if not tax_obj.tax_scope or tax_obj.tax_scope == config.tax_name:
+                tax_id = tax_obj.id
+                tax_name = tax_obj.name
+    
+    if tax_id is None:
+        tax_id = get_default_sale_tax()
+        if tax_id:
+            from accounts.models import Tax
+            t_obj = Tax.objects.filter(pk=tax_id).first()
+            if t_obj:
+                tax_name = t_obj.name
+
+    # v11.0: Fetch Latest Purchase Cost
+    from purchase.models import PurchaseOrderLine
+    last_po_line = PurchaseOrderLine.objects.filter(product=product).order_by('-id').first()
+    latest_purchase_cost = last_po_line.price_unit if last_po_line else product.standard_price
+
+    # v11.0: Fetch Available Batches
+    from inventory.models import Batch, StockQuant
+    available_batches = []
+    # Only show batches that have stock in internal locations
+    batch_quants = StockQuant.objects.filter(product=product, location__usage='internal', quantity__gt=0).select_related('batch')
+    for q in batch_quants:
+        if q.batch:
+            available_batches.append({
+                'id': q.batch.id,
+                'name': q.batch.name,
+                'cost': float(q.batch.purchase_cost),
+                'qty': float(q.quantity)
+            })
+
     data = {
         'price': round(float(price), 2),
         'uom_id': product.uom.id if product.uom else None, # Default UoM for auto-select
         'uom_name': product.uom.name if product.uom else '',
         'valid_uoms': [{'id': u.id, 'name': u.name} for u in product.uom.get_related_uoms()] if product.uom else [],
-        'stock_available': float(stock_available)
+        'stock_available': float(stock_available),
+        'tax_id': tax_id,
+        'tax_name': tax_name,
+        'latest_purchase_cost': float(latest_purchase_cost),
+        'available_batches': available_batches
     }
     return JsonResponse(data)
 
@@ -118,25 +165,70 @@ def get_stock_check(request, product_id):
 
 @login_required
 def get_price_history(request, customer_id, product_id):
-    """Return last 3 invoice lines for this customer and product"""
-    # Switch to InvoiceLine to capture direct invoices and billed orders
+    """Return comprehensive history of sales for that customer and product, including profit & stats"""
     from .models import InvoiceLine
     history = InvoiceLine.objects.filter(
         invoice__customer_id=customer_id,
         product_id=product_id,
-        invoice__state__in=['posted', 'paid'] # Only posted/paid invoices
-    ).order_by('-invoice__date_invoice')[:3]
+        invoice__state__in=['posted', 'paid']
+    ).select_related('invoice', 'product', 'batch').order_by('-invoice__date_invoice')
     
     data = []
+    total_qty = 0.0
+    total_subtotal = 0.0
+    total_profit = 0.0
+    
     for line in history:
+        qty = float(line.quantity)
+        price_unit = float(line.price_unit)
+        discount = float(line.discount)
+        
+        # Calculate subtotal exclusive of tax
+        subtotal = float(line.price_subtotal)
+        if subtotal <= 0:
+            # Fallback subtotal calculation if not pre-computed
+            subtotal = (qty * price_unit) - discount
+            
+        # Determine cost unit
+        cost_unit = 0.0
+        if line.batch and line.batch_purchase_cost > 0:
+            cost_unit = float(line.batch_purchase_cost)
+        elif line.latest_purchase_cost > 0:
+            cost_unit = float(line.latest_purchase_cost)
+        else:
+            cost_unit = float(line.product.standard_price)
+            
+        cost_total = cost_unit * qty
+        profit = subtotal - cost_total
+        
+        total_qty += qty
+        total_subtotal += subtotal
+        total_profit += profit
+        
         date_str = line.invoice.date_invoice.strftime('%Y-%m-%d') if line.invoice.date_invoice else "N/A"
+        
         data.append({
+            'invoice_id': line.invoice.id,
+            'invoice_name': line.invoice.name,
             'date': date_str,
-            'qty': float(line.quantity),
-            'price': float(line.price_unit)
+            'qty': qty,
+            'price_unit': price_unit,
+            'discount': discount,
+            'subtotal': round(subtotal, 2),
+            'cost_unit': round(cost_unit, 2),
+            'profit': round(profit, 2)
         })
         
-    return JsonResponse({'history': data})
+    average_price = total_subtotal / total_qty if total_qty > 0 else 0.0
+    
+    return JsonResponse({
+        'summary': {
+            'total_qty': round(total_qty, 2),
+            'average_price': round(average_price, 2),
+            'total_profit': round(total_profit, 2)
+        },
+        'history': data
+    })
 
 
 # --- HTML VIEWS ---
@@ -228,6 +320,11 @@ class QuotationCreateView(CreateView):
                     price_unit=price,
                     subtotal=qty*price
                 )
+                from .models import get_default_sale_tax
+                default_tax_id = get_default_sale_tax()
+                if default_tax_id:
+                    line.taxes.add(default_tax_id)
+                    line.save() # Recalculate tax
                 total += (qty * price)
         
         order.amount_total = total

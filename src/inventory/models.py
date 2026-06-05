@@ -1,9 +1,10 @@
 from django.db import models
 from decimal import Decimal
 from simple_history.models import HistoricalRecords
+from core.models import TenantModel
 import sys
 
-class Uom(models.Model):
+class Uom(TenantModel):
     name = models.CharField(max_length=50, unique=True)
     # Self-referencing category: Any UoM can be a category for others
     category = models.ForeignKey('self', on_delete=models.SET_NULL, null=True, blank=True, related_name='sub_units')
@@ -135,7 +136,7 @@ def _get_default_stock_out_account():
         return Account.objects.get(code='100100').id
     except Exception: return None
 
-class Product(models.Model):
+class Product(TenantModel):
     name = models.CharField(max_length=255, unique=True, db_index=True)
     description = models.TextField(blank=True, null=True)
     
@@ -198,7 +199,7 @@ class Product(models.Model):
     def __str__(self):
         return self.name
 
-class ProductSupplierInfo(models.Model):
+class ProductSupplierInfo(TenantModel):
     product = models.ForeignKey(Product, on_delete=models.CASCADE, related_name='supplier_info_set')
     # Use string reference to avoid circular import since Vendor is in purchase app
     vendor = models.ForeignKey('purchase.Vendor', on_delete=models.CASCADE)
@@ -233,7 +234,21 @@ class ProductSupplierInfo(models.Model):
     def __str__(self):
         return f"{self.vendor.name} - {self.product.name} ({self.uom.name}) = {self.price}"
 
-class StockLocation(models.Model):
+class Batch(TenantModel):
+    product = models.ForeignKey(Product, on_delete=models.CASCADE, related_name='batches')
+    name = models.CharField(max_length=100)
+    purchase_cost = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal('0.00'))
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = "Batch / Lot"
+        verbose_name_plural = "Batches / Lots"
+        unique_together = ('product', 'name')
+
+    def __str__(self):
+        return f"{self.product.name} - {self.name} ({self.purchase_cost})"
+
+class StockLocation(TenantModel):
     name = models.CharField(max_length=100)
     USAGE_CHOICES = [
         ('internal', 'Internal Location'),
@@ -248,11 +263,12 @@ class StockLocation(models.Model):
     def __str__(self):
         return self.name
 
-class StockMove(models.Model):
+class StockMove(TenantModel):
     name = models.CharField(max_length=100, default="New")
     date = models.DateTimeField(auto_now_add=True)
     
     product = models.ForeignKey(Product, on_delete=models.CASCADE)
+    batch = models.ForeignKey(Batch, on_delete=models.SET_NULL, null=True, blank=True)
     uom = models.ForeignKey('Uom', on_delete=models.SET_NULL, null=True, blank=True)
     quantity = models.PositiveIntegerField(default=0)
     
@@ -275,22 +291,23 @@ class StockMove(models.Model):
     def __str__(self):
         return f"{self.name}: {self.product.name} ({self.quantity})"
 
-class StockQuant(models.Model):
+class StockQuant(TenantModel):
     """Current stock level"""
     product = models.ForeignKey(Product, on_delete=models.CASCADE)
     location = models.ForeignKey(StockLocation, on_delete=models.CASCADE)
+    batch = models.ForeignKey(Batch, on_delete=models.SET_NULL, null=True, blank=True)
     uom = models.ForeignKey('inventory.Uom', on_delete=models.SET_NULL, null=True, blank=True)
     quantity = models.IntegerField(default=0)  # Can go negative (no stock restriction)
     
     class Meta:
-        unique_together = ('product', 'location')
+        unique_together = ('product', 'location', 'batch')
         verbose_name = "Current Stock"
         verbose_name_plural = "Current Stock"
         
     def __str__(self):
         return f"{self.product.name} @ {self.location.name}: {self.quantity}"
 
-class ReorderingRule(models.Model):
+class ReorderingRule(TenantModel):
     product = models.ForeignKey(Product, on_delete=models.CASCADE)
     location = models.ForeignKey(StockLocation, on_delete=models.CASCADE, limit_choices_to={'usage': 'internal'})
     min_qty = models.PositiveIntegerField(help_text="Minimum Quantity to trigger order")

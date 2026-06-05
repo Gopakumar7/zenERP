@@ -97,6 +97,24 @@
             }
         });
 
+        // --- AUTO-POPULATE DEFAULT TAX FOR NEW ROWS ---
+        if (window.ERP_DEFAULT_TAX_ID && window.ERP_TAX_DATA) {
+            const $taxSelect = $row.find('select[name*="taxes"]');
+            const pid = $row.find('select[name*="product"]').val();
+            if ($taxSelect.length && !pid && (!$taxSelect.val() || $taxSelect.val().length === 0)) {
+                const defTaxId = window.ERP_DEFAULT_TAX_ID;
+                if (window.ERP_TAX_DATA[defTaxId]) {
+                    const taxName = window.ERP_TAX_DATA[defTaxId].name || 'Default Tax';
+                    if ($taxSelect.find(`option[value="${defTaxId}"]`).length === 0) {
+                        const newOption = new Option(taxName, defTaxId, true, true);
+                        $taxSelect.append(newOption).trigger('change.select2').trigger('change');
+                    } else {
+                        $taxSelect.val([defTaxId]).trigger('change.select2').trigger('change');
+                    }
+                }
+            }
+        }
+
         if ($row[0].dataset.v83Done === "true") { $row[0].removeAttribute('data-v83-done'); }
         if (!$row[0].dataset.v84Done) {
             const qtyInput = $row.find('input[name*="-quantity"]');
@@ -215,20 +233,23 @@
             }
 
             // Autopopulate Tax
-            if (data.tax_id !== undefined && data.tax_id !== null) {
+            let taxIdToSet = (data.tax_id !== undefined && data.tax_id !== null) ? data.tax_id : window.ERP_DEFAULT_TAX_ID;
+            if (taxIdToSet) {
                 const $taxSelect = $row.find('select[name*="-taxes"]');
                 if ($taxSelect.length) {
-                    // For Autocomplete/Select2: If option doesn't exist, create it
-                    if ($taxSelect.find(`option[value="${data.tax_id}"]`).length === 0 && data.tax_name) {
-                        const newOption = new Option(data.tax_name, data.tax_id, true, true);
-                        $taxSelect.append(newOption).trigger('change');
-                    } else {
-                        $taxSelect.val(data.tax_id).trigger('change.select2').trigger('change');
+                    let tName = data.tax_name;
+                    if (!tName && window.ERP_TAX_DATA && window.ERP_TAX_DATA[taxIdToSet]) {
+                        tName = window.ERP_TAX_DATA[taxIdToSet].name;
                     }
-                    console.log(`[MZ] Setting tax to ${data.tax_id} (${data.tax_name})`);
+                    if ($taxSelect.find(`option[value="${taxIdToSet}"]`).length === 0 && tName) {
+                        const newOption = new Option(tName, taxIdToSet, true, true);
+                        $taxSelect.append(newOption).trigger('change.select2').trigger('change');
+                    } else {
+                        $taxSelect.val([taxIdToSet]).trigger('change.select2').trigger('change');
+                    }
+                    console.log(`[MZ] Setting tax to ${taxIdToSet} (${tName})`);
                 }
             } else {
-                // Wake up tax icons if no specific tax but default exists
                 $row.find('select[name*="-taxes"]').trigger('change');
             }
 

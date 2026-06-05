@@ -1,4 +1,5 @@
 from django.db import models
+from .tenant_context import get_current_tenant
 import pytz
 
 def _get_default_company_income_account():
@@ -40,7 +41,24 @@ def _get_default_company_stock_out_account():
         return None
     try: return Account.objects.get(code='100100').id
     except Exception: return None
-class CompanyConfiguration(models.Model):
+
+class TenantManager(models.Manager):
+    def get_queryset(self):
+        tenant = get_current_tenant()
+        if tenant:
+            return super().get_queryset().filter(tenant=tenant)
+        return super().get_queryset()
+
+class TenantModel(models.Model):
+    tenant = models.ForeignKey('tenant_management.Tenant', on_delete=models.CASCADE, null=True, blank=True)
+    
+    objects = TenantManager()
+    all_objects = models.Manager()
+
+    class Meta:
+        abstract = True
+
+class CompanyConfiguration(TenantModel):
     """
     Singleton model to store global company settings.
     """
@@ -191,7 +209,7 @@ class CompanyConfiguration(models.Model):
         # Create default
         return cls.objects.create(company_name="My Company", is_active=True)
 
-class Sequence(models.Model):
+class Sequence(TenantModel):
     code = models.CharField(max_length=50, unique=True, help_text="Sequence Code (e.g. sale.order)")
     name = models.CharField(max_length=100, help_text="Human readable name")
     prefix = models.CharField(max_length=50, default="DOC", help_text="Prefix (e.g. SO/%%(year)s/)")

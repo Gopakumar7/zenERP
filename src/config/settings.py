@@ -59,6 +59,7 @@ MIDDLEWARE = [
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
     'core.middleware.TimezoneMiddleware', # Global Timezone Config
+    'core.middleware.TenantMiddleware', # Multi-Tenancy
 ]
 
 ROOT_URLCONF = 'config.urls'

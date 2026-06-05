@@ -1,0 +1,378 @@
+/* Global Design Tokens for Premium ERP Theme */
+:root {
+  --primary-indigo: #6366f1;
+  --primary-purple: #8b5cf6;
+  --primary-violet: #7c3aed;
+  --accent-rose: #f43f5e;
+  --accent-emerald: #10b981;
+  
+  --dark-slate-900: #0f172a;
+  --dark-slate-800: #1e293b;
+  --dark-slate-700: #334155;
+  --slate-400: #94a3b8;
+  --slate-300: #cbd5e1;
+  --slate-200: #e2e8f0;
+  --slate-100: #f1f5f9;
+  --slate-50: #f8fafc;
+  
+  --glass-bg: rgba(255, 255, 255, 0.85);
+  --glass-border: rgba(226, 232, 240, 0.8);
+  
+  /* Double soft shadow for premium high-end feel */
+  --premium-shadow-sm: 0 2px 8px -1px rgba(0, 0, 0, 0.04), 0 1px 3px -1px rgba(0, 0, 0, 0.02);
+  --premium-shadow-md: 0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 16px -6px rgba(0, 0, 0, 0.03);
+  --premium-shadow-lg: 0 20px 40px -10px rgba(15, 23, 42, 0.08), 0 10px 20px -8px rgba(15, 23, 42, 0.04);
+  --premium-shadow-glow: 0 0 20px 2px rgba(99, 102, 241, 0.15);
+}
+
+/* Premium Page Wrapper */
+#invoice-react-root {
+  font-family: 'Outfit', 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  color: var(--dark-slate-800);
+  background-color: var(--slate-50);
+}
+
+/* Custom Scrollbar for the entire system */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--slate-300);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--slate-400);
+}
+
+/* Premium Card Shell */
+.premium-card-wrapper {
+  background: white;
+  border: 1px solid var(--slate-200);
+  border-radius: 24px;
+  box-shadow: var(--premium-shadow-lg);
+  overflow: hidden;
+  transition: border-color 0.4s ease, box-shadow 0.4s ease;
+}
+
+/* Glowing Form Inputs */
+.premium-input-field {
+  width: 100%;
+  padding: 12px 16px;
+  background-color: var(--slate-50);
+  border: 1px solid var(--slate-200);
+  border-radius: 12px;
+  font-size: 0.95rem;
+  font-weight: 500;
+  color: var(--dark-slate-900);
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  outline: none !important;
+}
+
+.premium-input-field:hover {
+  border-color: var(--slate-300);
+  background-color: #fff;
+}
+
+.premium-input-field:focus {
+  border-color: var(--primary-indigo) !important;
+  background-color: #fff;
+  box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.15) !important;
+}
+
+/* Textarea Specifics */
+textarea.premium-input-field {
+  line-height: 1.5;
+  resize: vertical;
+}
+
+/* Premium Buttons */
+.premium-btn-primary {
+  background: linear-gradient(135deg, var(--primary-indigo), var(--primary-purple));
+  color: white !important;
+  font-weight: 600;
+  border-radius: 12px;
+  padding: 10px 20px;
+  border: none;
+  box-shadow: 0 4px 14px 0 rgba(99, 102, 241, 0.3);
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.premium-btn-primary:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px 0 rgba(99, 102, 241, 0.45), var(--premium-shadow-glow);
+}
+
+.premium-btn-primary:active {
+  transform: translateY(0);
+}
+
+.premium-btn-secondary {
+  background: white;
+  color: var(--dark-slate-700) !important;
+  border: 1px solid var(--slate-200);
+  font-weight: 600;
+  border-radius: 12px;
+  padding: 10px 20px;
+  box-shadow: var(--premium-shadow-sm);
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.premium-btn-secondary:hover {
+  background-color: var(--slate-50);
+  border-color: var(--slate-300);
+  transform: translateY(-1px);
+  box-shadow: var(--premium-shadow-md);
+}
+
+/* Custom Table Design */
+.premium-invoice-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.premium-invoice-table th {
+  background-color: var(--slate-100);
+  color: var(--dark-slate-700);
+  font-weight: 700;
+  font-size: 0.8rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  padding: 16px;
+  border-bottom: 2px solid var(--slate-200);
+}
+
+.premium-invoice-table td {
+  padding: 16px;
+  border-bottom: 1px solid var(--slate-200);
+  background-color: white;
+  transition: background-color 0.2s ease;
+}
+
+.premium-invoice-table tr:hover td {
+  background-color: var(--slate-50)/40;
+}
+
+/* Sub-drawer/batch tracking row style */
+.batch-drawer-row td {
+  background-color: var(--slate-50)/30 !important;
+  border-bottom: 1px solid var(--slate-200);
+}
+
+.batch-drawer-inner {
+  background: white;
+  border: 1px solid var(--slate-200);
+  border-left: 4px solid var(--primary-indigo);
+  border-radius: 16px;
+  box-shadow: var(--premium-shadow-sm);
+  padding: 16px;
+}
+
+/* Floating labels and badges */
+.form-label-premium {
+  display: block;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--dark-slate-700);
+  letter-spacing: 0.02em;
+  margin-bottom: 8px;
+}
+
+/* Specific overrides for modal search to prevent Django interference */
+input.erp-modal-search-input[type="text"] {
+  padding-left: 3.5rem !important;
+  padding-right: 1.5rem !important;
+  padding-top: 1rem !important;
+  padding-bottom: 1rem !important;
+  background-color: white !important;
+  border: 2px solid var(--slate-200) !important;
+  border-radius: 16px !important;
+  transition: all 0.3s ease !important;
+}
+
+input.erp-modal-search-input[type="text"]:focus {
+  border-color: var(--primary-indigo) !important;
+  box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.2) !important;
+}
+
+/* Premium Animations */
+@keyframes spin-once {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+.animate-spin-once {
+  animation: spin-once 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes erp-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes erp-zoom-in {
+  from {
+    transform: scale(0.96) translateY(10px);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1) translateY(0);
+    opacity: 1;
+  }
+}
+
+@keyframes slide-in-from-right {
+  from {
+    transform: translateX(60px);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+.animate-in.fade-in.slide-in-from-right-8 {
+  animation: slide-in-from-right 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+
+@keyframes erp-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.animate-spin {
+  animation: erp-spin 0.8s linear infinite;
+}
+
+.backdrop-blur-xs {
+  backdrop-filter: blur(8px) saturate(120%);
+  background-color: rgba(15, 23, 42, 0.6) !important;
+  animation: erp-fade-in 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-in.fade-in.zoom-in-95 {
+  animation: erp-zoom-in 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+
+.text-xxs {
+  font-size: 0.7rem;
+  letter-spacing: 0.05em;
+}
+
+/* Glow Badge styles */
+.badge-glow-purple {
+  background-color: rgba(139, 92, 246, 0.08);
+  border: 1px solid rgba(139, 92, 246, 0.2);
+  color: var(--primary-purple);
+  box-shadow: 0 2px 6px rgba(139, 92, 246, 0.05);
+}
+
+.badge-glow-blue {
+  background-color: rgba(99, 102, 241, 0.08);
+  border: 1px solid rgba(99, 102, 241, 0.2);
+  color: var(--primary-indigo);
+}
+
+.badge-glow-emerald {
+  background-color: rgba(16, 185, 129, 0.08);
+  border: 1px solid rgba(16, 185, 129, 0.2);
+  color: var(--accent-emerald);
+}
+
+.badge-glow-rose {
+  background-color: rgba(244, 63, 94, 0.08);
+  border: 1px solid rgba(244, 63, 94, 0.2);
+  color: var(--accent-rose);
+}
+
+/* Accordion Collapsible styling */
+details.premium-accordion {
+  border: 1px solid var(--slate-200);
+  border-radius: 16px;
+  background-color: white;
+  box-shadow: var(--premium-shadow-sm);
+  transition: all 0.3s ease;
+}
+
+details.premium-accordion[open] {
+  box-shadow: var(--premium-shadow-md);
+  border-color: var(--slate-300);
+}
+
+details.premium-accordion summary {
+  padding: 16px 24px;
+  font-weight: 700;
+  color: var(--dark-slate-800);
+  cursor: pointer;
+  outline: none;
+  list-style: none;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  transition: background-color 0.2s ease;
+}
+
+details.premium-accordion summary::after {
+  content: "▼";
+  font-size: 0.75rem;
+  color: var(--slate-400);
+  transition: transform 0.3s ease;
+}
+
+details.premium-accordion[open] summary::after {
+  transform: rotate(180deg);
+}
+
+details.premium-accordion summary:hover {
+  background-color: var(--slate-50);
+}
+
+/* Modal specific premium tables */
+.premium-modal-table-header th {
+  background-color: var(--dark-slate-900) !important;
+  color: white !important;
+  font-size: 0.75rem !important;
+  letter-spacing: 0.08em !important;
+  font-weight: 700 !important;
+  padding: 14px 16px !important;
+  border: none !important;
+}
+
+.premium-modal-row td {
+  padding: 14px 16px !important;
+  background-color: white !important;
+  transition: background-color 0.2s ease !important;
+  border-bottom: 1px solid var(--slate-100) !important;
+}
+
+.premium-modal-row:hover td {
+  background-color: rgba(99, 102, 241, 0.04) !important;
+}
+
+/* Sidebar Minimized Full-Width Layout Override */
+body.sidebar-collapsed #main > div {
+  max-width: 98% !important;
+  transition: max-width 0.25s cubic-bezier(0.4, 0, 0.2, 1) !important;
+}
+
+body.sidebar-collapsed #invoice-react-root .max-w-6xl {
+  max-width: 100% !important;
+  transition: max-width 0.25s cubic-bezier(0.4, 0, 0.2, 1) !important;
+}
+
+body.sidebar-collapsed #main {
+  padding: 24px 16px !important;
+}

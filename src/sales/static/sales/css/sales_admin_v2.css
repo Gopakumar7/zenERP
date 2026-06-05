@@ -107,6 +107,35 @@ table.erp-tabular .field-price_total {
     text-align: right;
 }
 
+/* --- v11.0: 3-Line Grouped Layout --- */
+table.erp-tabular .main-row {
+    background-color: #fff !important;
+}
+
+table.erp-tabular .icon-row {
+    background-color: #fff !important;
+}
+
+table.erp-tabular .detail-row {
+    background-color: #fdfdfd !important;
+}
+
+/* Add a subtle separator between groups */
+table.erp-tabular tr.detail-row {
+    border-bottom: 4px solid #f0f0f0 !important;
+}
+
+/* Action Bar Styling */
+.v11-action-bar {
+    background: #fcfcfc;
+    border-radius: 4px;
+}
+
+.v11-action-bar .v10-icon-btn, 
+.v11-action-bar .related-widget-wrapper-link {
+    margin-right: 5px;
+}
+
 /* Tightened Inter-field Spacing */
 table.erp-tabular td,
 table.erp-tabular th {

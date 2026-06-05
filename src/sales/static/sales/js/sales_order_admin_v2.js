@@ -170,6 +170,24 @@ console.log("%c SALES ADMIN JS v8.4 - SYNC & ALIGNMENT ACTIVE ", "background: #1
             }
         });
 
+        // --- AUTO-POPULATE DEFAULT TAX FOR NEW ROWS ---
+        if (window.ERP_DEFAULT_TAX_ID && window.ERP_TAX_DATA) {
+            const $taxSelect = $row.find('select[name*="taxes"]');
+            const pid = $row.find('select[name*="product"]').val();
+            if ($taxSelect.length && !pid && (!$taxSelect.val() || $taxSelect.val().length === 0)) {
+                const defTaxId = window.ERP_DEFAULT_TAX_ID;
+                if (window.ERP_TAX_DATA[defTaxId]) {
+                    const taxName = window.ERP_TAX_DATA[defTaxId].name || 'Default Tax';
+                    if ($taxSelect.find(`option[value="${defTaxId}"]`).length === 0) {
+                        const newOption = new Option(taxName, defTaxId, true, true);
+                        $taxSelect.append(newOption).trigger('change.select2').trigger('change');
+                    } else {
+                        $taxSelect.val([defTaxId]).trigger('change.select2').trigger('change');
+                    }
+                }
+            }
+        }
+
         // 3. CLEAN UP (Old Version Markers)
         if ($row[0].dataset.v83Done === "true") { $row[0].removeAttribute('data-v83-done'); }
 
@@ -501,8 +519,25 @@ console.log("%c SALES ADMIN JS v8.4 - SYNC & ALIGNMENT ACTIVE ", "background: #1
             // Only overwrite price if it's a fresh product selection
             $row.find('input[name*="price_unit"]').val(data.price);
 
-            // Wake up tax icons if they already have a default value
-            $row.find('select[name*="taxes"]').trigger('change');
+            // --- AUTO-POPULATE TAX ---
+            const $taxSelect = $row.find('select[name*="taxes"]');
+            if ($taxSelect.length) {
+                let taxIdToSet = data.tax_id || window.ERP_DEFAULT_TAX_ID;
+                if (taxIdToSet) {
+                    let tName = data.tax_name;
+                    if (!tName && window.ERP_TAX_DATA && window.ERP_TAX_DATA[taxIdToSet]) {
+                        tName = window.ERP_TAX_DATA[taxIdToSet].name;
+                    }
+                    if ($taxSelect.find(`option[value="${taxIdToSet}"]`).length === 0 && tName) {
+                        const newOption = new Option(tName, taxIdToSet, true, true);
+                        $taxSelect.append(newOption).trigger('change.select2').trigger('change');
+                    } else {
+                        $taxSelect.val([taxIdToSet]).trigger('change.select2').trigger('change');
+                    }
+                } else {
+                    $taxSelect.trigger('change');
+                }
+            }
 
             calculateRowTotal($row);
             updateIcons($row);

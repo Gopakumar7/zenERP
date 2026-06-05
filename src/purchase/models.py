@@ -3,6 +3,7 @@ from inventory.models import Product, StockLocation, Uom, StockMove, StockQuant
 from django.utils import timezone
 from decimal import Decimal
 from simple_history.models import HistoricalRecords
+from core.models import TenantModel
 
 def get_default_purchase_tax():
     try:
@@ -39,7 +40,7 @@ def _get_default_vendor_receivable_account():
     except Exception:
         return None
 
-class Vendor(models.Model):
+class Vendor(TenantModel):
     name = models.CharField(max_length=255)
     vendor_code = models.CharField(max_length=50, unique=True, blank=True, null=True)
     phone = models.CharField(max_length=50, blank=True)
@@ -70,7 +71,7 @@ class Vendor(models.Model):
     def __str__(self):
         return self.name
 
-class PurchaseOrder(models.Model):
+class PurchaseOrder(TenantModel):
     name = models.CharField(max_length=100, unique=True, default="New", editable=False)
     vendor = models.ForeignKey(Vendor, on_delete=models.CASCADE)
     date_order = models.DateTimeField(default=timezone.now)
@@ -212,7 +213,7 @@ class PurchaseOrder(models.Model):
         self.state = 'done' # standard PO state after full pay/receive is 'done'
         self.save()
 
-class PurchaseOrderLine(models.Model):
+class PurchaseOrderLine(TenantModel):
     order = models.ForeignKey(PurchaseOrder, on_delete=models.CASCADE, related_name='lines')
     product = models.ForeignKey(Product, on_delete=models.CASCADE)
     description = models.CharField(max_length=255, blank=True)
@@ -265,7 +266,7 @@ class PurchaseOrderLine(models.Model):
         # Trigger Parent Update
         self.order.save()
 
-class GoodsReceipt(models.Model):
+class GoodsReceipt(TenantModel):
     name = models.CharField(max_length=100, unique=True, default="New", editable=False)
     purchase_order = models.ForeignKey(PurchaseOrder, on_delete=models.CASCADE, related_name='receipts')
     date_done = models.DateTimeField(auto_now_add=True)
@@ -295,9 +296,19 @@ class GoodsReceipt(models.Model):
             return
 
         for line in self.purchase_order.lines.all():
+            # v11.0: Create/Identify Batch for this receipt
+            from inventory.models import Batch
+            batch_name = f"{self.purchase_order.name}/{line.product.id}"
+            batch, _ = Batch.objects.get_or_create(
+                product=line.product,
+                name=batch_name,
+                defaults={'purchase_cost': line.price_unit}
+            )
+
             StockMove.objects.create(
                 name=f"GRN {self.name}",
                 product=line.product,
+                batch=batch, # Link Batch
                 quantity=line.quantity,
                 uom=line.uom,
                 location=vendor_loc,    # Source: Vendor
@@ -412,7 +423,7 @@ class GoodsReceipt(models.Model):
             self.name = final_name
         super().save(*args, **kwargs)
 
-class VendorBill(models.Model):
+class VendorBill(TenantModel):
     name = models.CharField(max_length=100, unique=True, default="New", editable=False)
     purchase_order = models.ForeignKey(PurchaseOrder, on_delete=models.SET_NULL, null=True, blank=True, related_name='bills')
     vendor = models.ForeignKey(Vendor, on_delete=models.SET_NULL, null=True, blank=True) # Redundant but useful if no PO
@@ -580,7 +591,7 @@ class VendorBill(models.Model):
         verbose_name = "Vendor Bill"
         verbose_name_plural = "Vendor Bills"
 
-class VendorBillLine(models.Model):
+class VendorBillLine(TenantModel):
     bill = models.ForeignKey(VendorBill, on_delete=models.CASCADE, related_name='lines')
     product = models.ForeignKey(Product, on_delete=models.CASCADE)
     description = models.CharField(max_length=255, blank=True)
@@ -625,7 +636,7 @@ class VendorBillLine(models.Model):
     def __str__(self):
         return f"{self.product.name}"
 
-class PurchaseRequest(models.Model):
+class PurchaseRequest(TenantModel):
     name = models.CharField(max_length=100, unique=True, default="New", editable=False)
     vendor = models.ForeignKey(Vendor, on_delete=models.CASCADE)
     date_request = models.DateTimeField(default=timezone.now)
@@ -770,9 +781,19 @@ class PurchaseRequest(models.Model):
         
         for line in self.lines.all():
             if line.product.type == 'product':
+                # v11.0: Create Batch
+                from inventory.models import Batch
+                batch_name = f"{self.name}/{line.product.id}"
+                batch, _ = Batch.objects.get_or_create(
+                    product=line.product,
+                    name=batch_name,
+                    defaults={'purchase_cost': line.price_unit}
+                )
+
                 move = StockMove.objects.create(
                     name=f"{self.name}: {line.product.name}",
                     product=line.product,
+                    batch=batch, # Link Batch
                     quantity=line.quantity,
                     uom=line.uom,
                     location=vendor_loc,

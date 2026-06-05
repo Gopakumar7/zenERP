@@ -1,0 +1,189 @@
+{% load i18n admin_urls static admin_modify %}
+<div class="js-inline-admin-formset inline-group" id="{{ inline_admin_formset.formset.prefix }}-group"
+     data-inline-type="tabular"
+     data-inline-formset="{{ inline_admin_formset.inline_formset_data }}">
+  <div class="tabular inline-related {% if forloop.last %}last-related{% endif %}">
+{{ inline_admin_formset.formset.management_form }}
+<fieldset class="module {{ inline_admin_formset.classes }}" aria-labelledby="{{ inline_admin_formset.formset.prefix }}-heading">
+  <h2 id="{{ inline_admin_formset.formset.prefix }}-heading" class="inline-heading">
+    {% if inline_admin_formset.formset.max_num == 1 %}{{ inline_admin_formset.opts.verbose_name|capfirst }}
+    {% else %}{{ inline_admin_formset.opts.verbose_name_plural|capfirst }}{% endif %}
+  </h2>
+  {{ inline_admin_formset.formset.non_form_errors }}
+  <div class="wrapper">
+    <table class="erp-tabular tabular v11-tabular">
+      <thead>
+        <tr class="main-header">
+            <th class="col-orig"></th>
+            <th class="col-prod">Product</th>
+            <th class="col-qty">Quantity</th>
+            <th class="col-uom">UOM</th>
+            <th class="col-prc">Price Unit</th>
+            <th class="col-disc">Discount</th>
+            <th class="col-tax">Taxes</th>
+            <th class="col-tamt">Tax Amount</th>
+            <th class="col-tot">Total</th>
+            <th class="col-del"></th>
+        </tr>
+      </thead>
+
+      <tbody>
+      {% for inline_admin_form in inline_admin_formset %}
+         <tr class="form-row main-row {% if inline_admin_form.original or inline_admin_form.show_url %}has_original{% endif %}{% if forloop.last and inline_admin_formset.has_add_permission %} empty-form{% endif %}"
+              id="{{ inline_admin_formset.formset.prefix }}-{% if forloop.last and inline_admin_formset.has_add_permission %}empty{% else %}{{ forloop.counter0 }}{% endif %}">
+         
+         <td class="original col-orig">
+           {% if inline_admin_form.needs_explicit_pk_field %}{{ inline_admin_form.pk_field.field }}{% endif %}
+           {% if inline_admin_form.fk_field %}{{ inline_admin_form.fk_field.field }}{% endif %}
+         </td>
+         
+         {# Main Row Fields #}
+         {% for fieldset in inline_admin_form %}
+           {% for line in fieldset %}
+             {% for field in line %}
+               {% if field.field.name not in 'batch,batch_purchase_cost,latest_purchase_cost' %}
+                 <td class="field-{{ field.field.name }} col-{% if field.field.name == 'product' %}prod{% elif field.field.name == 'quantity' %}qty{% elif field.field.name == 'uom' %}uom{% elif field.field.name == 'price_unit' %}prc{% elif field.field.name == 'discount' %}disc{% elif field.field.name == 'taxes' %}tax{% elif field.field.name == 'tax_amount' or field.field.name == 'price_tax' %}tamt{% elif field.field.name == 'price_total' or field.field.name == 'total_amount' %}tot{% else %}any{% endif %}">
+                    <div class="field-container">
+                        {% if field.is_readonly %}<p>{{ field.contents }}</p>{% else %}{{ field.field }}{% endif %}
+                        
+                        {# Icon Zone - Anchored below input #}
+                        <div class="v11-action-bar">
+                             <!-- Django icons stay here, Stock/History added here by JS -->
+                        </div>
+
+                        {# Inline Batch Info - Only in Product Cell #}
+                        {% if field.field.name == 'product' %}
+                            <div class="v11-batch-info-inline">
+                                <div class="v11-group">
+                                    <span class="v11-label">Batch:</span>
+                                    <span class="v11-value">{{ inline_admin_form.form.batch }}</span>
+                                </div>
+                                <div class="v11-group field-batch_purchase_cost">
+                                    <span class="v11-label">Batch Cost:</span>
+                                    <span class="v11-value"><p>0.00</p></span>
+                                </div>
+                                <div class="v11-group field-latest_purchase_cost">
+                                    <span class="v11-label">Latest Cost:</span>
+                                    <span class="v11-value"><p>0.00</p></span>
+                                </div>
+                            </div>
+                        {% endif %}
+                    </div>
+                 </td>
+               {% endif %}
+             {% endfor %}
+           {% endfor %}
+         {% endfor %}
+         
+         <td class="delete col-del">
+             {% if inline_admin_formset.formset.can_delete and inline_admin_formset.has_delete_permission %}
+                 <span class="v11-delete-checkbox" style="display:none;">{{ inline_admin_form.deletion_field.field }}</span>
+                 <a href="javascript:void(0)" class="v11-trash-btn" onclick="return v11DeleteRow(this);" title="Delete Row">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="#dc3545" viewBox="0 0 16 16"><path d="M5.5 5.5A.5.5 0 0 1 6 6v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m2.5 0a.5.5 0 0 1 .5.5v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m3 .5a.5.5 0 0 0-1 0v6a.5.5 0 0 0 1 0z"/><path d="M14.5 3a1 1 0 0 1-1 1H13v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4h-.5a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1H6a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1h3.5a1 1 0 0 1 1 1zM4.118 4 4 4.059V13a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V4.059L11.882 4zM2.5 3h11V2h-11z"/></svg>
+                 </a>
+             {% endif %}
+         </td>
+         </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</fieldset>
+  </div>
+</div>
+
+<style>
+    /* Professional Layout Overhaul */
+    .v11-tabular table { 
+        width: 100% !important; 
+        table-layout: fixed !important; 
+        border-collapse: collapse !important;
+        background: #fff !important;
+    }
+    
+    .v11-tabular thead th {
+        background: #f1f3f4 !important;
+        padding: 12px 8px !important;
+        font-size: 11px !important;
+        font-weight: 700 !important;
+        text-transform: uppercase !important;
+        color: #5f6368 !important;
+        border-bottom: 2px solid #dadce0 !important;
+        text-align: left !important;
+    }
+
+    /* Fixed Column Widths - Adjusted to fit screen */
+    .col-orig { width: 40px !important; }
+    .col-prod { width: 220px !important; } /* Reduced from 250px */
+    .col-qty  { width: 80px !important; }
+    .col-uom  { width: 100px !important; }
+    .col-prc  { width: 100px !important; }
+    .col-disc { width: 70px !important; }
+    .col-tax  { width: 140px !important; }
+    .col-tamt { width: 90px !important; }
+    .col-tot  { width: 100px !important; } /* Reduced from 110px */
+    .col-del  { width: 40px !important; }
+
+    .v11-tabular tbody tr.form-row td {
+        padding: 10px 8px !important;
+        vertical-align: top !important;
+        border-bottom: 1px solid #f1f3f4 !important;
+    }
+
+    /* Vertical Stacking for Clean Look */
+    .field-container {
+        display: flex !important;
+        flex-direction: column !important;
+        gap: 4px !important;
+        position: relative !important;
+    }
+
+    .v11-tabular input, .v11-tabular select {
+        width: 100% !important;
+        height: 32px !important;
+        border: 1px solid #dadce0 !important;
+        border-radius: 4px !important;
+        font-size: 13px !important;
+        padding: 4px 8px !important;
+        background: #fff !important;
+    }
+
+    /* Action Bar (Anchored Icons) */
+    .v11-action-bar {
+        display: flex !important;
+        gap: 10px !important;
+        min-height: 22px;
+        margin-top: 2px;
+        flex-wrap: wrap;
+        align-items: center;
+    }
+
+    .v11-tabular .related-widget-wrapper-link,
+    .v11-tabular .v10-icon-btn {
+        display: inline-flex !important;
+        align-items: center;
+        opacity: 1 !important;
+        visibility: visible !important;
+        margin: 0 !important;
+    }
+
+    /* Batch Info Layer - Refining the "Thick Line" */
+    .v11-batch-info-inline {
+        margin-top: 12px;
+        padding: 8px 15px;
+        background: #f8f9fa;
+        border-radius: 0 4px 4px 0;
+        border-left: 2px solid #417690; /* Thinned from 4px to 2px */
+        width: 800px;
+        display: flex;
+        gap: 30px;
+        box-shadow: inset 0 1px 2px rgba(0,0,0,0.03);
+    }
+
+    .v11-label { font-size: 10px; font-weight: 800; color: #5f6368; text-transform: uppercase; letter-spacing: 0.5px; }
+    .v11-value { font-size: 13px; font-weight: 600; color: #202124; }
+    .v11-value p { margin: 0 !important; }
+
+    /* Prevent Django from injecting floating icons outside the bar */
+    .related-widget-wrapper { display: block !important; }
+</style>
