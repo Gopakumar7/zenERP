@@ -9,61 +9,157 @@
 {% endblock %}
 
 {% block content %}
-<div class="max-w-7xl mx-auto">
-    <!-- App Launcher Search Linkage (Redundant local search removed) -->
+<div class="max-w-[1400px] mx-auto px-4">
+    <!-- Welcome Header Banner with Flowing Background and Mockup Charts -->
+    <div class="flex flex-col lg:flex-row items-center justify-between gap-6 mb-8 p-8 bg-white rounded-[32px] border border-slate-100/80 relative overflow-hidden shadow-sm min-h-[140px]">
+        <!-- Subtle Purple Flowing Abstract Vector Background -->
+        <div class="absolute inset-0 opacity-40 bg-[radial-gradient(ellipse_at_top_right,_var(--tw-gradient-stops))] from-indigo-100/40 via-purple-50/20 to-transparent"></div>
+        <!-- Flowing waves SVGs -->
+        <div class="absolute right-0 bottom-0 top-0 w-1/2 opacity-20 pointer-events-none hidden lg:block">
+            <svg viewBox="0 0 400 200" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-full h-full object-cover">
+                <path d="M-100,100 C100,50 200,150 400,80 L400,200 L-100,200 Z" fill="url(#waveGrad)" />
+                <defs>
+                    <linearGradient id="waveGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stop-color="#818cf8" stop-opacity="0.2"/>
+                        <stop offset="100%" stop-color="#c084fc" stop-opacity="0.4"/>
+                    </linearGradient>
+                </defs>
+            </svg>
+        </div>
+        
+        <div class="relative z-10 flex-1 max-w-xl text-left">
+            <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">
+                Welcome back, <span class="text-[#333ce6]">Admin!</span>
+            </h1>
+            <p class="text-slate-400 font-medium text-sm mt-1">
+                Here's what's happening with your business today.
+            </p>
+        </div>
+
+        <!-- Premium 3D-like Analytics Mockup Decoration -->
+        <div class="relative z-10 flex items-center gap-4">
+            <!-- Mock 3D Dashboard Chart Panel Container -->
+            <div class="flex items-end gap-3 relative pr-8">
+                
+                <!-- Main Line & Donut Chart Mockup Card -->
+                <div class="bg-white/95 backdrop-blur-md p-4 rounded-2xl border border-slate-100 shadow-xl shadow-slate-100 flex items-center gap-6 transition-all hover:scale-[1.02] min-h-[90px]">
+                    <!-- Line Chart Visual (SVG) -->
+                    <div class="w-28 h-12 flex items-center justify-center">
+                        <svg viewBox="0 0 120 50" class="w-full h-full" overflow="visible">
+                            <defs>
+                                <linearGradient id="chartLineGrad" x1="0" y1="0" x2="0" y2="1">
+                                    <stop offset="0%" stop-color="#3b82f6" stop-opacity="0.3"/>
+                                    <stop offset="100%" stop-color="#3b82f6" stop-opacity="0.0"/>
+                                </linearGradient>
+                            </defs>
+                            <!-- Grid lines -->
+                            <line x1="0" y1="10" x2="120" y2="10" stroke="#f1f5f9" stroke-width="1"/>
+                            <line x1="0" y1="25" x2="120" y2="25" stroke="#f1f5f9" stroke-width="1"/>
+                            <line x1="0" y1="40" x2="120" y2="40" stroke="#f1f5f9" stroke-width="1"/>
+                            <!-- Fill Area -->
+                            <path d="M0,45 L15,35 L35,42 L55,20 L75,28 L95,12 L115,8 L115,45 Z" fill="url(#chartLineGrad)" />
+                            <!-- Line path -->
+                            <path d="M0,45 L15,35 L35,42 L55,20 L75,28 L95,12 L115,8" fill="none" stroke="#3b82f6" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+                            <!-- Nodes -->
+                            <circle cx="15" cy="35" r="3.5" fill="#3b82f6" stroke="#ffffff" stroke-width="1.5" />
+                            <circle cx="35" cy="42" r="3.5" fill="#3b82f6" stroke="#ffffff" stroke-width="1.5" />
+                            <circle cx="55" cy="20" r="3.5" fill="#3b82f6" stroke="#ffffff" stroke-width="1.5" />
+                            <circle cx="75" cy="28" r="3.5" fill="#3b82f6" stroke="#ffffff" stroke-width="1.5" />
+                            <circle cx="95" cy="12" r="3.5" fill="#3b82f6" stroke="#ffffff" stroke-width="1.5" />
+                            <circle cx="115" cy="8" r="3.5" fill="#3b82f6" stroke="#ffffff" stroke-width="1.5" />
+                        </svg>
+                    </div>
+
+                    <!-- Donut Chart representation -->
+                    <div class="relative w-12 h-12 flex items-center justify-center">
+                        <svg viewBox="0 0 36 36" class="w-full h-full transform -rotate-90">
+                            <!-- Circular segments -->
+                            <circle cx="18" cy="18" r="15.915" fill="none" stroke="#e2e8f0" stroke-width="3" />
+                            <circle cx="18" cy="18" r="15.915" fill="none" stroke="#3b82f6" stroke-width="3.5" stroke-dasharray="45 100" stroke-dashoffset="0" />
+                            <circle cx="18" cy="18" r="15.915" fill="none" stroke="#a855f7" stroke-width="3.5" stroke-dasharray="25 100" stroke-dashoffset="-45" />
+                            <circle cx="18" cy="18" r="15.915" fill="none" stroke="#eab308" stroke-width="3.5" stroke-dasharray="15 100" stroke-dashoffset="-70" />
+                        </svg>
+                        <div class="absolute inset-0 flex items-center justify-center">
+                            <div class="w-7 h-7 rounded-full bg-white shadow-inner"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Small Plant Pot sitting on the right side of the card -->
+                <div class="absolute right-0 bottom-0 z-20 flex flex-col items-center justify-end h-16 pointer-events-none">
+                    <!-- Plant Leaves/Succulent -->
+                    <svg viewBox="0 0 40 40" class="w-10 h-10 mb-[-4px]">
+                        <!-- Left leaf -->
+                        <path d="M20,30 C12,22 10,12 16,8 C22,4 20,20 20,30 Z" fill="#22c55e" opacity="0.9" />
+                        <!-- Right leaf -->
+                        <path d="M20,30 C28,22 30,12 24,8 C18,4 20,20 20,30 Z" fill="#15803d" />
+                        <!-- Center leaf -->
+                        <path d="M20,30 C17,20 16,5 20,2 C24,5 23,20 20,30 Z" fill="#16a34a" />
+                        <!-- Extra small leaf -->
+                        <path d="M20,30 C15,25 14,18 18,15 C22,12 21,24 20,30 Z" fill="#4ade80" opacity="0.8" />
+                    </svg>
+                    <!-- Plant Pot -->
+                    <div class="w-6 h-7 bg-slate-100 rounded-b-lg border-x-2 border-b-2 border-slate-200/80 shadow-md relative flex items-center justify-center">
+                        <div class="w-7 h-1.5 bg-slate-200 rounded-t-sm absolute top-0 border-b border-slate-300"></div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
 
     <!-- App Launcher Grid -->
-    <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-6 sm:gap-8">
-        {% include "components/_app_tile.html" with name="Asset" icon="landmark" color="text-teal-500" %}
+    <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-6">
+        {% include "components/_app_tile.html" with name="Asset" icon="landmark" color="#0055b3" bg_color="#ebf5ff" desc="Manage your company assets" %}
         
         {% if 'sales' in active_modules %}
-        {% include "components/_app_tile.html" with name="Customers" icon="users" color="text-blue-500" url="/admin/sales/customer/" %}
+        {% include "components/_app_tile.html" with name="Customers" icon="users" color="#1e6091" bg_color="#e0f2fe" desc="Manage customer information" url="/admin/sales/customer/" %}
         {% endif %}
         
         {% if 'purchase' in active_modules %}
-        {% include "components/_app_tile.html" with name="Vendors" icon="store" color="text-indigo-500" url="/admin/purchase/vendor/" %}
+        {% include "components/_app_tile.html" with name="Vendors" icon="store" color="#7209b7" bg_color="#f3e8ff" desc="Manage vendor information" url="/admin/purchase/vendor/" %}
         {% endif %}
         
-        {% include "components/_app_tile.html" with name="Contacts" icon="contact" color="text-green-500" %}
+        {% include "components/_app_tile.html" with name="Contacts" icon="contact" color="#10b981" bg_color="#ecfdf5" desc="Manage all your contacts" %}
         
         {% if 'sales' in active_modules %}
-        {% include "components/_app_tile.html" with name="Sales" icon="trending-up" color="text-amber-500" url="/admin/sales/" %}
+        {% include "components/_app_tile.html" with name="Sales" icon="trending-up" color="#f59e0b" bg_color="#fffbeb" desc="Track sales and performance" url="/admin/sales/" %}
         {% endif %}
         
         {% if 'inventory' in active_modules %}
-        {% include "components/_app_tile.html" with name="Products" icon="box" color="text-purple-500" url="/admin/inventory/product/" %}
+        {% include "components/_app_tile.html" with name="Products" icon="box" color="#6366f1" bg_color="#eef2ff" desc="Manage products and services" url="/admin/inventory/product/" %}
         {% endif %}
         
         {% if 'reporting' in active_modules %}
-        {% include "components/_app_tile.html" with name="Dashboards" icon="layout-dashboard" color="text-red-500" url="/dashboard/" %}
+        {% include "components/_app_tile.html" with name="Dashboards" icon="layout-dashboard" color="#ef4444" bg_color="#fef2f2" desc="Real-time insights and analytics" url="/dashboard/" %}
         {% endif %}
         
         {% if 'sales' in active_modules %}
-        {% include "components/_app_tile.html" with name="Point of Sale" icon="banknote" color="text-pink-500" url="/admin/sales/invoice/" %}
+        {% include "components/_app_tile.html" with name="Point of Sale" icon="banknote" color="#ec4899" bg_color="#fdf2f8" desc="Simplify your sales process" url="/admin/sales/invoice/" %}
         {% endif %}
         
         {% if 'reporting' in active_modules %}
-        {% include "components/_app_tile.html" with name="Accounting" icon="file-text" color="text-blue-600" url="/reporting/" %}
+        {% include "components/_app_tile.html" with name="Accounting" icon="file-text" color="#2563eb" bg_color="#eff6ff" desc="Manage your finances" url="/reporting/" %}
         {% endif %}
         
         {% if 'purchase' in active_modules %}
-        {% include "components/_app_tile.html" with name="Purchase" icon="shopping-bag" color="text-teal-600" url="/admin/purchase/" %}
+        {% include "components/_app_tile.html" with name="Purchase" icon="shopping-bag" color="#ea580c" bg_color="#fff7ed" desc="Manage purchase activities" url="/admin/purchase/" %}
         {% endif %}
         
         {% if 'inventory' in active_modules %}
-        {% include "components/_app_tile.html" with name="Inventory" icon="package" color="text-orange-500" url="/admin/inventory/" %}
+        {% include "components/_app_tile.html" with name="Inventory" icon="package" color="#0d9488" bg_color="#f0fdfa" desc="Track inventory in real-time" url="/admin/inventory/" %}
         {% endif %}
         
-        {% include "components/_app_tile.html" with name="Employees" icon="id-card" color="text-violet-600" url="/admin/access_control/user/" %}
+        {% include "components/_app_tile.html" with name="Employees" icon="id-card" color="#8b5cf6" bg_color="#f5f3ff" desc="Manage your workforce" url="/admin/access_control/user/" %}
         
         {% if 'van_sales' in active_modules %}
-        {% include "components/_app_tile.html" with name="Van" icon="truck" color="text-sky-500" url="/van/" %}
+        {% include "components/_app_tile.html" with name="Van" icon="truck" color="#0284c7" bg_color="#f0f9ff" desc="Manage your fleet & vans" url="/van/" %}
         {% endif %}
         
-        {% include "components/_app_tile.html" with name="Payroll" icon="wallet" color="text-emerald-500" %}
-        {% include "components/_app_tile.html" with name="Time Off" icon="umbrella" color="text-indigo-400" %}
-        {% include "components/_app_tile.html" with name="Apps" icon="layers" color="text-rose-500" %}
-        {% include "components/_app_tile.html" with name="Settings" icon="settings" color="text-slate-500" url="/admin/core/companyconfiguration/" %}
+        {% include "components/_app_tile.html" with name="Payroll" icon="wallet" color="#16a34a" bg_color="#f0fdf4" desc="Process payroll efficiently" %}
+        {% include "components/_app_tile.html" with name="Time Off" icon="umbrella" color="#4f46e5" bg_color="#eef2ff" desc="Manage employee time off" %}
+        {% include "components/_app_tile.html" with name="Apps" icon="layers" color="#d97706" bg_color="#fffbeb" desc="Explore additional applications" %}
+        {% include "components/_app_tile.html" with name="Settings" icon="settings" color="#475569" bg_color="#f1f5f9" desc="System settings and preferences" url="/admin/core/companyconfiguration/" %}
     </div>
 </div>
 
@@ -135,10 +231,8 @@
                     const appName = tile.getAttribute('data-app-name').toLowerCase();
                     if (appName.includes(searchTerm)) {
                         tile.classList.remove('hidden');
-                        tile.classList.add('flex');
                     } else {
                         tile.classList.add('hidden');
-                        tile.classList.remove('flex');
                     }
                 });
             });

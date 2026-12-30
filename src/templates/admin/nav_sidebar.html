@@ -1,50 +1,177 @@
-{% load i18n static %}
-
+{% load static %}
 <style>
-    /* Remove all previous sidebar overrides to use premium-theme.css classes */
+    /* Premium Mockup Dark Theme for Sidebar */
     #nav-sidebar-wrapper,
     #nav-sidebar-wrapper > div,
-    #nav-sidebar {
-        background: var(--bg-main) !important;
-        border: none !important;
+    #nav-sidebar,
+    .premium-sidebar {
+        background-color: #0b0f19 !important; /* Extremely Sleek Dark Navy/Black */
+        border-right: none !important;
+    }
+    
+    .sidebar-bg-dark {
+        background-color: #0b0f19 !important;
+    }
+
+    .sidebar-logo-section {
+        background-color: #0b0f19 !important;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.02) !important;
+    }
+
+    .sidebar-section-label {
+        font-family: 'Inter', sans-serif;
+        font-size: 10px !important;
+        font-weight: 700 !important;
+        letter-spacing: 0.08em !important;
+        text-transform: uppercase !important;
+        color: rgba(255, 255, 255, 0.35) !important;
+        margin: 1rem 1.25rem 0.25rem !important;
+    }
+
+    .sidebar-item {
+        color: rgba(255, 255, 255, 0.65) !important;
+        font-family: 'Inter', sans-serif;
+        font-size: 0.85rem !important;
+        font-weight: 500 !important;
+        padding: 0.55rem 1rem !important; /* Compact padding */
+        margin: 0.15rem 0.75rem !important; /* Reduced margins */
+        border-radius: 10px !important;
+        transition: all 0.2s ease !important;
+        display: flex;
+        align-items: center;
+        text-decoration: none;
+    }
+
+    .sidebar-item:hover {
+        color: #ffffff !important;
+        background-color: rgba(255, 255, 255, 0.05) !important;
+    }
+
+    .sidebar-item.active {
+        color: #ffffff !important;
+        background: #333ce6 !important; /* Exact purple-blue color from mockup */
+        font-weight: 600 !important;
+        box-shadow: 0 4px 12px rgba(51, 60, 230, 0.25) !important;
+    }
+
+    .sidebar-help-card {
+        background: linear-gradient(185deg, rgba(255, 255, 255, 0.03), rgba(255, 255, 255, 0.01)) !important;
+        border: 1px solid rgba(255, 255, 255, 0.05) !important;
+        border-radius: 14px !important;
+        padding: 0.85rem !important; /* Compact padding */
+        text-align: left;
+    }
+
+    /* Logo Styling */
+    .mindz-logo-badge {
+        width: 86px; /* Compact logo size */
+        height: 86px;
+        background: white;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        position: relative;
+        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        overflow: hidden;
+    }
+
+    .tag-container {
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+        margin-top: 6px;
+        align-items: center;
+    }
+
+    .mindz-tag {
+        font-size: 8px;
+        font-weight: 900;
+        letter-spacing: 1.2px;
+        padding: 2px 8px;
+        border-radius: 4px;
+        text-transform: uppercase;
+        border: 1px solid rgba(255, 255, 255, 0.15);
+        line-height: 1;
+    }
+
+    .mindz-tag-white {
+        background: #111827;
+        color: #f3f4f6;
+        border-color: rgba(255, 255, 255, 0.25);
+    }
+
+    .mindz-tag-yellow {
+        background: #111827;
+        color: #eab308;
+        border-color: #eab308;
+    }
+
+    /* Headset Icon Circle Glow */
+    .headset-glow-circle {
+        width: 38px;
+        height: 38px;
+        border-radius: 50%;
+        background: radial-gradient(circle, rgba(99, 102, 241, 0.15) 0%, rgba(236, 72, 153, 0.05) 100%);
+        border: 1px solid rgba(99, 102, 241, 0.25);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        position: relative;
+        box-shadow: 0 0 10px rgba(99, 102, 241, 0.1);
     }
 </style>
 
-<div class="flex flex-col h-full bg-slate-50">
+<div class="flex flex-col h-full sidebar-bg-dark text-white">
     <!-- Logo & Toggle Section -->
-    <div class="sidebar-logo-section p-6 border-b border-slate-100 mb-2 flex items-center justify-between">
-        <span class="logo-text text-xl font-bold">MindZ <span class="text-indigo-600">ERP</span></span>
-        <button onclick="window.toggleSidebar()" class="w-8 h-8 rounded-lg bg-white shadow-sm border border-slate-200 flex items-center justify-center text-slate-500 hover:text-indigo-600 hover:bg-slate-50 transition-all" title="Toggle Sidebar">
-            <i data-lucide="chevron-left" class="w-4 h-4 transition-transform body.sidebar-collapsed:rotate-180"></i>
-        </button>
+    <div class="sidebar-logo-section pt-4 pb-3 flex flex-col items-center justify-center">
+        <!-- Exact Mockup Logo image -->
+        <div class="mindz-logo-badge">
+            <img src="{% static 'img/logo_v2.png' %}" alt="MindZ ERP Logo" class="w-full h-full object-contain rounded-full">
+        </div>
     </div>
 
-    <div class="flex-1 overflow-y-auto py-4">
-        <!-- Dashboard Link -->
-        <a href="{% url 'admin:index' %}" class="sidebar-item {% if request.path == '/admin/' %}active{% endif %} mb-4" title="Overview">
-            <i data-lucide="layout-dashboard" class="w-4 h-4 mr-3"></i>
+    <!-- Navigation Menu -->
+    <div id="sidebar-scroll-container" class="flex-1 overflow-y-auto py-1 custom-scrollbar">
+        <!-- Overview / Dashboard Link -->
+        <a href="/" class="sidebar-item {% if request.path == '/' %}active{% endif %} mb-2" title="Overview">
+            <i data-lucide="layout-grid" class="w-4 h-4 mr-3"></i>
             <span class="text-sm font-semibold">Overview</span>
         </a>
 
         <!-- CORE Section -->
         <div class="sidebar-section-label">Core Operations</div>
-        {% for app in available_apps %}
-            {% if app.app_label == 'sales' or app.app_label == 'purchase' or app.app_label == 'inventory' %}
-                {% for model in app.models %}
-                    <a href="{{ model.admin_url }}" class="sidebar-item {% if model.admin_url in request.path %}active{% endif %}" title="{{ model.name }}">
-                        <i data-lucide="{% if 'order' in model.name|lower %}shopping-cart{% elif 'product' in model.name|lower %}box{% elif 'vendor' in model.name|lower %}truck{% else %}circle{% endif %}" class="w-4 h-4 mr-3 opacity-70"></i>
-                        <span class="truncate pr-8">{{ model.name }}</span>
-                        {% if model.add_url %}
-                        <object>
-                            <a href="{{ model.add_url }}" class="sidebar-quick-add" title="Add New">
-                                <i data-lucide="plus" class="w-3.5 h-3.5"></i>
-                            </a>
-                        </object>
-                        {% endif %}
-                    </a>
-                {% endfor %}
-            {% endif %}
-        {% endfor %}
+        
+        <a href="/admin/sales/customer/" class="sidebar-item {% if '/sales/customer/' in request.path %}active{% endif %}" title="Customers">
+            <i data-lucide="user" class="w-4 h-4 mr-3 opacity-80"></i>
+            <span class="truncate">Customers</span>
+        </a>
+
+        <a href="/admin/sales/invoice/" class="sidebar-item {% if '/sales/invoice/' in request.path %}active{% endif %}" title="Invoices">
+            <i data-lucide="file-text" class="w-4 h-4 mr-3 opacity-80"></i>
+            <span class="truncate">Invoices</span>
+        </a>
+
+        <a href="/admin/sales/saleorder/" class="sidebar-item {% if '/sales/saleorder/' in request.path %}active{% endif %}" title="Quotation / Orders">
+            <i data-lucide="shopping-cart" class="w-4 h-4 mr-3 opacity-80"></i>
+            <span class="truncate">Quotation / Orders</span>
+        </a>
+
+        <a href="/admin/purchase/goodsreceipt/" class="sidebar-item {% if '/purchase/goodsreceipt/' in request.path %}active{% endif %}" title="Goods Receipts">
+            <i data-lucide="clipboard-check" class="w-4 h-4 mr-3 opacity-80"></i>
+            <span class="truncate">Goods Receipts</span>
+        </a>
+
+        <a href="/admin/purchase/purchaseorder/" class="sidebar-item {% if '/purchase/purchaseorder/' in request.path %}active{% endif %}" title="Purchase Orders">
+            <i data-lucide="truck" class="w-4 h-4 mr-3 opacity-80"></i>
+            <span class="truncate">Purchase Orders</span>
+        </a>
+
+        <a href="/admin/purchase/purchaserequest/" class="sidebar-item {% if '/purchase/purchaserequest/' in request.path %}active{% endif %}" title="Purchase Requests">
+            <i data-lucide="shopping-bag" class="w-4 h-4 mr-3 opacity-80"></i>
+            <span class="truncate">Purchase Requests</span>
+        </a>
 
         <!-- BUSINESS Section -->
         <div class="sidebar-section-label">Business & Finance</div>
@@ -54,13 +181,6 @@
                     <a href="{{ model.admin_url }}" class="sidebar-item {% if model.admin_url in request.path %}active{% endif %}" title="{{ model.name }}">
                         <i data-lucide="{% if 'account' in model.name|lower %}book-open{% elif 'invoice' in model.name|lower %}file-text{% else %}pie-chart{% endif %}" class="w-4 h-4 mr-3 opacity-70"></i>
                         <span class="truncate pr-8">{{ model.name }}</span>
-                        {% if model.add_url %}
-                        <object>
-                            <a href="{{ model.add_url }}" class="sidebar-quick-add" title="Add New">
-                                <i data-lucide="plus" class="w-3.5 h-3.5"></i>
-                            </a>
-                        </object>
-                        {% endif %}
                     </a>
                 {% endfor %}
             {% endif %}
@@ -74,17 +194,29 @@
                     <a href="{{ model.admin_url }}" class="sidebar-item {% if model.admin_url in request.path %}active{% endif %}" title="{{ model.name }}">
                         <i data-lucide="{% if 'user' in model.name|lower %}users{% elif 'van' in model.name|lower %}map-pin{% else %}settings{% endif %}" class="w-4 h-4 mr-3 opacity-70"></i>
                         <span class="truncate pr-8">{{ model.name }}</span>
-                        {% if model.add_url %}
-                        <object>
-                            <a href="{{ model.add_url }}" class="sidebar-quick-add" title="Add New">
-                                <i data-lucide="plus" class="w-3.5 h-3.5"></i>
-                            </a>
-                        </object>
-                        {% endif %}
                     </a>
                 {% endfor %}
             {% endif %}
         {% endfor %}
+
+        <!-- LEARNING HUB Section -->
+        <div class="sidebar-section-label">Learning Hub</div>
+        <a href="/learning/" class="sidebar-item {% if '/learning/' in request.path and 'category=' not in request.GET %}active{% endif %}" title="Learning Hub">
+            <i data-lucide="book-open" class="w-4 h-4 mr-3 opacity-70"></i>
+            <span class="truncate pr-8">Welcome to Lala Food Consultants</span>
+        </a>
+        <a href="/learning/?category=setup" class="sidebar-item {% if 'category=setup' in request.GET %}active{% endif %}" title="Restaurant Setup & Operations">
+            <i data-lucide="utensils" class="w-4 h-4 mr-3 opacity-70"></i>
+            <span class="truncate pr-8">Restaurant Setup & Operations</span>
+        </a>
+        <a href="/learning/?category=chicken" class="sidebar-item {% if 'category=chicken' in request.GET %}active{% endif %}" title="Fried Chicken Recipes">
+            <i data-lucide="flame" class="w-4 h-4 mr-3 opacity-70"></i>
+            <span class="truncate pr-8">Fried Chicken Recipes</span>
+        </a>
+        <a href="/learning/?category=grilled" class="sidebar-item {% if 'category=grilled' in request.GET %}active{% endif %}" title="Alfam & Grilled Specialties">
+            <i data-lucide="meat" class="w-4 h-4 mr-3 opacity-70"></i>
+            <span class="truncate pr-8">Alfam & Grilled Specialties</span>
+        </a>
 
         <!-- Catch-all for other apps -->
         {% for app in available_apps %}
@@ -94,13 +226,6 @@
                     <a href="{{ model.admin_url }}" class="sidebar-item {% if model.admin_url in request.path %}active{% endif %}" title="{{ model.name }}">
                         <i data-lucide="layers" class="w-4 h-4 mr-3 opacity-70"></i>
                         <span class="truncate pr-8">{{ model.name }}</span>
-                        {% if model.add_url %}
-                        <object>
-                            <a href="{{ model.add_url }}" class="sidebar-quick-add" title="Add New">
-                                <i data-lucide="plus" class="w-3.5 h-3.5"></i>
-                            </a>
-                        </object>
-                        {% endif %}
                     </a>
                 {% endfor %}
             {% endif %}
@@ -108,20 +233,42 @@
     </div>
 
     <!-- Bottom Actions -->
-    <div class="p-4 border-t border-slate-100">
-        <div class="premium-card p-4 bg-slate-50/50 border-dashed border-2">
-            <h4 class="text-xs font-bold text-slate-900 mb-1">Need help?</h4>
-            <p class="text-[10px] text-slate-500 mb-3">Check our detailed documentation or contact support.</p>
-            <a href="#" class="text-xs font-semibold text-indigo-600 hover:text-indigo-700 flex items-center gap-1">
-                View Docs <i data-lucide="arrow-right" class="w-3 h-3"></i>
+    <div class="p-3 border-t border-white/5">
+        <div class="sidebar-help-card flex flex-col gap-2 relative overflow-hidden group">
+            <!-- Neon Ring Headset Illustration -->
+            <div class="flex items-center gap-3">
+                <div class="headset-glow-circle">
+                    <i data-lucide="headphones" class="w-4 h-4 text-indigo-400"></i>
+                </div>
+                <h4 class="text-xs font-bold text-sky-400 tracking-wide">Need Help?</h4>
+            </div>
+            
+            <p class="text-[10px] text-white/50 leading-normal">Check our detailed documentation or contact support.</p>
+            <a href="#" class="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-full text-[10px] font-bold tracking-wide w-full transition-all">
+                View Docs <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
             </a>
         </div>
     </div>
 </div>
 
 <script>
-    // Ensure Lucide icons are refreshed inside the dynamic sidebar content
-    if (typeof lucide !== 'undefined') {
-        lucide.createIcons();
-    }
+    document.addEventListener('DOMContentLoaded', function() {
+        if (typeof lucide !== 'undefined') {
+            lucide.createIcons();
+        }
+
+        const scrollContainer = document.getElementById('sidebar-scroll-container');
+        if (scrollContainer) {
+            // Restore scroll position
+            const savedScroll = localStorage.getItem('sidebarScrollPosition');
+            if (savedScroll) {
+                scrollContainer.scrollTop = parseInt(savedScroll, 10);
+            }
+
+            // Save scroll position when link is clicked or during scroll
+            scrollContainer.addEventListener('scroll', function() {
+                localStorage.setItem('sidebarScrollPosition', scrollContainer.scrollTop);
+            });
+        }
+    });
 </script>
