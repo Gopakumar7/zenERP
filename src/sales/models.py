@@ -470,6 +470,15 @@ class Invoice(TenantModel):
     payment_terms = models.CharField(max_length=20, choices=PAYMENT_TERM_CHOICES, default='immediate')
     date_due = models.DateField(null=True, blank=True, help_text="Calculated from Payment Terms")
     
+    # ZATCA Localization Fields
+    zatca_uuid = models.CharField(max_length=100, blank=True, null=True, verbose_name="ZATCA UUID")
+    zatca_hash = models.CharField(max_length=100, blank=True, null=True, verbose_name="ZATCA XML Hash")
+    zatca_previous_hash = models.CharField(max_length=100, blank=True, null=True, verbose_name="ZATCA Previous Invoice Hash")
+    zatca_qr_code = models.TextField(blank=True, null=True, verbose_name="ZATCA TLV QR Code")
+    zatca_status = models.CharField(max_length=50, default="draft", verbose_name="ZATCA Status")
+    zatca_error_log = models.TextField(blank=True, null=True, verbose_name="ZATCA Error Log")
+    zatca_xml = models.TextField(blank=True, null=True, verbose_name="ZATCA Signed XML")
+
     history = HistoricalRecords()
     
     def save(self, *args, **kwargs):

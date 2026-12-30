@@ -14,6 +14,7 @@ urlpatterns = [
     # APIs
     path('api/v1/', include(router.urls)),
     path('api/v1/config/', api_views.company_config_view, name='api-company-config'),
+    path('api/v1/zatca/onboard/', api_views.zatca_onboard_simulation, name='api-zatca-onboard'),
     path('product_details/<int:product_id>/', views.get_product_details, name='get_product_details'),
     path('api/customer_details/<int:customer_id>/', views.get_customer_details, name='get_customer_details'),
     path('api/stock_check/<int:product_id>/', views.get_stock_check, name='get_stock_check'),

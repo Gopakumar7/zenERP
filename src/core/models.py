@@ -122,6 +122,18 @@ class CompanyConfiguration(TenantModel):
     
     fiscal_lock_date = models.DateField(null=True, blank=True, help_text="Lock date for non-advisers")
     
+    # ZATCA Localization Fields
+    zatca_vat_number = models.CharField(max_length=50, default="310122345600003", verbose_name="ZATCA VAT Number")
+    zatca_building_no = models.CharField(max_length=10, default="1234", verbose_name="ZATCA Building Number")
+    zatca_street = models.CharField(max_length=150, default="Prince Sultan Rd", verbose_name="ZATCA Street Name")
+    zatca_district = models.CharField(max_length=100, default="Al-Muruj", verbose_name="ZATCA District")
+    zatca_city = models.CharField(max_length=100, default="Riyadh", verbose_name="ZATCA City")
+    zatca_postal_code = models.CharField(max_length=10, default="12281", verbose_name="ZATCA Postal Code")
+    zatca_private_key = models.TextField(blank=True, null=True, verbose_name="ZATCA ECDSA Private Key")
+    zatca_public_key = models.TextField(blank=True, null=True, verbose_name="ZATCA ECDSA Public Key")
+    zatca_compliance_csid = models.TextField(blank=True, null=True, verbose_name="ZATCA Compliance CSID Certificate")
+    zatca_production_csid = models.TextField(blank=True, null=True, verbose_name="ZATCA Production CSID Certificate")
+    
     # Default Product Accounts
     default_account_income = models.ForeignKey('accounts.Account', on_delete=models.SET_NULL, null=True, blank=True, related_name='config_account_income', help_text="Default Income Account for new Products", default=_get_default_company_income_account)
     default_account_expense = models.ForeignKey('accounts.Account', on_delete=models.SET_NULL, null=True, blank=True, related_name='config_account_expense', help_text="Default Expense Account for new Products", default=_get_default_company_expense_account)

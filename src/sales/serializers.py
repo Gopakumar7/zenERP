@@ -51,7 +51,9 @@ class InvoiceSerializer(serializers.ModelSerializer):
         fields = [
             'id', 'name', 'date_invoice', 'customer', 'customer_name', 'customer_phone',
             'customer_details', 'payment_method', 'payment_terms', 'date_due', 'type',
-            'state', 'amount_total', 'customer_address', 'billing_address', 'lines'
+            'state', 'amount_total', 'customer_address', 'billing_address', 'lines',
+            'zatca_uuid', 'zatca_hash', 'zatca_previous_hash', 'zatca_qr_code',
+            'zatca_status', 'zatca_error_log', 'zatca_xml'
         ]
 
     def create(self, validated_data):

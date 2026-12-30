@@ -72,6 +72,17 @@ function App() {
   const [isSaving, setIsSaving] = useState(false);
   const [toasts, setToasts] = useState([]);
   
+  // ZATCA localization states
+  const [zatcaUuid, setZatcaUuid] = useState(null);
+  const [zatcaHash, setZatcaHash] = useState(null);
+  const [zatcaPreviousHash, setZatcaPreviousHash] = useState(null);
+  const [zatcaQrCode, setZatcaQrCode] = useState(null);
+  const [zatcaStatus, setZatcaStatus] = useState('draft');
+  const [zatcaErrorLog, setZatcaErrorLog] = useState(null);
+  const [zatcaXml, setZatcaXml] = useState(null);
+  const [showZatcaPanel, setShowZatcaPanel] = useState(false);
+  const [zatcaConfig, setZatcaConfig] = useState(null);
+  
   const [activeHistoryModal, setActiveHistoryModal] = useState(null);
   const [historyData, setHistoryData] = useState(null);
   const [isHistoryLoading, setIsHistoryLoading] = useState(false);
@@ -156,7 +167,13 @@ function App() {
         } catch (cfgErr) {
           console.warn('Could not fetch company config:', cfgErr);
         }
-        
+        // Fetch ZATCA config
+        try {
+          const zCfg = await axios.get('/sales/api/v1/zatca/onboard/');
+          setZatcaConfig(zCfg.data);
+        } catch (zErr) {
+          console.warn('Could not fetch ZATCA config:', zErr);
+        }
         // If editing existing invoice
         if (window.INVOICE_ID) {
           setInvoiceId(window.INVOICE_ID);
@@ -164,6 +181,13 @@ function App() {
           const data = invRes.data;
           
           setInvoiceStatus(data.state || 'draft');
+          setZatcaUuid(data.zatca_uuid);
+          setZatcaHash(data.zatca_hash);
+          setZatcaPreviousHash(data.zatca_previous_hash);
+          setZatcaQrCode(data.zatca_qr_code);
+          setZatcaStatus(data.zatca_status || 'draft');
+          setZatcaErrorLog(data.zatca_error_log);
+          setZatcaXml(data.zatca_xml);
           
           setFormData({
             name: data.name || 'New',
@@ -404,6 +428,51 @@ function App() {
     }
   };
 
+  const [isZatcaChecking, setIsZatcaChecking] = useState(false);
+  const [isZatcaSubmitting, setIsZatcaSubmitting] = useState(false);
+
+  const handleZatcaComplianceCheck = async () => {
+    setIsZatcaChecking(true);
+    try {
+      const res = await axios.post(`/sales/api/v1/invoices/${invoiceId}/zatca_compliance_check/`);
+      if (res.data.status === 'success') {
+        showToast('success', 'ZATCA Compliance Check Passed', 'XML generation, Hashing, and Signing completed.');
+        setZatcaUuid(res.data.zatca_uuid);
+        setZatcaHash(res.data.zatca_hash);
+        setZatcaQrCode(res.data.zatca_qr_code);
+        setZatcaStatus(res.data.zatca_status);
+        setZatcaXml(true); // set indicator to true so download is enabled
+      }
+    } catch (err) {
+      console.error(err);
+      const msg = err.response?.data?.error || 'ZATCA Compliance Check failed.';
+      showToast('error', 'ZATCA Error', msg);
+    } finally {
+      setIsZatcaChecking(false);
+    }
+  };
+
+  const handleZatcaSubmit = async () => {
+    setIsZatcaSubmitting(true);
+    try {
+      const res = await axios.post(`/sales/api/v1/invoices/${invoiceId}/zatca_report_clear/`);
+      if (res.data.status === 'success') {
+        showToast('success', 'Submitted to ZATCA', `Invoice has been successfully ${res.data.zatca_status}.`);
+        setZatcaStatus(res.data.zatca_status);
+      }
+    } catch (err) {
+      console.error(err);
+      const msg = err.response?.data?.error || 'ZATCA submission failed.';
+      showToast('error', 'ZATCA Error', msg);
+    } finally {
+      setIsZatcaSubmitting(false);
+    }
+  };
+
+  const handleZatcaDownloadXml = () => {
+    window.open(`/sales/api/v1/invoices/${invoiceId}/download_zatca_xml/`, '_blank');
+  };
+
   const handleAction = (action) => {
     window.location.href = `/admin/sales/invoice/${invoiceId}/action/${action}/?react=true`;
   };
@@ -483,6 +552,14 @@ function App() {
                   {invoiceStatus}
                 </span>
               )}
+              {invoiceId && (invoiceStatus === 'posted' || invoiceStatus === 'paid') && (
+                <span className={`px-3 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider ${
+                  zatcaStatus === 'reported' || zatcaStatus === 'cleared' ? 'badge-glow-emerald' :
+                  zatcaStatus === 'compliance_pending' ? 'badge-glow-purple' : 'badge-glow-rose'
+                }`}>
+                  ZATCA: {zatcaStatus || 'Not Submitted'}
+                </span>
+              )}
             </div>
             <p className="text-slate-500 text-sm font-medium mt-1">
               {invoiceId ? `Invoice Number: ${formData.name}` : 'Create New Invoice'}
@@ -490,6 +567,9 @@ function App() {
           </div>
           
           <div className="flex gap-2.5 flex-wrap items-center">
+            <button onClick={() => setShowZatcaPanel(!showZatcaPanel)} className="premium-btn-secondary !py-2.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700">
+              ZATCA Config
+            </button>
             {invoiceId && (
               <>
                 <button onClick={handlePrint} className="premium-btn-secondary !py-2.5">
@@ -508,6 +588,34 @@ function App() {
                     <button onClick={() => handleAction('create_pr')} className="premium-btn-primary !py-2.5 bg-purple-600 hover:bg-purple-700">
                       <ShoppingCart size={16} /> Create PR
                     </button>
+                  </>
+                )}
+                {(invoiceStatus === 'posted' || invoiceStatus === 'paid') && (
+                  <>
+                    <button 
+                      onClick={handleZatcaComplianceCheck} 
+                      disabled={isZatcaChecking}
+                      className="premium-btn-primary !py-2.5 bg-amber-600 hover:bg-amber-700"
+                    >
+                      {isZatcaChecking ? 'Checking...' : 'ZATCA Compliance Check'}
+                    </button>
+                    {zatcaStatus === 'compliance_pending' && (
+                      <button 
+                        onClick={handleZatcaSubmit} 
+                        disabled={isZatcaSubmitting}
+                        className="premium-btn-primary !py-2.5 bg-indigo-600 hover:bg-indigo-700"
+                      >
+                        {isZatcaSubmitting ? 'Submitting...' : 'Submit to ZATCA'}
+                      </button>
+                    )}
+                    {zatcaXml && (
+                      <button 
+                        onClick={handleZatcaDownloadXml} 
+                        className="premium-btn-secondary !py-2.5 border-indigo-200 text-indigo-700"
+                      >
+                        Download UBL XML
+                      </button>
+                    )}
                   </>
                 )}
               </>
@@ -671,6 +779,150 @@ function App() {
               </div>
             </div>
           </details>
+
+          {/* ZATCA Configuration Panel */}
+          {showZatcaPanel && (
+            <div className="mb-8 p-6 bg-indigo-50/40 border border-indigo-200/80 rounded-3xl shadow-sm">
+              <h3 className="text-lg font-bold text-indigo-950 mb-4 flex items-center gap-2">
+                <Settings size={20} className="text-indigo-600" />
+                ZATCA Phase 2 Localization Settings
+              </h3>
+              
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+                <div>
+                  <label className="form-label-premium">Seller VAT Registration No.</label>
+                  <input 
+                    type="text" 
+                    className="premium-input-field bg-white"
+                    value={zatcaConfig?.zatca_vat_number || ''}
+                    onChange={e => setZatcaConfig({ ...zatcaConfig, zatca_vat_number: e.target.value })}
+                    placeholder="310122345600003"
+                  />
+                </div>
+                <div>
+                  <label className="form-label-premium">Building Number</label>
+                  <input 
+                    type="text" 
+                    className="premium-input-field bg-white"
+                    value={zatcaConfig?.zatca_building_no || ''}
+                    onChange={e => setZatcaConfig({ ...zatcaConfig, zatca_building_no: e.target.value })}
+                    placeholder="1234"
+                  />
+                </div>
+                <div>
+                  <label className="form-label-premium">Street Name</label>
+                  <input 
+                    type="text" 
+                    className="premium-input-field bg-white"
+                    value={zatcaConfig?.zatca_street || ''}
+                    onChange={e => setZatcaConfig({ ...zatcaConfig, zatca_street: e.target.value })}
+                    placeholder="Prince Sultan Rd"
+                  />
+                </div>
+                <div>
+                  <label className="form-label-premium">District</label>
+                  <input 
+                    type="text" 
+                    className="premium-input-field bg-white"
+                    value={zatcaConfig?.zatca_district || ''}
+                    onChange={e => setZatcaConfig({ ...zatcaConfig, zatca_district: e.target.value })}
+                    placeholder="Al-Muruj"
+                  />
+                </div>
+                <div>
+                  <label className="form-label-premium">City</label>
+                  <input 
+                    type="text" 
+                    className="premium-input-field bg-white"
+                    value={zatcaConfig?.zatca_city || ''}
+                    onChange={e => setZatcaConfig({ ...zatcaConfig, zatca_city: e.target.value })}
+                    placeholder="Riyadh"
+                  />
+                </div>
+                <div>
+                  <label className="form-label-premium">Postal Code</label>
+                  <input 
+                    type="text" 
+                    className="premium-input-field bg-white"
+                    value={zatcaConfig?.zatca_postal_code || ''}
+                    onChange={e => setZatcaConfig({ ...zatcaConfig, zatca_postal_code: e.target.value })}
+                    placeholder="12281"
+                  />
+                </div>
+              </div>
+
+              <div className="flex gap-3 flex-wrap mb-4">
+                <button 
+                  onClick={async () => {
+                    try {
+                      const res = await axios.post('/sales/api/v1/zatca/onboard/', zatcaConfig);
+                      setZatcaConfig(res.data);
+                      showToast('success', 'Onboarding Complete', 'ECDSA keys and compliance certificates generated successfully.');
+                    } catch (err) {
+                      showToast('error', 'Onboarding Failed', 'Check company details.');
+                    }
+                  }} 
+                  className="premium-btn-primary !py-2.5 bg-indigo-600 hover:bg-indigo-700"
+                >
+                  Generate CSR & Onboard CSID
+                </button>
+              </div>
+
+              {zatcaConfig?.zatca_compliance_csid && (
+                <div className="p-4 bg-slate-50 border border-slate-200 rounded-2xl text-xs font-mono text-slate-700 space-y-2">
+                  <p><strong>Compliance CSID:</strong> {zatcaConfig.zatca_compliance_csid}</p>
+                  <p><strong>Production CSID:</strong> {zatcaConfig.zatca_production_csid}</p>
+                  <p><strong>ECDSA Public Key:</strong> {zatcaConfig.zatca_public_key}</p>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* ZATCA Compliance & Hash Details Panel */}
+          {invoiceId && (invoiceStatus === 'posted' || invoiceStatus === 'paid') && (
+            <div className="mb-8 p-6 bg-slate-50 border border-slate-200/80 rounded-3xl">
+              <h3 className="text-lg font-bold text-slate-900 mb-4 flex items-center gap-2">
+                <CheckCircle size={20} className="text-emerald-600" />
+                ZATCA Cryptographic & Compliance Details
+              </h3>
+              <div className="grid grid-cols-1 md:grid-cols-4 gap-6 items-center">
+                <div className="md:col-span-3 space-y-3.5">
+                  <div>
+                    <span className="text-xs font-semibold text-slate-500 block uppercase tracking-wider">Invoice UUID (UBL 2.1)</span>
+                    <span className="text-sm font-mono text-slate-800 break-all select-all">{zatcaUuid || 'Not Generated'}</span>
+                  </div>
+                  <div>
+                    <span className="text-xs font-semibold text-slate-500 block uppercase tracking-wider">Invoice SHA-256 Hash</span>
+                    <span className="text-sm font-mono text-slate-800 break-all select-all">{zatcaHash || 'Not Hashed'}</span>
+                  </div>
+                  <div>
+                    <span className="text-xs font-semibold text-slate-500 block uppercase tracking-wider">Previous Invoice Hash (Chaining)</span>
+                    <span className="text-sm font-mono text-slate-800 break-all select-all">{zatcaPreviousHash || 'First Invoice'}</span>
+                  </div>
+                  <div>
+                    <span className="text-xs font-semibold text-slate-500 block uppercase tracking-wider">ZATCA Status</span>
+                    <span className="text-sm font-bold text-slate-800 uppercase tracking-wide">{zatcaStatus || 'Draft'}</span>
+                  </div>
+                </div>
+                <div className="flex flex-col items-center justify-center border-l border-slate-200/60 pl-6 h-full min-h-[150px]">
+                  {zatcaQrCode ? (
+                    <>
+                      <img 
+                        src={`https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(zatcaQrCode)}`} 
+                        alt="ZATCA TLV QR Code" 
+                        className="w-[130px] h-[130px] shadow-sm border border-slate-100 p-1 bg-white rounded-lg"
+                      />
+                      <span className="text-[10px] text-slate-400 font-semibold mt-2 uppercase tracking-wider">Scan for ZATCA validation</span>
+                    </>
+                  ) : (
+                    <div className="w-[130px] h-[130px] border-2 border-dashed border-slate-300 rounded-lg flex items-center justify-center text-slate-400 text-xs italic text-center p-3">
+                      Run compliance check to generate QR Code
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
 
           {/* Product Lines Table */}
           <div className="mb-8 border border-slate-200/80 rounded-2xl overflow-x-auto shadow-sm">

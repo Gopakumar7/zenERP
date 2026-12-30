@@ -394,7 +394,7 @@ class InvoiceAdmin(admin.ModelAdmin):
         return render(request, 'admin/sales/invoice/react_change_form.html', context)
 
     def process_action(self, request, object_id, action):
-        obj = get_object_or_404(Invoice, pk=object_id)
+        obj = get_object_or_404(Invoice.all_objects, pk=object_id)
         is_react = request.GET.get('react') == 'true'
         try:
             if action == 'confirm':
