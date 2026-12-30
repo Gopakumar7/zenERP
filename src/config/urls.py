@@ -17,6 +17,7 @@ urlpatterns = [
     path('tenants/', include('tenant_management.urls')),
     path('admin/', admin.site.urls),
     path('sales/', include('sales.urls')),
+    path('learning/', include('learning.urls')),
     path('purchase/', include('purchase.urls')),
     path('van/', include('van_sales.urls')),
     path('reporting/', include('reporting.urls')),

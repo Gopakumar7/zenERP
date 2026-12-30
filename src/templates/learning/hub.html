@@ -1,0 +1,31 @@
+{% extends "base/layout.html" %}
+{% load i18n static %}
+
+{% block title %}Learning Hub - MindZ ERP{% endblock %}
+
+{% block extra_head %}
+    <!-- Load the compiled Vite React frontend bundle -->
+    <script type="module" crossorigin src="{% static 'frontend/main.js' %}?v=2.0"></script>
+    <link rel="stylesheet" crossorigin href="{% static 'frontend/main.css' %}?v=2.0">
+    
+    <script>
+        window.CSRF_TOKEN = "{{ csrf_token }}";
+        window.CURRENT_USER = {
+            id: "{{ user.id }}",
+            username: "{{ user.username }}",
+            is_staff: {{ user.is_staff|yesno:"true,false" }}
+        };
+    </script>
+    
+    <style>
+        /* Override potential admin/table styling interferences */
+        #learning-hub-root {
+            font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            text-align: left;
+        }
+    </style>
+{% endblock %}
+
+{% block content %}
+<div id="learning-hub-root"></div>
+{% endblock %}

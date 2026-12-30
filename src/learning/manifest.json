@@ -1,0 +1,10 @@
+{
+    "name": "learning",
+    "version": "1.0.0",
+    "display_name": "Learning Hub",
+    "description": "Video Training & Operations Knowledge Base",
+    "depends": [
+        "core"
+    ],
+    "auto_install": false
+}
